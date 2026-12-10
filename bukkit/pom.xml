@@ -16,7 +16,14 @@
     <name>core-bukkit</name>
 
     <properties>
-        <java.version>25</java.version>
+        <!--
+            Paper 1.21.8 targets Java 21, and paper-nms-maven-plugin's remapper cannot read
+            Java 25 (major version 69) class files, so this module and mcore-api stay on 21.
+        -->
+        <java.version>21</java.version>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -121,8 +128,12 @@
             <groupId>dev.vexsoftware</groupId>
             <artifactId>nuvotifier</artifactId>
             <version>1.0.0</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/libs/nuvotifier.jar</systemPath>
+            <!--
+                Not in any public repo. Install the jar into your local repository once:
+                mvn install:install-file -Dfile=bukkit/libs/nuvotifier.jar -DgroupId=dev.vexsoftware -DartifactId=nuvotifier -Dversion=1.0.0 -Dpackaging=jar
+                (system scope breaks the paper-nms remap step, which resolves every dependency from repositories)
+            -->
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>io.netty</groupId>
