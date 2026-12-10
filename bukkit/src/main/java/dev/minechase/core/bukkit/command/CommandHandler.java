@@ -29,8 +29,6 @@ public class CommandHandler implements IModule {
                 new GameModeContext(),
                 new PrefixContext(),
                 new KillTagContext(),
-                new NPCContext(),
-                new HologramContext(),
                 new TagContext(),
                 new MultiScopeContext(),
                 new TimeDurationContext(),
@@ -45,11 +43,6 @@ public class CommandHandler implements IModule {
         this.commandManager.getCommandCompletions().registerCompletion("rankPermissions", new RankContext.RankPermissionCompletion());
         this.commandManager.getCommandCompletions().registerCompletion("rankInheritance", new RankContext.RankInheritanceCompletion());
         this.commandManager.getCommandCompletions().registerCompletion("disguiseRanks", new RankContext.DisguiseRanksCompletion());
-        this.commandManager.getCommandCompletions().registerCompletion("hologramLines", new HologramContext.HologramLinesCompletion());
-        this.commandManager.getCommandCompletions().registerCompletion("npcLines", new NPCContext.NPCLinesCompletion());
-
-        this.commandManager.registerCommand(new NPCCommand());
-        this.commandManager.registerCommand(new HologramCommand());
 
         this.commandManager.registerCommand(new KillTagCommand());
         this.commandManager.registerCommand(new WorldCommand());

@@ -2,6 +2,8 @@ package dev.minechase.core.bukkit;
 
 import dev.iiahmed.disguise.DisguiseManager;
 import dev.lbuddyboy.commons.CommonsPlugin;
+import dev.minechase.core.velocity.packet.PlayerSendToServerPacket;
+import java.io.File;
 import dev.lbuddyboy.commons.api.CommonsAPI;
 import dev.lbuddyboy.commons.api.mongo.MongoHandler;
 import dev.lbuddyboy.commons.api.redis.RedisHandler;
@@ -24,10 +26,8 @@ import dev.minechase.core.api.tag.KillTagHandler;
 import dev.minechase.core.api.tag.TagHandler;
 import dev.minechase.core.bukkit.api.*;
 import dev.minechase.core.bukkit.api.hook.CorePlaceholderHook;
-import dev.minechase.core.bukkit.hologram.HologramHandler;
 import dev.minechase.core.bukkit.listener.*;
 import dev.minechase.core.bukkit.mod.ModModeHandler;
-import dev.minechase.core.bukkit.npc.NPCHandler;
 import dev.minechase.core.bukkit.reclaim.ReclaimHandler;
 import dev.minechase.core.bukkit.settings.SettingsHandler;
 import dev.minechase.core.bukkit.command.CommandHandler;
@@ -73,8 +73,6 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
     private RebootHandler rebootHandler;
     private WhitelistHandler whitelistHandler;
     private TipHandler tipHandler;
-    private NPCHandler npcHandler;
-    private HologramHandler hologramHandler;
     private ReclaimHandler reclaimHandler;
     private SeasonVaultHandler seasonVaultHandler;
     private SeasonWrappedHandler seasonWrappedHandler;
@@ -213,12 +211,29 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
                 this.rebootHandler = new RebootHandler(),
                 this.whitelistHandler = new WhitelistHandler(),
                 this.tipHandler = new TipHandler(),
-                this.npcHandler = new NPCHandler(),
-                this.hologramHandler = new HologramHandler(),
                 this.reclaimHandler = new ReclaimHandler()
         ));
 
         this.modules.forEach(IModule::load);
+        this.hookCommonsNPCs();
+    }
+
+    /**
+     * NPCs and holograms live in Commons now. Route the npc "send to server" action
+     * through our proxy messaging and move any npc/hologram files saved by older
+     * versions of mCore into the Commons folder.
+     */
+    private void hookCommonsNPCs() {
+        CommonsPlugin commons = CommonsPlugin.getInstance();
+
+        commons.getNpcHandler().setServerSender((player, server) -> new PlayerSendToServerPacket(player.getUniqueId(), server).send());
+
+        int npcs = commons.getNpcHandler().importFrom(new File(this.getDataFolder(), "npcs"));
+        int holograms = commons.getHologramHandler().importFrom(new File(this.getDataFolder(), "holograms"));
+
+        if (npcs > 0 || holograms > 0) {
+            this.getLogger().info("Moved " + npcs + " npc(s) and " + holograms + " hologram(s) into the Commons plugin folder.");
+        }
     }
 
     private void loadTasks() {
