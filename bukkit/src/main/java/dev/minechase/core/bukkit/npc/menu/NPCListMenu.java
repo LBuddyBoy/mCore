@@ -58,6 +58,23 @@ public class NPCListMenu extends IPagedMenu {
         return Bukkit.getWorld(npc.getWorld()) != null;
     }
 
+    /**
+     * Checks a name for a new npc (create, clone, rename) and tells the player what's wrong with it.
+     */
+    public static boolean validateNewName(Player player, String name) {
+        if (!name.matches("[a-z0-9_-]{1,32}")) {
+            player.sendMessage(CC.translate("<blend:&4;&c>Npc names can only contain letters, numbers, '_' and '-'.</>"));
+            return false;
+        }
+
+        if (CorePlugin.getInstance().getNpcHandler().getNpcs().containsKey(name)) {
+            player.sendMessage(CC.translate("&cThere's already a npc under the name '" + name + "'"));
+            return false;
+        }
+
+        return true;
+    }
+
     @AllArgsConstructor
     public class NPCButton extends IButton {
 
@@ -70,7 +87,8 @@ public class NPCListMenu extends IPagedMenu {
             lore.add("&eWorld&7: &f" + npc.getWorld());
             lore.add("&eLocation&7: &f" + (isLoaded(npc) ? LocationUtils.toString(npc.getSpawnLocation()) : "&cWorld not loaded"));
             lore.add("&eHologram Lines&7: &f" + npc.getHologramLines().size());
-            lore.add("&eCommand&7: &f" + (npc.getRightClickCommand() == null || npc.getRightClickCommand().isEmpty() ? "None" : "/" + npc.getRightClickCommand()));
+            lore.add("&eClick Actions&7: &f" + npc.getActions().size());
+            if (!npc.isSpawned()) lore.add("&cNot spawned (world not loaded)");
             lore.add(" ");
             lore.add(CC.blend("(( Left click to edit ))", "&6", "&e", "&o"));
             lore.add(CC.blend("(( Right click to teleport ))", "&5", "&d", "&o"));
@@ -117,14 +135,7 @@ public class NPCListMenu extends IPagedMenu {
             NPCPrompt.ask(player, "&aType the name of the new npc.", null, response -> {
                 String name = response.toLowerCase().trim();
 
-                if (!name.matches("[a-z0-9_-]{1,32}")) {
-                    player.sendMessage(CC.translate("<blend:&4;&c>Npc names can only contain letters, numbers, '_' and '-'.</>"));
-                    new NPCListMenu().openMenu(player);
-                    return;
-                }
-
-                if (CorePlugin.getInstance().getNpcHandler().getNpcs().containsKey(name)) {
-                    player.sendMessage(CC.translate("&cThere's already a npc under the name '" + name + "'"));
+                if (!validateNewName(player, name)) {
                     new NPCListMenu().openMenu(player);
                     return;
                 }

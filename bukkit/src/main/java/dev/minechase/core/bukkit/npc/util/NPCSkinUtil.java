@@ -1,13 +1,17 @@
 package dev.minechase.core.bukkit.npc.util;
 
+import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.Tasks;
 import dev.minechase.core.bukkit.npc.model.impl.CustomNPC;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.mineskin.JsoupRequestHandler;
 import org.mineskin.MineSkinClient;
 import org.mineskin.data.Skin;
+
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Shared skin logic for the /npc command and the NPC editor menus.
@@ -50,12 +54,21 @@ public final class NPCSkinUtil {
         return id;
     }
 
-    public static void applyMineSkin(Player sender, CustomNPC npc, String url) {
-        String id = parseMineSkinId(url);
+    /**
+     * @return {texture value, signature}
+     */
+    public static CompletableFuture<String[]> fetchMineSkin(String urlOrId) {
+        return getClient().skins().get(parseMineSkinId(urlOrId)).thenApply(response -> {
+            Skin skin = response.getSkin();
 
+            return new String[]{skin.texture().data().value(), skin.texture().data().signature()};
+        });
+    }
+
+    public static void applyMineSkin(Player sender, CustomNPC npc, String url) {
         sender.sendMessage(CC.translate("<blend:&6;&e>Updating '" + npc.getName() + "' skin, this may take a few seconds...</>"));
 
-        getClient().skins().get(id).whenCompleteAsync((response, throwable) -> {
+        fetchMineSkin(url).whenComplete((skin, throwable) -> {
             if (throwable != null) {
                 throwable.printStackTrace();
                 sender.sendMessage(CC.translate("<blend:&4;&c>Error processing '" + url + "' mine skin url.</>"));
@@ -64,11 +77,42 @@ public final class NPCSkinUtil {
                 return;
             }
 
-            Skin skin = response.getSkin();
+            Tasks.run(() -> {
+                npc.setSkin(skin[0], skin[1]);
+                sender.sendMessage(CC.translate("<blend:&2;&a>Successfully updated '" + npc.getName() + "' skin.</>"));
+            });
+        });
+    }
+
+    /**
+     * Looks up a Minecraft account's current skin (async) and puts it on the npc.
+     */
+    public static void applyPlayerNameSkin(Player sender, CustomNPC npc, String playerName) {
+        sender.sendMessage(CC.translate("<blend:&6;&e>Looking up " + playerName + "'s skin...</>"));
+
+        Tasks.runAsync(() -> {
+            PlayerProfile profile = Bukkit.createProfile(playerName);
+            boolean found;
+
+            try {
+                found = profile.complete(true);
+            } catch (Exception exception) {
+                found = false;
+            }
+
+            ProfileProperty textures = found ? profile.getProperties().stream()
+                    .filter(property -> property.getName().equals("textures") && property.isSigned())
+                    .findFirst()
+                    .orElse(null) : null;
+
+            if (textures == null) {
+                sender.sendMessage(CC.translate("<blend:&4;&c>Couldn't find a skin for '" + playerName + "'.</>"));
+                return;
+            }
 
             Tasks.run(() -> {
-                npc.setSkin(skin.texture().data().value(), skin.texture().data().signature());
-                sender.sendMessage(CC.translate("<blend:&2;&a>Successfully updated '" + npc.getName() + "' skin.</>"));
+                npc.setSkin(textures.getValue(), textures.getSignature());
+                sender.sendMessage(CC.translate("<blend:&2;&a>The '" + npc.getName() + "' npc now wears " + playerName + "'s skin.</>"));
             });
         });
     }

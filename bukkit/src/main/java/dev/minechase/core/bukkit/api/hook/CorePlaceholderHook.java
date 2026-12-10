@@ -41,6 +41,7 @@ public class CorePlaceholderHook implements PlaceholderProvider {
         }
 
         return s
+                .replace("%player_name%", player.getName())
                 .replaceAll("%server_name%", CorePlugin.getInstance().getServerName());
     }
 }

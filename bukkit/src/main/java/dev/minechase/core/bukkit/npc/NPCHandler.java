@@ -6,6 +6,8 @@ import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.npc.listener.NPCListener;
 import dev.minechase.core.bukkit.npc.model.impl.CustomNPC;
 import dev.minechase.core.bukkit.npc.model.INPC;
+import dev.minechase.core.bukkit.npc.skin.NPCSkinPresets;
+import dev.minechase.core.bukkit.npc.task.NPCTrackerTask;
 import dev.minechase.core.bukkit.util.packet.PacketSendTask;
 import lombok.Getter;
 import org.bukkit.Bukkit;
@@ -22,12 +24,15 @@ public class NPCHandler implements IModule {
     private final Map<Integer, INPC> npcById;
     private final File directory;
     private final PacketSendTask sendTask;
+    private final NPCSkinPresets skinPresets;
+    private NPCTrackerTask trackerTask;
 
     public NPCHandler() {
         this.npcs = new ConcurrentHashMap<>();
         this.npcById = new ConcurrentHashMap<>();
         this.directory = new File(CorePlugin.getInstance().getDataFolder(), "npcs");
         this.sendTask = new PacketSendTask();
+        this.skinPresets = new NPCSkinPresets();
 
         if (!this.directory.exists()) this.directory.mkdir();
     }
@@ -46,11 +51,15 @@ public class NPCHandler implements IModule {
 
             if (world != null) npc.spawnNPC();
         }
+
+        this.trackerTask = new NPCTrackerTask();
+        this.trackerTask.runTaskTimer(CorePlugin.getInstance(), 20L, 2L);
     }
 
     @Override
     public void unload() {
-        this.npcs.values().forEach(INPC::despawnNPC);
+        if (this.trackerTask != null) this.trackerTask.cancel();
+        this.npcs.values().stream().filter(INPC::isSpawned).forEach(INPC::despawnNPC);
     }
 
 }

@@ -118,8 +118,14 @@ public class NPCHologramMenu extends IPagedMenu {
             return new ItemFactory(Material.EMERALD)
                     .displayName(CC.blend("Add Line", "&2", "&a", "&l"))
                     .lore(
-                            "&7Adds a new line to the bottom",
-                            "&7of the hologram.",
+                            "&7Adds a new line to the hologram.",
+                            " ",
+                            "&ePlaceholders &7(per viewer, live)&e:",
+                            "&f%player_name% &7- viewer's name",
+                            "&f%player_rank% &7- viewer's rank",
+                            "&f%network_total% &7- players online",
+                            "&f%server_<name>_online% &7- server count",
+                            "&f%server_<name>_status% &7- server status",
                             " ",
                             CC.blend("(( Click to add ))", "&2", "&a", "&o")
                     )
