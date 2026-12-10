@@ -54,7 +54,8 @@ public interface IHologram {
             lines.add(new HologramLine(this, index++, newLine));
         }
 
-        this.updateHologram(viewer);
+        // the new lines are new entities, so they need create packets (update packets alone leave them invisible)
+        this.spawnHologram(viewer);
     }
 
     default void setLines(List<String> newLines) {
@@ -77,7 +78,11 @@ public interface IHologram {
             lines.add(new HologramLine(this, index++, newLine));
         }
 
-        this.updateHologram();
+        // the new lines are new entities, so they need create packets (update packets alone leave them invisible)
+        for (Player viewer : getLocation().getWorld().getPlayers()) {
+            this.spawnHologram(viewer);
+        }
+
         this.save();
     }
 

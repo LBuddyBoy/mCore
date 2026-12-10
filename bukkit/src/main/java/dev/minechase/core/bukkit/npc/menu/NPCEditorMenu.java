@@ -36,13 +36,19 @@ public class NPCEditorMenu extends IMenu {
      */
     @Override
     public void openMenu(Player player) {
-        if (!this.npc.isSpawned() || this.npc.getHologram() == null) {
-            player.sendMessage(CC.translate("<blend:&4;&c>The '" + this.npc.getName() + "' npc isn't spawned (is the '" + this.npc.getWorld() + "' world loaded?).</>"));
+        if (!CorePlugin.getInstance().getNpcHandler().getNpcs().containsKey(this.npc.getName())) {
+            player.sendMessage(CC.translate("<blend:&4;&c>The '" + this.npc.getName() + "' npc no longer exists.</>"));
             return;
         }
 
-        if (!CorePlugin.getInstance().getNpcHandler().getNpcs().containsKey(this.npc.getName())) {
-            player.sendMessage(CC.translate("<blend:&4;&c>The '" + this.npc.getName() + "' npc no longer exists.</>"));
+        if (!this.npc.isSpawned() || this.npc.getHologram() == null) {
+            // its world isn't loaded, so it can't be edited; still let staff clean it up
+            player.sendMessage(CC.translate("<blend:&4;&c>The '" + this.npc.getName() + "' npc isn't spawned (the '" + this.npc.getWorld() + "' world isn't loaded). You can still delete it.</>"));
+            new ConfirmMenu("Delete " + this.npc.getName() + "?", accepter -> {
+                this.npc.delete();
+                accepter.sendMessage(CC.translate("<blend:&4;&c>Deleted the '" + this.npc.getName() + "' npc.</>"));
+                new NPCListMenu().openMenu(accepter);
+            }, denier -> new NPCListMenu().openMenu(denier)).openMenu(player);
             return;
         }
 
@@ -56,7 +62,7 @@ public class NPCEditorMenu extends IMenu {
 
     @Override
     public int getSize(Player player) {
-        return 27;
+        return 36;
     }
 
     @Override
@@ -72,19 +78,23 @@ public class NPCEditorMenu extends IMenu {
         buttons.put(11, new TeleportButton());
         buttons.put(12, new MoveButton());
         buttons.put(13, new SkinButton());
-        buttons.put(14, new CommandButton());
+        buttons.put(14, new ActionsButton());
         buttons.put(15, new HologramButton());
         buttons.put(16, new EquipmentButton());
-        buttons.put(17, new DeleteButton());
-        buttons.put(19, new BackButton(new NPCListMenu()));
+        buttons.put(17, new LooksButton());
+        buttons.put(21, new BehaviorButton());
+        buttons.put(23, new CloneButton());
+        buttons.put(24, new RenameButton());
+        buttons.put(25, new DeleteButton());
+        buttons.put(28, new BackButton(new NPCListMenu()));
 
         return buttons;
     }
 
-    private String commandText() {
-        String command = this.npc.getRightClickCommand();
+    private String actionsText() {
+        int actions = this.npc.getActions().size();
 
-        return command == null || command.isEmpty() ? "&cNone" : "&f/" + command;
+        return actions == 0 ? "&cNone" : "&f" + actions;
     }
 
     public class InfoButton extends IButton {
@@ -96,7 +106,7 @@ public class NPCEditorMenu extends IMenu {
                     .lore(
                             "&eWorld&7: &f" + npc.getWorld(),
                             "&eLocation&7: &f" + LocationUtils.toString(npc.getSpawnLocation()),
-                            "&eCommand&7: " + commandText(),
+                            "&eClick Actions&7: " + actionsText(),
                             "&eHologram Lines&7: &f" + npc.getHologram().getLines().size()
                     )
                     .build();
@@ -176,67 +186,164 @@ public class NPCEditorMenu extends IMenu {
             return new ItemFactory(npc.getSkinTexture())
                     .displayName(CC.blend("Skin", "&6", "&e", "&l"))
                     .lore(
-                            "&7Changes the skin this npc wears.",
+                            "&7Pick a preset, use a player's skin,",
+                            "&7a mineskin.org url or your own skin.",
                             " ",
-                            CC.blend("(( Left click to set a mineskin.org url ))", "&6", "&e", "&o"),
-                            CC.blend("(( Right click to copy your own skin ))", "&6", "&e", "&o")
+                            CC.blend("(( Click to change ))", "&6", "&e", "&o")
                     )
                     .build();
         }
 
         @Override
         public void action(Player player, ClickType clickType, int slot) {
-            if (clickType.isRightClick()) {
-                if (NPCSkinUtil.applyPlayerSkin(player, npc)) {
-                    player.sendMessage(CC.translate("<blend:&2;&a>The '" + npc.getName() + "' npc now wears your skin.</>"));
-                } else {
-                    player.sendMessage(CC.translate("<blend:&4;&c>Couldn't read your skin (no signed textures on your profile).</>"));
-                }
-
-                updateMenu(player, true);
-                return;
-            }
-
-            NPCPrompt.ask(player, "&aPaste a mineskin.org url (e.g. https://minesk.in/<id>).", NPCEditorMenu.this,
-                    response -> NPCSkinUtil.applyMineSkin(player, npc, response));
+            new NPCSkinMenu(npc).openMenu(player);
         }
     }
 
-    public class CommandButton extends IButton {
+    public class ActionsButton extends IButton {
 
         @Override
         public ItemStack getItem(Player player) {
             return new ItemFactory(Material.COMMAND_BLOCK)
-                    .displayName(CC.blend("Click Command", "&2", "&a", "&l"))
+                    .displayName(CC.blend("Click Actions", "&2", "&a", "&l"))
                     .lore(
-                            "&7The command a player runs when they",
-                            "&7right click this npc. Use &f%player% &7for",
-                            "&7the clicking player's name.",
+                            "&7Commands, messages and server",
+                            "&7sends that run when a player",
+                            "&7clicks this npc.",
                             " ",
-                            "&eCurrent&7: " + commandText(),
+                            "&eActions&7: " + actionsText(),
                             " ",
-                            CC.blend("(( Left click to set ))", "&2", "&a", "&o"),
-                            CC.blend("(( Right click to clear ))", "&4", "&c", "&o")
+                            CC.blend("(( Click to edit ))", "&2", "&a", "&o")
                     )
                     .build();
         }
 
         @Override
         public void action(Player player, ClickType clickType, int slot) {
-            if (clickType.isRightClick()) {
-                npc.setRightClickCommand("");
-                player.sendMessage(CC.translate("<blend:&4;&c>Cleared the '" + npc.getName() + "' npc right click command.</>"));
-                updateMenu(player, true);
-                return;
-            }
+            new NPCActionsMenu(npc).openMenu(player);
+        }
+    }
 
-            NPCPrompt.ask(player, "&aType the command to run (without the /).", NPCEditorMenu.this, response -> {
-                String command = response.startsWith("/") ? response.substring(1) : response;
+    public class LooksButton extends IButton {
 
-                npc.setRightClickCommand(command);
-                player.sendMessage(CC.translate("<blend:&2;&a>Updated the '" + npc.getName() + "' npc right click command.</>"));
+        @Override
+        public ItemStack getItem(Player player) {
+            return new ItemFactory(Material.GLOW_INK_SAC)
+                    .displayName(CC.blend("Looks", "&5", "&d", "&l"))
+                    .lore(
+                            "&7Pose, glowing, size, skin layers",
+                            "&7and hologram height.",
+                            " ",
+                            CC.blend("(( Click to edit ))", "&5", "&d", "&o")
+                    )
+                    .build();
+        }
+
+        @Override
+        public void action(Player player, ClickType clickType, int slot) {
+            new NPCLooksMenu(npc).openMenu(player);
+        }
+    }
+
+    public class BehaviorButton extends IButton {
+
+        @Override
+        public ItemStack getItem(Player player) {
+            return new ItemFactory(Material.REPEATER)
+                    .displayName(CC.blend("Behavior", "&3", "&b", "&l"))
+                    .lore(
+                            "&7Head tracking, view distance,",
+                            "&7click permission and cooldown.",
+                            " ",
+                            CC.blend("(( Click to edit ))", "&3", "&b", "&o")
+                    )
+                    .build();
+        }
+
+        @Override
+        public void action(Player player, ClickType clickType, int slot) {
+            new NPCBehaviorMenu(npc).openMenu(player);
+        }
+    }
+
+    public class CloneButton extends IButton {
+
+        @Override
+        public ItemStack getItem(Player player) {
+            return new ItemFactory(Material.SLIME_BALL)
+                    .displayName(CC.blend("Clone", "&2", "&a", "&l"))
+                    .lore(
+                            "&7Creates a copy of this npc (skin,",
+                            "&7gear, hologram, actions and settings)",
+                            "&7at your location.",
+                            " ",
+                            CC.blend("(( Click to clone ))", "&2", "&a", "&o")
+                    )
+                    .build();
+        }
+
+        @Override
+        public void action(Player player, ClickType clickType, int slot) {
+            NPCPrompt.ask(player, "&aType the name of the copy.", null, response -> {
+                String name = response.toLowerCase().trim();
+
+                if (!NPCListMenu.validateNewName(player, name)) {
+                    new NPCEditorMenu(npc).openMenu(player);
+                    return;
+                }
+
+                CustomNPC copy = new CustomNPC(name, player.getLocation());
+                copy.copyFrom(npc);
+
+                player.sendMessage(CC.translate("<blend:&2;&a>Cloned '" + npc.getName() + "' as '" + name + "'.</>"));
+                new NPCEditorMenu(copy).openMenu(player);
             });
         }
+    }
+
+    public class RenameButton extends IButton {
+
+        @Override
+        public ItemStack getItem(Player player) {
+            return new ItemFactory(Material.NAME_TAG)
+                    .displayName(CC.blend("Rename", "&6", "&e", "&l"))
+                    .lore(
+                            "&7Changes this npc's id (used in",
+                            "&7commands and its file name).",
+                            " ",
+                            CC.blend("(( Click to rename ))", "&6", "&e", "&o")
+                    )
+                    .build();
+        }
+
+        @Override
+        public void action(Player player, ClickType clickType, int slot) {
+            NPCPrompt.ask(player, "&aType the new name.", null, response -> {
+                String name = response.toLowerCase().trim();
+
+                if (!NPCListMenu.validateNewName(player, name)) {
+                    new NPCEditorMenu(npc).openMenu(player);
+                    return;
+                }
+
+                CustomNPC renamed = rename(npc, name);
+
+                player.sendMessage(CC.translate("<blend:&2;&a>Renamed '" + npc.getName() + "' to '" + name + "'.</>"));
+                new NPCEditorMenu(renamed).openMenu(player);
+            });
+        }
+    }
+
+    /**
+     * Npc names are their file names, so a rename is a copy at the same spot followed by deleting the original.
+     */
+    public static CustomNPC rename(CustomNPC npc, String newName) {
+        CustomNPC renamed = new CustomNPC(newName, npc.getSpawnLocation().clone());
+
+        renamed.copyFrom(npc);
+        npc.delete();
+
+        return renamed;
     }
 
     public class HologramButton extends IButton {

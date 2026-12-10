@@ -9,6 +9,7 @@ import dev.minechase.core.bukkit.api.event.PlayerInteractHologramEvent;
 import dev.minechase.core.bukkit.api.event.PlayerInteractHologramLineEvent;
 import dev.minechase.core.bukkit.hologram.model.HologramLine;
 import dev.minechase.core.bukkit.hologram.model.IHologram;
+import dev.minechase.core.bukkit.npc.model.NPCHologram;
 import dev.minechase.core.bukkit.hologram.model.SerializableHologram;
 import dev.minechase.core.bukkit.util.packet.PacketSendTask;
 import lombok.Getter;
@@ -72,8 +73,8 @@ public class HologramHandler implements IModule, Listener {
 
         Tasks.runAsync(() -> {
             for (IHologram hologram : this.holograms.values()) {
+                if (hologram instanceof NPCHologram) continue; // shown by the npc tracker, together with its npc
                 if (!hologram.getLocation().getWorld().equals(player.getWorld())) continue;
-
 
                 hologram.spawnHologram(player);
             }
@@ -100,6 +101,8 @@ public class HologramHandler implements IModule, Listener {
 
         Tasks.runAsync(() -> {
             for (IHologram hologram : this.holograms.values()) {
+                if (hologram instanceof NPCHologram) continue; // shown by the npc tracker, together with its npc
+
                 if (!hologram.getLocation().getWorld().equals(fromWorld)) {
                     if (!hologram.getLocation().getWorld().equals(toWorld)) continue;
 

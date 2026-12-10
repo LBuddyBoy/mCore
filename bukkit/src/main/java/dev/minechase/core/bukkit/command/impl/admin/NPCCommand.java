@@ -69,6 +69,38 @@ public class NPCCommand extends BaseCommand {
         NPCSkinUtil.applyMineSkin(sender, npc, url);
     }
 
+    @Subcommand("skin player")
+    @CommandCompletion("@npcs @players")
+    public void skinPlayer(Player sender, @Name("name") CustomNPC npc, @Name("player") @Single String playerName) {
+        NPCSkinUtil.applyPlayerNameSkin(sender, npc, playerName);
+    }
+
+    @Subcommand("clone")
+    @CommandCompletion("@npcs <new name>")
+    public void cloneNpc(Player sender, @Name("npc") CustomNPC npc, @Name("new name") @Single String name) {
+        name = name.toLowerCase();
+        if (!NPCListMenu.validateNewName(sender, name)) return;
+
+        CustomNPC copy = new CustomNPC(name, sender.getLocation());
+        copy.copyFrom(npc);
+        sender.sendMessage(CC.translate("<blend:&2;&a>Cloned '" + npc.getName() + "' as '" + name + "'.</>"));
+    }
+
+    @Subcommand("rename")
+    @CommandCompletion("@npcs <new name>")
+    public void rename(Player sender, @Name("npc") CustomNPC npc, @Name("new name") @Single String name) {
+        name = name.toLowerCase();
+        if (!NPCListMenu.validateNewName(sender, name)) return;
+
+        if (!npc.isSpawned()) {
+            sender.sendMessage(CC.translate("<blend:&4;&c>That npc's world isn't loaded.</>"));
+            return;
+        }
+
+        NPCEditorMenu.rename(npc, name);
+        sender.sendMessage(CC.translate("<blend:&2;&a>Renamed '" + npc.getName() + "' to '" + name + "'.</>"));
+    }
+
     @Subcommand("skin set")
     @CommandCompletion("@npcs <mineskin.org url>")
     public void skinValue(Player sender, @Name("name") CustomNPC npc, @Name("value") String value, @Name("signature") String signature) {

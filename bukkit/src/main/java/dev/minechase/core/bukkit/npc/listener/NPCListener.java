@@ -1,28 +1,34 @@
 package dev.minechase.core.bukkit.npc.listener;
 
 import dev.lbuddyboy.commons.packet.event.PacketReceiveEvent;
+import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.Tasks;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.api.event.PlayerAttackNPCEvent;
 import dev.minechase.core.bukkit.npc.model.INPC;
+import dev.minechase.core.bukkit.npc.model.NPCAction;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import org.bukkit.Bukkit;
-import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
-import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.WorldLoadEvent;
 
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Spawns npcs when their world loads and runs their click actions.
+ * Showing/hiding npcs to players is done by the NPC tracker task (view distance based).
+ */
 public class NPCListener implements Listener {
 
-    private final Map<UUID, Long> CLICK_COOLDOWN = new HashMap<>();
+    // player -> npc name -> time the player can click that npc again
+    private final Map<UUID, Map<String, Long>> clickCooldowns = new ConcurrentHashMap<>();
 
     @EventHandler
     public void onWorldLoad(WorldLoadEvent event) {
@@ -34,94 +40,69 @@ public class NPCListener implements Listener {
     }
 
     @EventHandler
-    public void onJoin(PlayerJoinEvent event) {
-        Player player = event.getPlayer();
-
-        Tasks.runAsync(() -> {
-            for (INPC npc : CorePlugin.getInstance().getNpcHandler().getNpcs().values()) {
-                if (!npc.getWorld().equalsIgnoreCase(player.getWorld().getName())) continue;
-
-                npc.showNPC(player);
-            }
-        });
-    }
-
-    @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
 
-        Tasks.runAsync(() -> {
-            for (INPC npc : CorePlugin.getInstance().getNpcHandler().getNpcs().values()) {
-                if (!npc.getWorld().equalsIgnoreCase(player.getWorld().getName())) continue;
+        for (INPC npc : CorePlugin.getInstance().getNpcHandler().getNpcs().values()) {
+            npc.getShownTo().remove(player.getUniqueId());
+        }
 
-                npc.hideNPC(player);
-            }
-        });
-
-        CLICK_COOLDOWN.remove(player.getUniqueId());
+        this.clickCooldowns.remove(player.getUniqueId());
     }
 
     @EventHandler
     public void onWorldChange(PlayerChangedWorldEvent event) {
-        World fromWorld = event.getFrom();
-        World toWorld = event.getPlayer().getWorld();
-
-        Tasks.runAsync(() -> {
-            for (INPC npc : CorePlugin.getInstance().getNpcHandler().getNpcs().values()) {
-                if (!npc.getWorld().equals(toWorld.getName())) continue;
-
-                npc.showNPC(event.getPlayer());
-            }
-        });
+        // the client drops every entity when changing worlds, so the tracker has to show them again
+        for (INPC npc : CorePlugin.getInstance().getNpcHandler().getNpcs().values()) {
+            npc.getShownTo().remove(event.getPlayer().getUniqueId());
+        }
     }
 
     @EventHandler
     public void onPacketReceive(PacketReceiveEvent event) {
         if (!(event.getPacket() instanceof ServerboundInteractPacket packet)) return;
-        if (packet.isAttack()) return;
         if (packet.isUsingSecondaryAction()) return;
 
         Player player = event.getPlayer();
-        INPC npc = CorePlugin.getInstance().getNpcHandler().getNpcById().getOrDefault(packet.getEntityId(), null);
+        INPC npc = CorePlugin.getInstance().getNpcHandler().getNpcById().get(packet.getEntityId());
 
         if (npc == null) return;
-        if (npc.getRightClickCommand() == null || npc.getRightClickCommand().isEmpty()) return;
 
-        long cooldown = CLICK_COOLDOWN.getOrDefault(player.getUniqueId(), 0L);
+        boolean leftClick = packet.isAttack();
 
-        if (cooldown > System.currentTimeMillis()) {
-            return;
+        // the client sends an interact packet per hand (plus an interact_at), so a short cooldown is always needed
+        if (!this.tryCooldown(player, npc)) return;
+
+        if (leftClick) {
+            // PlayerAttackNPCEvent is an async event, so it's called from the packet thread like before
+            Bukkit.getPluginManager().callEvent(new PlayerAttackNPCEvent(player, npc));
+            npc.onEntityAttack(player);
         }
 
-        Tasks.run(() -> player.chat("/" + npc.getRightClickCommand().replaceAll("%player%", player.getName())));
+        Tasks.run(() -> {
+            List<NPCAction> actions = npc.getActions().stream().filter(action -> action.matches(leftClick)).toList();
 
-        CLICK_COOLDOWN.put(player.getUniqueId(), System.currentTimeMillis() + 1_000L);
+            if (actions.isEmpty()) return;
+
+            String permission = npc.getClickPermission();
+
+            if (permission != null && !permission.isEmpty() && !player.hasPermission(permission)) {
+                player.sendMessage(CC.translate("<blend:&4;&c>You don't have permission to use this.</>"));
+                return;
+            }
+
+            actions.forEach(action -> action.execute(player));
+        });
     }
 
-    @EventHandler
-    public void onPacketReceiveAttack(PacketReceiveEvent event) {
-        if (!(event.getPacket() instanceof ServerboundInteractPacket packet)) return;
-        if (!packet.isAttack()) return;
-        if (packet.isUsingSecondaryAction()) return;
+    private boolean tryCooldown(Player player, INPC npc) {
+        Map<String, Long> cooldowns = this.clickCooldowns.computeIfAbsent(player.getUniqueId(), uuid -> new ConcurrentHashMap<>());
+        long now = System.currentTimeMillis();
 
-        Player player = event.getPlayer();
-        INPC npc = CorePlugin.getInstance().getNpcHandler().getNpcById().getOrDefault(packet.getEntityId(), null);
+        if (cooldowns.getOrDefault(npc.getName(), 0L) > now) return false;
 
-        if (npc == null) return;
-
-        long cooldown = CLICK_COOLDOWN.getOrDefault(player.getUniqueId(), 0L);
-
-        if (cooldown > System.currentTimeMillis()) {
-            return;
-        }
-
-        PlayerAttackNPCEvent npcEvent = new PlayerAttackNPCEvent(player, npc);
-
-        Bukkit.getPluginManager().callEvent(npcEvent);
-
-        npc.onEntityAttack(player);
-
-        CLICK_COOLDOWN.put(player.getUniqueId(), System.currentTimeMillis() + 1_000L);
+        cooldowns.put(npc.getName(), now + Math.max(250L, npc.getClickCooldown()));
+        return true;
     }
 
 }

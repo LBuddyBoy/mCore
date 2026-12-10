@@ -14,7 +14,12 @@ import net.minecraft.network.protocol.game.*;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.ChatFormatting;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.scores.Team;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.PositionMoveRotation;
@@ -51,6 +56,7 @@ public class NPCEntity extends ServerPlayer {
         this.setPos(npc.getSpawnLocation().getX(), npc.getSpawnLocation().getY(), npc.getSpawnLocation().getZ());
         this.setCustomNameVisible(false);
         this.setCustomName(null);
+        this.applyLooks();
         this.connection = new NPCPacketGameListener(
                 this.getServer(),
                 new NPCConnection(PacketFlow.CLIENTBOUND),
@@ -65,6 +71,7 @@ public class NPCEntity extends ServerPlayer {
         this.setCustomNameVisible(false);
         this.setCustomName(null);
         this.updateGameProfile(viewer);
+        this.applyLooks();
 
         Queue<Packet<ClientGamePacketListener>> packets = new ConcurrentLinkedQueue<>();
 
@@ -98,6 +105,8 @@ public class NPCEntity extends ServerPlayer {
         )));
         packets.add(new ClientboundRotateHeadPacket(this, Mth.packDegrees(this.getYHeadRot())));
         packets.add(new ClientboundSetEntityDataPacket(this.getId(), this.getEntityData().getNonDefaultValues()));
+        packets.add(this.getAttributesPacket());
+        packets.addAll(this.getTeamPackets());
 
         return packets;
     }
@@ -108,8 +117,9 @@ public class NPCEntity extends ServerPlayer {
         this.setPos(npc.getSpawnLocation().getX(), npc.getSpawnLocation().getY(), npc.getSpawnLocation().getZ());
         this.setRot(npc.getSpawnLocation().getYaw(), npc.getSpawnLocation().getPitch());
         this.setYHeadRot(this.getYRot());
-        this.setYBodyRot(this.getXRot());
+        this.setYBodyRot(this.getYRot());
         this.updateGameProfile(viewer);
+        this.applyLooks();
 
         Queue<Packet<ClientGamePacketListener>> packets = new ConcurrentLinkedQueue<>();
 
@@ -128,7 +138,10 @@ public class NPCEntity extends ServerPlayer {
                 new Pair<>(EquipmentSlot.OFFHAND, ItemStack.fromBukkitCopy(this.npc.getOffHandItem()))
         )));
         packets.add(new ClientboundRotateHeadPacket(this, Mth.packDegrees(this.getYHeadRot())));
-        packets.add(new ClientboundSetEntityDataPacket(this.getId(), this.getEntityData().getNonDefaultValues()));
+        // packAll (not getNonDefaultValues) so switching a look back to its default (no glow, standing) reaches the client
+        packets.add(new ClientboundSetEntityDataPacket(this.getId(), this.getEntityData().packAll()));
+        packets.add(this.getAttributesPacket());
+        packets.add(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(this.createTeam(), false));
 
         return packets;
     }
@@ -138,6 +151,64 @@ public class NPCEntity extends ServerPlayer {
 
         packets.add(new ClientboundPlayerInfoRemovePacket(List.of(this.getUUID())));
         packets.add(new ClientboundRemoveEntitiesPacket(this.getId()));
+        packets.add(ClientboundSetPlayerTeamPacket.createRemovePacket(this.createTeam()));
+
+        return packets;
+    }
+
+    /**
+     * Copies the NPC's {@link NPCLooks} (pose, glow, scale, skin layers) onto this entity.
+     */
+    public void applyLooks() {
+        NPCLooks looks = this.npc.getLooks();
+        Pose pose = looks.getPose().getPose();
+
+        this.setPose(pose);
+        this.setShiftKeyDown(pose == Pose.CROUCHING);
+        this.setSwimming(pose == Pose.SWIMMING);
+        this.setGlowingTag(looks.isGlowing());
+        this.getEntityData().set(DATA_PLAYER_MODE_CUSTOMISATION, looks.isSkinLayers() ? (byte) 0x7F : (byte) 0);
+
+        AttributeInstance scale = this.getAttribute(Attributes.SCALE);
+        if (scale != null) scale.setBaseValue(looks.getScale());
+    }
+
+    public Packet<ClientGamePacketListener> getAttributesPacket() {
+        AttributeInstance scale = this.getAttribute(Attributes.SCALE);
+
+        return new ClientboundUpdateAttributesPacket(this.getId(), scale == null ? List.of() : List.of(scale));
+    }
+
+    /**
+     * Each NPC gets its own client-side team: it hides the NPC's real (random) name tag and sets the glow color.
+     */
+    public PlayerTeam createTeam() {
+        PlayerTeam team = new PlayerTeam(new Scoreboard(), "npc_" + this.npc.getUniqueId().toString().substring(0, 12));
+
+        team.setNameTagVisibility(Team.Visibility.NEVER);
+        team.setCollisionRule(Team.CollisionRule.NEVER);
+        team.setColor(this.npc.getLooks().isGlowing() ? this.npc.getLooks().getGlowColor().getFormatting() : ChatFormatting.RESET);
+
+        return team;
+    }
+
+    public List<Packet<ClientGamePacketListener>> getTeamPackets() {
+        PlayerTeam team = this.createTeam();
+
+        return List.of(
+                ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team, true),
+                ClientboundSetPlayerTeamPacket.createPlayerPacket(team, this.getGameProfile().getName(), ClientboundSetPlayerTeamPacket.Action.ADD)
+        );
+    }
+
+    /**
+     * Turns the NPC's head (and body) for one viewer only.
+     */
+    public Queue<Packet<ClientGamePacketListener>> getLookPackets(float yaw, float pitch) {
+        Queue<Packet<ClientGamePacketListener>> packets = new ConcurrentLinkedQueue<>();
+
+        packets.add(new ClientboundRotateHeadPacket(this, Mth.packDegrees(yaw)));
+        packets.add(new ClientboundMoveEntityPacket.Rot(this.getId(), Mth.packDegrees(yaw), Mth.packDegrees(pitch), true));
 
         return packets;
     }
