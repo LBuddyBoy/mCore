@@ -63,6 +63,11 @@ public interface ICoreAPI {
     }
 
     default void info(String msg) {}
+
+    /**
+     * Verbose logging; only printed when debug logging is turned on (bukkit: "debug: true" in config.yml).
+     */
+    default void debug(String msg) {}
     default void warning(String msg) {}
 
 }

@@ -1,3 +1,6 @@
+# Prints verbose debug logs (e.g. the per-minute grant checks)
+debug: false
+
 serverFlags:
   instance: false
   template: false
