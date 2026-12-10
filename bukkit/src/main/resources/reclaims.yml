@@ -1,0 +1,5 @@
+reclaims:
+  example:
+    rank: "Default"
+    commands:
+      - 'broadcast %player% has just reclaimed their Default Rank!'
