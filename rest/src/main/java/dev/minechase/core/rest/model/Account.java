@@ -1,5 +1,6 @@
 package dev.minechase.core.rest.model;
 
+import dev.minechase.core.api.util.UUIDUtils;
 import dev.minechase.core.rest.model.dto.AuthDtos;
 import dev.minechase.core.rest.model.dto.AccountDTO;
 import lombok.Data;
@@ -33,13 +34,24 @@ public class Account {
 
     private String password;
     private String avatarUrl;
-    private UUID minecraftUUID;
+    private String googleSub;
+
+    private String minecraftUUID;
     private long createdAt;
 
     public Account(String username, String email, String password) {
         this.username = username;
         this.email = email;
         this.password = password;
+        this.avatarUrl = "https://www.gravatar.com/avatar/?d=mp&s=64";
+        this.minecraftUUID = null;
+        this.createdAt = System.currentTimeMillis();
+    }
+
+    public Account(String email, String googleSub) {
+        this.username = email;
+        this.email = email;
+        this.googleSub = googleSub;
         this.avatarUrl = "https://www.gravatar.com/avatar/?d=mp&s=64";
         this.minecraftUUID = null;
         this.createdAt = System.currentTimeMillis();
@@ -54,11 +66,22 @@ public class Account {
         this.createdAt = System.currentTimeMillis();
     }
 
+    public String getMinecraftName() {
+        if (this.minecraftUUID == null) return null;
+        UUID minecraftUUID = UUID.fromString(this.minecraftUUID);
+
+        return UUIDUtils.getName(minecraftUUID);
+    }
+
     public boolean isSynced() {
         return this.minecraftUUID != null;
     }
 
     public AccountDTO toDTO() {
-        return new AccountDTO(this);
+        return new AccountDTO(this, false);
+    }
+
+    public AccountDTO toDTO(boolean includeStats) {
+        return new AccountDTO(this, includeStats);
     }
 }

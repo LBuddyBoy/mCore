@@ -2,6 +2,7 @@ package dev.minechase.core.api.packet;
 
 import dev.lbuddyboy.commons.api.redis.packet.Packet;
 import dev.minechase.core.api.CoreAPI;
+import dev.minechase.core.api.ICoreAPI;
 
 public abstract class ServerResponsePacket implements Packet {
 

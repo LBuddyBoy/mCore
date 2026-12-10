@@ -8,6 +8,7 @@ import dev.minechase.core.api.log.model.impl.disguise.DisguiseAddLog;
 import dev.minechase.core.api.log.model.impl.disguise.DisguiseRemoveLog;
 import dev.minechase.core.api.prefix.model.Prefix;
 import dev.minechase.core.api.rank.model.Rank;
+import dev.minechase.core.api.tag.model.KillTag;
 import dev.minechase.core.api.tag.model.Tag;
 import dev.minechase.core.api.user.packet.UserUpdatePacket;
 import lombok.Data;
@@ -30,6 +31,7 @@ public class User {
     private List<String> pendingMessages = new ArrayList<>();
     private UUID disguiseRank;
     private String disguiseName, disguiseSkinTextures, disguiseSkinSignature;
+    private List<UUID> blockedPlayers = new ArrayList<>();
 
     private transient boolean changedIps;
     private transient UserMetadata localMetadata = new UserMetadata();
@@ -48,13 +50,19 @@ public class User {
     }
 
     public boolean hasPlayedBefore() {
-        return this.firstJoinAt > 0;
+        return this.firstJoinAt != Long.MAX_VALUE;
     }
 
     public Tag getActiveTag() {
         UUID activeTag = this.persistentMetadata.getUUID(ACTIVE_TAG_KEY);
 
         return CoreAPI.getInstance().getTagHandler().getLocalTags().get(activeTag);
+    }
+
+    public KillTag getActiveKillTag() {
+        UUID activeTag = this.persistentMetadata.getUUID(ACTIVE_KILL_TAG_KEY);
+
+        return CoreAPI.getInstance().getKillTagHandler().getLocalTags().get(activeTag);
     }
 
     public Prefix getActivePrefix() {
@@ -71,6 +79,10 @@ public class User {
 
     public String getColoredName() {
         Rank rank = this.getRank();
+
+        if (CoreAPI.getInstance().isHytale()) {
+            return rank == null ? ("<white>" + this.name + "</white>") : ("<gradient:" + rank.getPrimaryColor() + ":" + rank.getSecondaryColor() + ">" + this.getEditedName() + "</gradient>");
+        }
 
         return rank == null ? "&f" + this.name : "<blend:" + rank.getPrimaryColor() + ";" + rank.getSecondaryColor() + ">" + this.getEditedName() + "</>";
     }
@@ -127,12 +139,25 @@ public class User {
 
     public CompletableFuture<Grant> updateActiveGrant() {
         return CoreAPI.getInstance().getGrantHandler().getGrants(this.uniqueId).thenApplyAsync(grants -> {
-            List<Grant> sortedGrants = grants.stream().filter(
-                    other -> other.isValidLocal() && !other.isRemoved() && !other.isExpired()
-            ).sorted(Comparator.comparingInt(Grant::getWeight)).toList();
+            List<Grant> sortedGrants = grants.stream()
+                    .filter(other -> other.isValidLocal() && !other.isRemoved() && !other.isExpired())
+                    .sorted(Comparator.comparingInt(Grant::getWeight)).toList();
+
+            CoreAPI.getInstance().info("[User] Running User#updateActiveGrant.");
+
+            if (this.getActiveGrant() != null) {
+                for (Grant sorted : grants) {
+                    if (!sorted.getId().equals(this.getActiveGrant().getId())) continue;
+                    if (!sorted.isRemoved() && !sorted.isExpired()) continue;
+
+                    this.setActiveGrant(Grant.DEFAULT_GRANT(this.uniqueId));
+
+                }
+            }
 
             if (sortedGrants.isEmpty()) {
                 if (this.activeGrant != null && !this.activeGrant.isRemoved()) {
+                    CoreAPI.getInstance().info("[User] Active grant is not null and is not removed. Returning active grant.");
                     return this.getActiveGrant();
                 }
 
@@ -140,17 +165,21 @@ public class User {
                 setActiveGrant(grant);
                 save(true);
                 CoreAPI.getInstance().getPermissionHandler().updatePermissions(this.uniqueId);
+                CoreAPI.getInstance().info("[User] Sorted Grant Empty, updating with default rank. Returning default grant.");
                 return grant;
             }
 
             Grant selected = sortedGrants.getFirst();
 
-            if (this.getActiveGrant().getRankId().equals(selected.getRankId())) return this.getActiveGrant();
+            if (this.getActiveGrant() != null && this.getActiveGrant().getRankId().equals(selected.getRankId()))
+                return this.getActiveGrant();
 
             CoreAPI.getInstance().getGrantHandler().onRankChange(this, this.activeGrant, selected);
             setActiveGrant(selected);
             save(true);
             CoreAPI.getInstance().getPermissionHandler().updatePermissions(this.uniqueId);
+
+            CoreAPI.getInstance().info("[User] Selected found: " + selected.getInitialRankName() + " (" + selected.getId() + ")");
 
             return selected;
         });
@@ -184,6 +213,7 @@ public class User {
         this.currentIpAddress = document.getString("currentIpAddress");
         this.persistentMetadata = APIConstants.GSON.fromJson(document.getString("persistentMetadata"), METADATA.getType());
         this.pendingMessages = document.getList("pendingMessages", String.class, new ArrayList<>());
+        this.blockedPlayers = new ArrayList<>(document.getList("blockedPlayers", String.class, new ArrayList<>()).stream().map(UUID::fromString).toList());
         this.disguiseRank = (document.getString("disguiseRank") == null ? null : UUID.fromString(document.getString("disguiseRank")));
         this.disguiseSkinTextures = document.getString("disguiseSkinTextures");
         this.disguiseSkinSignature = document.getString("disguiseSkinSignature");
@@ -226,8 +256,15 @@ public class User {
         );
     }
 
+    public int getUnits() {
+        return this.persistentMetadata.getInteger(UNITS_KEY);
+    }
+
+    public static final String UNITS_KEY = "units";
+    public static final String TOTAL_VOTES_KEY = "total_votes";
     public static final String SYNCED_KEY = "discord_synced";
     public static final String ACTIVE_TAG_KEY = "active_tag";
+    public static final String ACTIVE_KILL_TAG_KEY = "active_kill_tag";
     public static final String ACTIVE_PREFIX_KEY = "active_prefix";
     public static final String HEAD_TEXTURE_KEY = "head_texture";
     public static final String HEAD_SIGNATURE_KEY = "head_signature";

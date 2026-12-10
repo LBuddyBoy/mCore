@@ -18,7 +18,7 @@ public class PlayerKickPacket implements Packet {
     public void receive() {
         CoreVelocity.getInstance().getProxy().getPlayer(this.playerUUID).ifPresentOrElse(player -> {
             player.disconnect(CC.translate(this.kickMessage));
-        }, () -> CoreVelocity.getInstance().getLogger().warning("Tried to kick " + UUIDUtils.getName(playerUUID) + ", but they aren't online."));
+        }, () -> CoreVelocity.getInstance().warning("Tried to kick " + UUIDUtils.getName(playerUUID) + ", but they aren't online."));
     }
 
 }

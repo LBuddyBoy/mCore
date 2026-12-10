@@ -45,16 +45,6 @@ public class PrivateMessageSetting implements ISetting {
     }
 
     @Override
-    public String getEnabledText() {
-        return "&a&lON";
-    }
-
-    @Override
-    public String getDisabledText() {
-        return "&c&lOFF";
-    }
-
-    @Override
     public String getPermission() {
         return "";
     }

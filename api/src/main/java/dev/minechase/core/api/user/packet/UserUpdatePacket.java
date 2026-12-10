@@ -28,7 +28,17 @@ public class UserUpdatePacket implements Packet {
         if (!CoreAPI.getInstance().isProxy()) {
             if (!CoreAPI.getInstance().getServerName().equals(this.executeServer)) return;
 
-            CoreAPI.getInstance().getUserHandler().getCache().save(this.playerUUID, this.json);
+            if (CoreAPI.getInstance().getUserHandler().getCache().exists(this.playerUUID)) {
+                CoreAPI.getInstance().getUserHandler().getCache().save(this.playerUUID, this.json);
+            }
+
+            Document document = Document.parse(this.json);
+
+            if (document == null) {
+                return;
+            }
+
+            CoreAPI.getInstance().getUserHandler().saveUser(new User(document));
             return;
         }
 

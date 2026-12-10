@@ -1,6 +1,6 @@
 package dev.minechase.core.api.tag.model;
 
-import dev.minechase.core.api.api.Documented;
+import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.api.IScoped;
 import dev.minechase.core.api.api.MultiScope;
 import lombok.Data;

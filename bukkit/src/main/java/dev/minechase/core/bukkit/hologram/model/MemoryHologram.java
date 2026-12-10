@@ -31,7 +31,7 @@ public class MemoryHologram implements IHologram {
             this.lines.add(new HologramLine(this, index++, text));
         }
 
-        for (Player player : Bukkit.getOnlinePlayers()) {
+        for (Player player : location.getWorld().getPlayers()) {
             this.spawnHologram(player);
         }
 

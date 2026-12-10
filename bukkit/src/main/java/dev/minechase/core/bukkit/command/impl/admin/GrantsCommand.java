@@ -5,6 +5,10 @@ import co.aikar.commands.annotation.*;
 import dev.lbuddyboy.commons.api.util.TimeDuration;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.api.MultiScope;
+import dev.minechase.core.api.grant.model.Grant;
+import dev.minechase.core.api.grant.packet.GrantRemovePacket;
+import dev.minechase.core.api.grant.packet.GrantUpdatePacket;
+import dev.minechase.core.api.log.model.impl.grant.GrantRemoveLog;
 import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.bukkit.CoreConstants;
 import dev.minechase.core.bukkit.CorePlugin;
@@ -60,11 +64,34 @@ public class GrantsCommand extends BaseCommand {
     @CommandAlias("ogrant")
     @CommandCompletion("@players @ranks @durations @scopes")
     @CommandPermission("core.command.grant")
-    public void ogrant(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("rank") Rank rank, @Name("duration") TimeDuration duration, @Name("scopes") MultiScope scope, @Name("reason") String reason) {
+    public static void ogrant(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("rank") Rank rank, @Name("duration") TimeDuration duration, @Name("scopes") MultiScope scope, @Name("reason") String reason) {
         player.getUUID().whenCompleteAsyncExcept(uuid -> {
             CorePlugin.getInstance().getGrantHandler().grant(sender, uuid, rank, scope.getScopes(), duration.transform(), reason);
         }, (throwable -> sender.sendMessage(CoreConstants.INVALID_NAME(player))));
 
+    }
+
+    @CommandAlias("odelgrant")
+    @CommandCompletion("@players @ranks <reason>")
+    @CommandPermission("core.command.grant")
+    public static void odelgrant(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("rank") Rank rank, @Name("reason") String reason) {
+        player.getUUID().whenCompleteAsyncExcept(uuid -> {
+            sender.sendMessage(CC.translate("&aDeleting " + player.getName() + "'s " + rank.getName() + " rank grants, this may take a few seconds..."));
+
+            CorePlugin.getInstance().getGrantHandler().getSortedGrants(uuid).whenCompleteAsync(((grants, throwable) -> {
+                for (Grant grant : grants) {
+                    grant.setRemovedBy(sender instanceof Player senderPlayer ? senderPlayer.getUniqueId() : null);
+                    grant.setRemovedAt(System.currentTimeMillis());
+                    grant.setRemovedReason(reason);
+                    grant.setRemovedOn(CorePlugin.getInstance().getServerName());
+
+                    new GrantUpdatePacket(grant).send();
+                    new GrantRemovePacket(grant).send();
+                    new GrantRemoveLog(grant).createLog();
+                }
+            }));
+
+        }, (throwable -> sender.sendMessage(CoreConstants.INVALID_NAME(player))));
     }
 
     @CommandAlias("pgrant")

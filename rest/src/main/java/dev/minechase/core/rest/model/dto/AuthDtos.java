@@ -11,6 +11,13 @@ public class AuthDtos {
 
     }
 
+    public static class ResetRequest {
+
+        @NotBlank
+        public String email;
+
+    }
+
     public static class LoginRequest {
         @NotBlank
         public String email;

@@ -12,7 +12,8 @@ public class RedisTest {
     public static void main(String[] args) {
         commons = new TestCommons();
 
-        commons.getModules().forEach(IModule::load);
+        commons.getRedisHandler().load();
+        commons.getUUIDCache().load();
 
         for (int i = 0; i < 20; i++) {
 

@@ -2,6 +2,13 @@ serverFlags:
   instance: false
   template: false
 
+host: "localhost"
+discordChatChannelId: ""
+
+seasonVault:
+  enabled: false
+  slots: 1
+
 serverGroups:
   - 'GLOBAL'
   - 'HUBS'
@@ -18,6 +25,7 @@ filter:
 rebootEvery: "24h"
 
 mongo:
+  uri: "" # if this has anything in it, an override will occur not factoring in any other config field
   host: "localhost"
   port: 27017
   database: "mCore"

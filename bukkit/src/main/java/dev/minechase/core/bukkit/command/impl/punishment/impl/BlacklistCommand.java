@@ -25,8 +25,8 @@ public class BlacklistCommand extends BaseCommand implements IPunishmentCommand 
     }
 
     @CommandAlias("blacklist")
-    @CommandPermission("core.command.ban")
-    @CommandCompletion("@players @reasons")
+    @CommandPermission("core.command.blacklist")
+    @CommandCompletion("@players <reason>")
     public void perm(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason {-s}") String reason) {
         player.getUUID().whenCompleteAsyncExcept(uuid -> {
             String actualReason = reason == null ? "None specified" : reason;
@@ -36,8 +36,8 @@ public class BlacklistCommand extends BaseCommand implements IPunishmentCommand 
     }
 
     @CommandAlias("unblacklist")
-    @CommandPermission("core.command.unban")
-    @CommandCompletion("@players @reasons")
+    @CommandPermission("core.command.unblacklist")
+    @CommandCompletion("@players <reason>")
     public void remove(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason {-s}") String reason) {
         player.getUUID().whenCompleteAsyncExcept(uuid -> {
             String actualReason = reason == null ? "None specified" : reason;

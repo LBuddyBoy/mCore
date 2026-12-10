@@ -11,6 +11,7 @@ import dev.minechase.core.bukkit.settings.model.impl.AdminChatSetting;
 import dev.minechase.core.bukkit.settings.model.impl.GlobalChatSetting;
 import dev.minechase.core.bukkit.settings.model.impl.StaffChatSetting;
 import dev.minechase.core.api.util.FilterUtil;
+import dev.minechase.core.bukkit.util.totp.TwoFactorUtil;
 import dev.minechase.core.velocity.packet.PlayerKickPacket;
 import net.md_5.bungee.api.ChatColor;
 import org.bukkit.Bukkit;
@@ -19,7 +20,10 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+
+import java.util.Arrays;
 
 /**
  * Overrides Bukkit Events to ensure proper cache calls
@@ -104,6 +108,10 @@ public class CoreListener implements Listener {
                 player.sendMessage(CC.blend("[Global Chat] We noticed you sent a message in chat, but your global chat is currently disabled. Enable by doing /tgc", "&c", "&7"));
             }
 
+            if (asyncCoreChatEvent.isOverride()) {
+                return;
+            }
+
             for (Player online : Bukkit.getOnlinePlayers()) {
                 if (!setting.isEnabled(online.getUniqueId())) continue;
 
@@ -146,5 +154,26 @@ public class CoreListener implements Listener {
             new PlayerKickPacket(player.getUniqueId(), (asyncCoreLoginEvent.getKickMessage() == null ? "None provided" : asyncCoreLoginEvent.getKickMessage())).send();
         }));
     }
+
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPlayerCommandPreprocess(PlayerCommandPreprocessEvent event) {
+        String command = event.getMessage().toLowerCase();
+
+        // iterate whitelisted commands instead of using .contains because of case sensitivity
+        for (String whitelistedCommand : Arrays.asList(
+                "minecraft:msg",
+                "minecraft:whisper",
+                "minecraft:w",
+                "me",
+                "minecraft:me"
+        )) {
+            if (command.equalsIgnoreCase(whitelistedCommand)) {
+                event.setCancelled(true);
+                break;
+            }
+        }
+    }
+
 
 }

@@ -10,13 +10,13 @@
         <version>1.0</version>
     </parent>
 
-    <artifactId>${parent.artifactId}-velocity</artifactId>
+    <artifactId>mcore-velocity</artifactId>
     <version>1.0</version>
     <packaging>jar</packaging>
     <name>core-velocity</name>
 
     <properties>
-        <java.version>21</java.version>
+        <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -184,7 +184,7 @@
         </dependency>
         <dependency>
             <groupId>dev.lbuddyboy.commons</groupId>
-            <artifactId>Commons-Velocity</artifactId>
+            <artifactId>commons-velocity</artifactId>
             <version>1.0</version>
             <scope>provided</scope>
         </dependency>

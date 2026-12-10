@@ -61,10 +61,19 @@ public class GrantHandler implements IModule {
                 grants.add(grant);
 
                 this.grants.put(grant.getTargetUUID(), CompletableFuture.completedFuture(grants));
+
+                updateActiveGrant(grant.getTargetUUID());
             });
+
+            return;
         }
 
-        User user = CoreAPI.getInstance().getUserHandler().getUser(grant.getTargetUUID());
+        this.updateActiveGrant(grant.getTargetUUID());
+    }
+
+    public void updateActiveGrant(UUID playerUUID) {
+        User user = CoreAPI.getInstance().getUserHandler().getUser(playerUUID);
+
         if (user == null) return;
 
         user.updateActiveGrant();
@@ -111,7 +120,7 @@ public class GrantHandler implements IModule {
     }
 
     public void onRankChange(User user, Grant previousGrant, Grant newGrant) {
-        CoreAPI.getInstance().getLogger().warning("Tried called " + user.getUniqueId() + "'s rank change, but there's no API implementation.");
+        CoreAPI.getInstance().warning("Tried called " + user.getUniqueId() + "'s rank change, but there's no API implementation.");
     }
 
     public void onGrantRemoved(Grant grant) {

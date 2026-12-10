@@ -1,6 +1,6 @@
 package dev.minechase.core.api.chat.model;
 
-import dev.minechase.core.api.api.Documented;
+import dev.lbuddyboy.commons.api.util.Documented;
 import lombok.Getter;
 import lombok.Setter;
 import org.bson.Document;
@@ -45,7 +45,7 @@ public class ChatSettings extends Documented {
     public Document toDocument() {
         Document document = new Document();
 
-        document.put("server", this.serverName);
+        document.put("serverName", this.serverName);
         document.put("slowDelay", this.slowDelay);
         document.put("slowDuration", this.slowDuration);
         document.put("slowedAt", this.slowedAt);

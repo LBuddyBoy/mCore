@@ -2,17 +2,14 @@ package dev.minechase.core.velocity.instance.impl;
 
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
-import com.velocitypowered.api.proxy.server.ServerInfo;
 import dev.minechase.core.api.server.model.CoreServer;
 import dev.minechase.core.api.server.packet.ServerDeletePacket;
-import dev.minechase.core.api.server.packet.ServerUpdatePacket;
 import dev.minechase.core.velocity.CoreVelocity;
 import dev.minechase.core.velocity.instance.model.InstanceType;
 import dev.minechase.core.velocity.util.CC;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
-import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -86,7 +83,7 @@ public class SkyblockInstance implements InstanceType {
 
                 CoreVelocity.getInstance().getServerHandler().getServers().put(name, server);
 
-                CoreVelocity.getInstance().getLogger().info("Instance created: " + name + " (" + ++created + " Total)");
+                CoreVelocity.getInstance().info("Instance created: " + name + " (" + ++created + " Total)");
 
             } catch (Exception e) {
                 if (p != null) p.destroyForcibly();
@@ -111,8 +108,7 @@ public class SkyblockInstance implements InstanceType {
                 deleteInstanceByName(s.getName());
                 deleted++;
             } catch (Exception e) {
-                CoreVelocity.getInstance().getLogger().info("Failed to delete instance " + s.getName() + " on port " + s.getPort());
-                CoreVelocity.getInstance().getLogger().log(Level.SEVERE, "Deleting failed", e);
+                CoreVelocity.getInstance().info("Failed to delete instance " + s.getName() + " on port " + s.getPort());
             }
         }
 
@@ -166,7 +162,7 @@ public class SkyblockInstance implements InstanceType {
             try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = r.readLine()) != null) {
-                    CoreVelocity.getInstance().getLogger().info("[delete:" + name + "] " + line);
+                    CoreVelocity.getInstance().info("[delete:" + name + "] " + line);
                     if (line.startsWith("{") && line.endsWith("}")) {
                         lastJson = line;
                     }
@@ -196,7 +192,7 @@ public class SkyblockInstance implements InstanceType {
         }
 
         new ServerDeletePacket(server).sendDelayed();
-        CoreVelocity.getInstance().getLogger().info("Deleted instance and unregistered backend: " + name);
+        CoreVelocity.getInstance().info("Deleted instance and unregistered backend: " + name);
     }
 
     private static boolean parseDeletedFlag(String json) {

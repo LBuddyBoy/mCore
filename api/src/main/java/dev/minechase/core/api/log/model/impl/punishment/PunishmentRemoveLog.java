@@ -1,7 +1,9 @@
 package dev.minechase.core.api.log.model.impl.punishment;
 
+import dev.lbuddyboy.commons.api.APIConstants;
 import dev.minechase.core.api.log.model.*;
 import dev.minechase.core.api.punishment.model.Punishment;
+import dev.minechase.core.api.util.TypeTokens;
 import lombok.Getter;
 import org.bson.Document;
 
@@ -21,7 +23,7 @@ public class PunishmentRemoveLog extends CoreLog implements SenderLog, TargetLog
 
     public PunishmentRemoveLog(Document document) {
         super(document);
-        this.punishment = new Punishment(Document.parse(document.getString("punishment")));
+        this.punishment = APIConstants.GSON.fromJson(document.getString("punishment"), TypeTokens.PUNISHMENT_TYPE_TOKEN.getType());
     }
 
     @Override
@@ -33,7 +35,7 @@ public class PunishmentRemoveLog extends CoreLog implements SenderLog, TargetLog
     public Document toDocument() {
         Document document = super.toDocument();
 
-        document.put("punishment", this.punishment.toDocument().toJson());
+        document.put("punishment", APIConstants.GSON.toJson(this.punishment, TypeTokens.PUNISHMENT_TYPE_TOKEN.getType()));
 
         return document;
     }

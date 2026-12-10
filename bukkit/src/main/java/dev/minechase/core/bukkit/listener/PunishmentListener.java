@@ -24,6 +24,7 @@ public class PunishmentListener implements Listener {
             Punishment punishment = snapshot.punishment();
             if (punishment.getType() != PunishmentType.MUTE) continue;
             if (!punishment.isIpRelated() && !punishment.getTargetUUID().equals(player.getUniqueId())) continue;
+            if (!punishment.isActive()) continue;
 
             if (punishment.isShadow()) {
                 event.setShadowMute(true);

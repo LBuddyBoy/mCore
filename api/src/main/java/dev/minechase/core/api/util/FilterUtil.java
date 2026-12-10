@@ -22,7 +22,7 @@ public class FilterUtil {
 
     public static boolean isDisallowed(String name) {
         for (String word : name.split(" ")) {
-            if (word.toLowerCase().contains("minechase.net")) {
+            if (word.toLowerCase().contains("steelpvp.com")) {
                 continue;
             }
 

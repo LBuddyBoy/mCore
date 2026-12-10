@@ -1,5 +1,6 @@
 package dev.minechase.core.api.api;
 
+import dev.lbuddyboy.commons.api.util.Documented;
 import dev.lbuddyboy.commons.api.util.StringUtils;
 import dev.lbuddyboy.commons.api.util.TimeUtils;
 import lombok.Getter;

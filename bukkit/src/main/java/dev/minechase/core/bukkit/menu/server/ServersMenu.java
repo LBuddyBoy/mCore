@@ -1,5 +1,6 @@
 package dev.minechase.core.bukkit.menu.server;
 
+import dev.lbuddyboy.commons.api.util.StringUtils;
 import dev.lbuddyboy.commons.api.util.TimeUtils;
 import dev.lbuddyboy.commons.menu.IButton;
 import dev.lbuddyboy.commons.menu.IMenu;
@@ -55,6 +56,8 @@ public class ServersMenu extends IPagedMenu {
                             "&fHost&7: &e" + this.server.getHost(),
                             "&fPort&7: &e" + this.server.getPort(),
                             "&fStatus&7: &e" + this.server.getStatus().name(),
+                            "&fSeason Vault&7: &e" + (this.server.isUsingSeasonVault() ? "&aEnabled &7[" + this.server.getSeasonVaultSize() + "]" : "&cDisabled"),
+                            "&fGroups&7: &e" + StringUtils.join(this.server.getGroups(), ", "),
                             "&fQueued&7: &e" + this.server.getQueuePlayers().size(),
                             "&fPlayers&7: &e" + this.server.getPlayerCount() + "/" + this.server.getMaxPlayers(),
                             "&7&m------------------------"

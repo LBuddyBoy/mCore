@@ -15,7 +15,8 @@ import java.util.UUID;
 public class DisguiseRemoveLog extends CoreLog implements TargetLog {
 
     private final UUID actorUUID;
-    private final Rank disguiseRank;
+    private final String disguiseRankName;
+    private final UUID disguiseRankId;
     private final String disguiseName;
 
     public DisguiseRemoveLog(UUID actorUUID, String disguiseName, Rank rank) {
@@ -23,13 +24,15 @@ public class DisguiseRemoveLog extends CoreLog implements TargetLog {
 
         this.actorUUID = actorUUID;
         this.disguiseName = disguiseName;
-        this.disguiseRank = rank;
+        this.disguiseRankName = rank.getName();
+        this.disguiseRankId = rank.getId();
     }
 
     public DisguiseRemoveLog(Document document) {
         super(document);
         this.actorUUID = this.deserializeUUID(document.getString("actorUUID"));
-        this.disguiseRank = new Rank(Document.parse(document.getString("disguiseRank")));
+        this.disguiseRankName = document.getString("disguiseRankName");
+        this.disguiseRankId = UUID.fromString(document.getString("disguiseRankId"));
         this.disguiseName = document.getString("disguiseName");
     }
 
@@ -43,7 +46,8 @@ public class DisguiseRemoveLog extends CoreLog implements TargetLog {
         Document document = super.toDocument();
 
         document.put("actorUUID", this.serializeUUID(this.actorUUID));
-        document.put("disguiseRank", this.disguiseRank.toDocument().toJson());
+        document.put("disguiseRankName", this.disguiseRankName);
+        document.put("disguiseRankId", this.disguiseRankId.toString());
         document.put("disguiseName", this.disguiseName);
 
         return document;
@@ -55,7 +59,7 @@ public class DisguiseRemoveLog extends CoreLog implements TargetLog {
 
         log.add(" &dPlayer UUID&7: &f" + UUIDUtils.getName(this.actorUUID));
         log.add(" &dDisguise Name&7: &f" + this.disguiseName);
-        log.add(" &dDisguise Rank&7: &f" + this.disguiseRank.getName() + " &7(" + this.disguiseRank.getId() + ")");
+        log.add(" &dDisguise Rank&7: &f" + this.disguiseRankName + " &7(" + this.disguiseRankId + ")");
         log.add("&7&m-----------------------");
 
         return log;

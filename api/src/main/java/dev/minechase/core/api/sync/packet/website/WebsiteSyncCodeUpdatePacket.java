@@ -22,11 +22,13 @@ public class WebsiteSyncCodeUpdatePacket extends ServerResponsePacket {
     public void onReceiveExecuteServer() {
         CoreAPI.getInstance().getWebsiteSyncHandler().updateCode(this.code);
         CoreAPI.getInstance().getWebsiteSyncHandler().saveCode(this.code, true);
+        System.out.println("[CoreAPI] Updated website sync code: " + this.code.getCode() + " for server " + this.executeServer);
     }
 
     @Override
     public void onReceiveOtherServer() {
         CoreAPI.getInstance().getWebsiteSyncHandler().updateCode(this.code);
+        System.out.println("[CoreAPI] Updated website sync code: " + this.code.getCode() + " for server " + CoreAPI.getInstance().getServerName());
     }
 
 }

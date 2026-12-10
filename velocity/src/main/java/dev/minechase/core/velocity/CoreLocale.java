@@ -15,8 +15,8 @@ public enum CoreLocale {
     LOCK_DOWN_ACTIVE("lock-down.active", false),
     LOCK_DOWN_MESSAGE("lock-down.message", "&cExample Network is currently locked down\nOnly Default ranks and up can join.\n Check out our website for more info www.example.net"),
     LOCK_DOWN_RANK("lock-down.rank", "Default"),
-    LOCK_DOWN_MOTD_1("lock-down.motd.normal.line-one", "<blend:#327637;#c9ff99;false>→ Lockdown MOTD Line One</>"),
-    LOCK_DOWN_MOTD_2("lock-down.motd.normal.line-two", "<blend:#327637;#c9ff99;false>→ Lockdown MOTD Line Two</>"),
+    LOCK_DOWN_MOTD_1("lock-down.motd.normal.line-one", "<blend:#327637;#c9ff99>→ Lockdown MOTD Line One</>"),
+    LOCK_DOWN_MOTD_2("lock-down.motd.normal.line-two", "<blend:#327637;#c9ff99>→ Lockdown MOTD Line Two</>"),
     LOCK_DOWN_LEGACY_MOTD_1("lock-down.motd.legacy.line-one", "&2→ &aLockdown MOTD Line One"),
     LOCK_DOWN_LEGACY_MOTD_2("lock-down.motd.legacy.line-two", "&2→ &aLockdown MOTD Line Two"),
     LOCK_DOWN_FAVICON("lock-down.motd.favicon", "server-icon.png"),
@@ -30,7 +30,7 @@ public enum CoreLocale {
     LOCK_DOWN_STARTED_AT("lock-down.started-at", -1),
     MOTD_TIMER_HEADER_OVERRIDE_LOCKDOWN("motd-timer.override-lockdown", false),
     MOTD_TIMER_HEADER_CENTER_CONTEXT("motd-timer.center-context", true),
-    MOTD_TIMER_HEADER("motd-timer.header", "<blend:#327637;#c9ff99;false>→ MOTD Timer Header</>");
+    MOTD_TIMER_HEADER("motd-timer.header", "<blend:#327637;#c9ff99>→ MOTD Timer Header</>");
 
     final String path;
     final Object value;

@@ -194,7 +194,7 @@ public class MOTDHandler implements IModule {
         Document document = timer.toDocument();
 
         this.collection.replaceOne(bson, document, new ReplaceOptions().upsert(true));
-        CoreVelocity.getInstance().getLogger().info("[MOTD Timer] Saving " + timer.getName() + "!");
+        CoreVelocity.getInstance().info("[MOTD Timer] Saving " + timer.getName() + "!");
     }
 
     @Subscribe(priority = Short.MAX_VALUE)

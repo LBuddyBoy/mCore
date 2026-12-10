@@ -1,7 +1,7 @@
 package dev.minechase.core.api.iphistory.model;
 
 import dev.lbuddyboy.commons.api.APIConstants;
-import dev.minechase.core.api.api.Documented;
+import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.api.Informable;
 import dev.minechase.core.api.util.UUIDUtils;
 import lombok.AllArgsConstructor;

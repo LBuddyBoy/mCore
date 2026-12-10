@@ -15,7 +15,8 @@ public class RedisMultiTest {
     public static void main(String[] args) {
         commons = new TestCommons();
 
-        commons.getModules().forEach(IModule::load);
+        commons.getRedisHandler().load();
+        commons.getUUIDCache().load();
 
         String serverName = "Sims";
         List<String> randomNames = Arrays.asList(

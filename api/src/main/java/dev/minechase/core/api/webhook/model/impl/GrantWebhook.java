@@ -6,7 +6,7 @@ public class GrantWebhook implements IDiscordWebhook {
 
     @Override
     public String getId() {
-        return "";
+        return "grant";
     }
 
     @Override

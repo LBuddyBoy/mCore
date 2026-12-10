@@ -1,10 +1,12 @@
 package dev.minechase.core.jda;
 
 import dev.lbuddyboy.commons.api.CommonsAPI;
+import dev.lbuddyboy.commons.api.ICommonsAPI;
 import dev.lbuddyboy.commons.api.cache.UUIDCache;
 import dev.lbuddyboy.commons.api.mongo.MongoHandler;
 import dev.lbuddyboy.commons.api.redis.RedisHandler;
 import dev.lbuddyboy.commons.api.util.IModule;
+import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.ICoreAPI;
 import dev.minechase.core.api.chat.ChatHandler;
 import dev.minechase.core.api.grant.GrantHandler;
@@ -16,11 +18,14 @@ import dev.minechase.core.api.prefix.PrefixHandler;
 import dev.minechase.core.api.punishment.PunishmentHandler;
 import dev.minechase.core.api.rank.RankHandler;
 import dev.minechase.core.api.report.ReportHandler;
+import dev.minechase.core.api.season.SeasonVaultHandler;
+import dev.minechase.core.api.season.SeasonWrappedHandler;
 import dev.minechase.core.api.server.ServerHandler;
 import dev.minechase.core.api.server.model.CoreServer;
 import dev.minechase.core.api.server.packet.ServerUpdatePacket;
 import dev.minechase.core.api.sync.DiscordSyncHandler;
 import dev.minechase.core.api.sync.WebsiteSyncHandler;
+import dev.minechase.core.api.tag.KillTagHandler;
 import dev.minechase.core.api.tag.TagHandler;
 import dev.minechase.core.api.user.UserHandler;
 import dev.minechase.core.jda.api.JDAGrantHandler;
@@ -28,6 +33,7 @@ import dev.minechase.core.jda.api.JDAServerHandler;
 import dev.minechase.core.jda.api.JDADiscordSyncHandler;
 import dev.minechase.core.jda.command.CommandEvent;
 import dev.minechase.core.jda.command.CommandHandler;
+import dev.minechase.core.jda.listener.SyncListener;
 import lombok.Getter;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
@@ -69,10 +75,13 @@ public class CoreBot implements ICoreAPI {
     private final ReportHandler reportHandler;
     private final PrefixHandler prefixHandler;
     private final TagHandler tagHandler;
+    private final KillTagHandler killTagHandler;
     private final NoteHandler noteHandler;
     private final DiscordSyncHandler discordSyncHandler;
     private final WebsiteSyncHandler websiteSyncHandler;
     private final ChatHandler chatHandler;
+    private final SeasonVaultHandler seasonVaultHandler;
+    private final SeasonWrappedHandler seasonWrappedHandler;
 
     public CoreBot() {
         instance = this;
@@ -80,31 +89,32 @@ public class CoreBot implements ICoreAPI {
         this.dataDirectory = new File(System.getProperty("user.dir"));
 
         try {
-            this.jda = JDABuilder.createDefault("token_here")
+            this.jda = JDABuilder.createDefault("MTQ3MTE5ODg2NTgzNDExOTM2NA.Gm7SYB.nkSG5bKolKpqg6PRUBl8puIOJqJV5HK1iT6KSM")
                     .enableIntents(GatewayIntent.GUILD_MEMBERS, GatewayIntent.MESSAGE_CONTENT, GatewayIntent.GUILD_MESSAGES)
                     .disableCache(CacheFlag.MEMBER_OVERRIDES, CacheFlag.VOICE_STATE)
                     .setBulkDeleteSplittingEnabled(false)
                     .setCompression(Compression.NONE)
-                    .addEventListeners(new CommandEvent())
-                    .setActivity(Activity.of(Activity.ActivityType.WATCHING, "play.minechase.net"))
+                    .addEventListeners(new CommandEvent(), new SyncListener())
+                    .setActivity(Activity.of(Activity.ActivityType.WATCHING, "play.steelpvp.com"))
                     .setStatus(OnlineStatus.ONLINE) // Set the bot's status
                     .build();
 
             this.jda.awaitReady();
 
-            start();
+            CoreAPI.start(this);
 
-            CommonsAPI.setInstance(new CommonsAPI(
-                    new UUIDCache(),
-                    new RedisHandler(
-                            "Commons|Global",
-                            0,
-                            0,
-                            "localhost",
-                            6379,
-                            ""
-                    )) {
+            CommonsAPI.start(new ICommonsAPI() {
 
+                @Getter private final RedisHandler redisHandler = new RedisHandler(
+                        "Commons|Global",
+                        0,
+                        0,
+                        "23.139.82.64",
+                        6379,
+                        "f4gqewC38SZ6LG"
+                );
+
+                @Getter private final UUIDCache uuidCache = new UUIDCache();
 
             });
 
@@ -116,8 +126,9 @@ public class CoreBot implements ICoreAPI {
                             false,
                             "",
                             "",
-                            "admin",
-                            "mCore"
+                            "",
+                            "mCore",
+                            ""
                     ),
                     this.userHandler = new UserHandler(),
                     this.rankHandler = new RankHandler(),
@@ -130,12 +141,17 @@ public class CoreBot implements ICoreAPI {
                     this.prefixHandler = new PrefixHandler(),
                     this.reportHandler = new ReportHandler(),
                     this.tagHandler = new TagHandler(),
+                    this.killTagHandler = new KillTagHandler(),
                     this.noteHandler = new NoteHandler(),
                     this.discordSyncHandler = new JDADiscordSyncHandler(),
                     this.websiteSyncHandler = new WebsiteSyncHandler(),
-                    this.chatHandler = new ChatHandler()
+                    this.chatHandler = new ChatHandler(),
+                    this.seasonVaultHandler = new SeasonVaultHandler(),
+                    this.seasonWrappedHandler = new SeasonWrappedHandler()
             ));
-            CommonsAPI.getInstance().getModules().forEach(IModule::load);
+
+            CommonsAPI.getInstance().getRedisHandler().load();
+            CommonsAPI.getInstance().getUUIDCache().load();
 
             this.modules.forEach(IModule::load);
 
@@ -147,7 +163,7 @@ public class CoreBot implements ICoreAPI {
     }
 
     public Guild getGuild() {
-        return CoreBot.getInstance().getJda().getGuildById("guild_id_here");
+        return CoreBot.getInstance().getJda().getGuildById("1462080343522803908");
     }
 
     public InputStream getResourceAsStream(String name) {
@@ -175,7 +191,7 @@ public class CoreBot implements ICoreAPI {
 
         localServer.setHost("localhost");
         localServer.setPort(-1);
-        localServer.setPlayerCount(getGuild().getMemberCount());
+        localServer.setPlayerCount(0);
         localServer.setMaxPlayers(getGuild().getMaxMembers());
         localServer.setStoppedAt(0L);
         localServer.setGroups(this.getLocalServerGroups());
@@ -185,12 +201,17 @@ public class CoreBot implements ICoreAPI {
     }
 
     @Override
-    public Logger getLogger() {
-        return Logger.getAnonymousLogger();
+    public boolean isProxy() {
+        return false;
     }
 
     @Override
-    public boolean isProxy() {
-        return false;
+    public void info(String msg) {
+        System.out.println(msg);
+    }
+
+    @Override
+    public void warning(String msg) {
+        System.out.println(msg);
     }
 }

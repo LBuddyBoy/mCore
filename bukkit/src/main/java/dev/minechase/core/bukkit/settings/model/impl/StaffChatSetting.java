@@ -45,16 +45,6 @@ public class StaffChatSetting implements ISetting {
     }
 
     @Override
-    public String getEnabledText() {
-        return "&a&lON";
-    }
-
-    @Override
-    public String getDisabledText() {
-        return "&c&lOFF";
-    }
-
-    @Override
     public String getPermission() {
         return "core.command.staffchat";
     }

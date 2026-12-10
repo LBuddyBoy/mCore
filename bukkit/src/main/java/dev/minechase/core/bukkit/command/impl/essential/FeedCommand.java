@@ -73,6 +73,7 @@ public class FeedCommand extends BaseCommand {
         }
 
         player.setHealth(player.getAttribute(Attribute.MAX_HEALTH).getValue());
+        player.setFoodLevel(20);
 
         if (sender.equals(player)) {
             player.sendMessage(CC.translate("&6You have healed yourself."));

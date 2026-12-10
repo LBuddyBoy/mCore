@@ -7,16 +7,20 @@ import dev.lbuddyboy.commons.api.mongo.MongoHandler;
 import dev.lbuddyboy.commons.api.redis.RedisHandler;
 import dev.lbuddyboy.commons.api.util.IModule;
 import dev.lbuddyboy.commons.util.CC;
+import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.ICoreAPI;
 import dev.minechase.core.api.iphistory.IPHistoryHandler;
 import dev.minechase.core.api.log.LogHandler;
 import dev.minechase.core.api.note.NoteHandler;
 import dev.minechase.core.api.prefix.PrefixHandler;
 import dev.minechase.core.api.rank.RankHandler;
+import dev.minechase.core.api.season.SeasonVaultHandler;
+import dev.minechase.core.api.season.SeasonWrappedHandler;
 import dev.minechase.core.api.server.model.CoreServer;
 import dev.minechase.core.api.server.packet.ServerUpdatePacket;
 import dev.minechase.core.api.sync.DiscordSyncHandler;
 import dev.minechase.core.api.sync.WebsiteSyncHandler;
+import dev.minechase.core.api.tag.KillTagHandler;
 import dev.minechase.core.api.tag.TagHandler;
 import dev.minechase.core.bukkit.api.*;
 import dev.minechase.core.bukkit.api.hook.CorePlaceholderHook;
@@ -24,6 +28,7 @@ import dev.minechase.core.bukkit.hologram.HologramHandler;
 import dev.minechase.core.bukkit.listener.*;
 import dev.minechase.core.bukkit.mod.ModModeHandler;
 import dev.minechase.core.bukkit.npc.NPCHandler;
+import dev.minechase.core.bukkit.reclaim.ReclaimHandler;
 import dev.minechase.core.bukkit.settings.SettingsHandler;
 import dev.minechase.core.bukkit.command.CommandHandler;
 import dev.minechase.core.bukkit.packet.StaffMessagePacket;
@@ -57,6 +62,7 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
     private IPHistoryHandler ipHistoryHandler;
     private BukkitPermissionHandler permissionHandler;
     private PrefixHandler prefixHandler;
+    private KillTagHandler killTagHandler;
     private TagHandler tagHandler;
     private NoteHandler noteHandler;
     private DiscordSyncHandler discordSyncHandler;
@@ -69,13 +75,27 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
     private TipHandler tipHandler;
     private NPCHandler npcHandler;
     private HologramHandler hologramHandler;
+    private ReclaimHandler reclaimHandler;
+    private SeasonVaultHandler seasonVaultHandler;
+    private SeasonWrappedHandler seasonWrappedHandler;
 
     @Override
     public void onEnable() {
         instance = this;
+
+        String motd = Bukkit.getServer().getMotd();
+
+        if (motd.equalsIgnoreCase("A Minecraft Server") || motd.isBlank()) {
+            this.getLogger().info("=========================");
+            this.getLogger().info("Update your MOTD in server.properties to the server name.");
+            this.getLogger().info("=========================");
+            Bukkit.shutdown();
+            return;
+        }
+
         this.saveDefaultConfig();
 
-        this.start();
+        CoreAPI.start(this);
 
         this.loadModules();
         this.loadListeners();
@@ -107,6 +127,14 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
         this.modules.forEach(IModule::unload);
     }
 
+    public boolean isUsingSeasonVault() {
+        return this.getConfig().getBoolean("seasonVault.enabled", false);
+    }
+
+    public int getSeasonVaultSlots() {
+        return this.getConfig().getInt("seasonVault.slots", 1);
+    }
+
     @Override
     public String getServerName() {
         return Bukkit.getServer().getMotd();
@@ -125,13 +153,16 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
     public void updateLocalServer() {
         CoreServer localServer = this.getServerHandler().getLocalServer();
 
-        localServer.setHost("localhost");
+        localServer.setHost(this.getConfig().getString("host", "localhost"));
         localServer.setPort(this.getServer().getPort());
         localServer.setPlayerCount(this.getServer().getOnlinePlayers().size());
         localServer.setMaxPlayers(this.getServer().getMaxPlayers());
         localServer.setStoppedAt(0L);
         localServer.setGroups(this.getLocalServerGroups());
         localServer.setPlayers(Bukkit.getOnlinePlayers().stream().map(Entity::getUniqueId).toList());
+        localServer.setWhitelisted(this.getServer().hasWhitelist());
+        localServer.setUsingSeasonVault(this.isUsingSeasonVault());
+        localServer.setSeasonVaultSize(this.getSeasonVaultSlots());
 
         new ServerUpdatePacket(localServer).send();
     }
@@ -156,7 +187,8 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
                         getConfig().getString("mongo.auth.username"),
                         getConfig().getString("mongo.auth.password"),
                         getConfig().getString("mongo.auth.database"),
-                        getConfig().getString("mongo.database")
+                        getConfig().getString("mongo.database"),
+                        getConfig().getString("mongo.uri")
                 ),
                 this.userHandler = new BukkitUserHandler(),
                 this.rankHandler = new RankHandler(),
@@ -169,17 +201,21 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
                 this.permissionHandler = new BukkitPermissionHandler(),
                 this.prefixHandler = new PrefixHandler(),
                 this.tagHandler = new TagHandler(),
+                this.killTagHandler = new KillTagHandler(),
                 this.reportHandler = new BukkitReportHandler(),
                 this.noteHandler = new NoteHandler(),
                 this.discordSyncHandler = new DiscordSyncHandler(),
                 this.websiteSyncHandler = new WebsiteSyncHandler(),
                 this.chatHandler = new BukkitChatHandler(),
+                this.seasonVaultHandler = new SeasonVaultHandler(),
+                this.seasonWrappedHandler = new SeasonWrappedHandler(),
                 this.modModeHandler = new ModModeHandler(),
                 this.rebootHandler = new RebootHandler(),
                 this.whitelistHandler = new WhitelistHandler(),
                 this.tipHandler = new TipHandler(),
                 this.npcHandler = new NPCHandler(),
-                this.hologramHandler = new HologramHandler()
+                this.hologramHandler = new HologramHandler(),
+                this.reclaimHandler = new ReclaimHandler()
         ));
 
         this.modules.forEach(IModule::load);
@@ -195,6 +231,16 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
         this.getServer().getPluginManager().registerEvents(new UserListener(), this);
         this.getServer().getPluginManager().registerEvents(new TotpListener(), this);
         this.getServer().getPluginManager().registerEvents(new ChatListener(), this);
+        if (Bukkit.getPluginManager().getPlugin("Votifier") != null) this.getServer().getPluginManager().registerEvents(new VoteListener(), this);
     }
 
+    @Override
+    public void warning(String msg) {
+        this.getLogger().warning(msg);
+    }
+
+    @Override
+    public void info(String msg) {
+        this.getLogger().info(msg);
+    }
 }

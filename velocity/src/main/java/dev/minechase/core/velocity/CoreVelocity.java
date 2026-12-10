@@ -13,6 +13,7 @@ import dev.lbuddyboy.commons.api.CommonsAPI;
 import dev.lbuddyboy.commons.api.mongo.MongoHandler;
 import dev.lbuddyboy.commons.api.redis.RedisHandler;
 import dev.lbuddyboy.commons.api.util.IModule;
+import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.ICoreAPI;
 import dev.minechase.core.api.chat.ChatHandler;
 import dev.minechase.core.api.grant.GrantHandler;
@@ -24,8 +25,11 @@ import dev.minechase.core.api.prefix.PrefixHandler;
 import dev.minechase.core.api.punishment.PunishmentHandler;
 import dev.minechase.core.api.rank.RankHandler;
 import dev.minechase.core.api.report.ReportHandler;
+import dev.minechase.core.api.season.SeasonVaultHandler;
+import dev.minechase.core.api.season.SeasonWrappedHandler;
 import dev.minechase.core.api.sync.DiscordSyncHandler;
 import dev.minechase.core.api.sync.WebsiteSyncHandler;
+import dev.minechase.core.api.tag.KillTagHandler;
 import dev.minechase.core.api.tag.TagHandler;
 import dev.minechase.core.api.user.UserHandler;
 import dev.minechase.core.velocity.api.ProxyServerHandler;
@@ -82,6 +86,7 @@ public class CoreVelocity implements ICoreAPI {
     private ReportHandler reportHandler;
     private PrefixHandler prefixHandler;
     private TagHandler tagHandler;
+    private KillTagHandler killTagHandler;
     private NoteHandler noteHandler;
     private DiscordSyncHandler discordSyncHandler;
     private WebsiteSyncHandler websiteSyncHandler;
@@ -89,6 +94,8 @@ public class CoreVelocity implements ICoreAPI {
     private MOTDHandler motdHandler;
     private ChatHandler chatHandler;
     private InstanceHandler instanceHandler;
+    private SeasonVaultHandler seasonVaultHandler;
+    private SeasonWrappedHandler seasonWrappedHandler;
 
     @Inject
     public CoreVelocity(ProxyServer proxy, Logger logger, @DataDirectory Path dataDirectory) {
@@ -103,7 +110,7 @@ public class CoreVelocity implements ICoreAPI {
 
         this.configFile = new Config("config");
 
-        this.start();
+        CoreAPI.start(this);
 
         for (CoreLocale value : CoreLocale.values()) value.loadDefault();
 
@@ -150,7 +157,8 @@ public class CoreVelocity implements ICoreAPI {
                         getConfig().getString("mongo.auth.username"),
                         getConfig().getString("mongo.auth.password"),
                         getConfig().getString("mongo.auth.database"),
-                        getConfig().getString("mongo.database")
+                        getConfig().getString("mongo.database"),
+                        getConfig().getString("mongo.uri")
                 ),
                 this.userHandler = new UserHandler(),
                 this.rankHandler = new RankHandler(),
@@ -163,9 +171,12 @@ public class CoreVelocity implements ICoreAPI {
                 this.prefixHandler = new PrefixHandler(),
                 this.reportHandler = new ReportHandler(),
                 this.tagHandler = new TagHandler(),
+                this.killTagHandler = new KillTagHandler(),
                 this.noteHandler = new NoteHandler(),
                 this.discordSyncHandler = new DiscordSyncHandler(),
                 this.websiteSyncHandler = new WebsiteSyncHandler(),
+                this.seasonVaultHandler = new SeasonVaultHandler(),
+                this.seasonWrappedHandler = new SeasonWrappedHandler(),
                 this.lockdownHandler = new LockdownHandler(),
                 this.motdHandler = new MOTDHandler(),
                 this.chatHandler = new ChatHandler(),

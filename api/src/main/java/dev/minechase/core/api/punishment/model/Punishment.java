@@ -1,6 +1,7 @@
 package dev.minechase.core.api.punishment.model;
 
 import dev.lbuddyboy.commons.api.APIConstants;
+import dev.lbuddyboy.commons.api.util.Documented;
 import dev.lbuddyboy.commons.api.util.StringUtils;
 import dev.lbuddyboy.commons.api.util.TimeUtils;
 import dev.minechase.core.api.CoreAPI;
@@ -169,7 +170,7 @@ public class Punishment extends Documented implements IRemovable, ISendable, IEx
     public String getKickMessage() {
         return StringUtils.join(Arrays.asList(
                 "&7&m--*-------------------*--",
-                "&cYou have been " + (this.ipRelated ? "ip-" : "") + type.getPlural() + " from the MineChase Network",
+                "&cYou have been " + (this.ipRelated ? "ip-" : "") + type.getPlural() + " from the SteelPvP Network",
                 "&cDuration " + Symbols.ARROWS_RIGHT + " " + this.getDurationString(),
                 "&cReason " + Symbols.ARROWS_RIGHT + " " + this.getReason(),
                 "&7&m--*-------------------*--"
@@ -179,7 +180,7 @@ public class Punishment extends Documented implements IRemovable, ISendable, IEx
     public String getAltKickMessage(UUID causedBy) {
         return StringUtils.join(Arrays.asList(
                 "&7&m--*-------------------*--",
-                "&cYou have been " + (this.ipRelated ? "ip-" : "") + type.getPlural() + " from the MineChase Network",
+                "&cYou have been " + (this.ipRelated ? "ip-" : "") + type.getPlural() + " from the SteelPvP Network",
                 "&cDuration " + Symbols.ARROWS_RIGHT + " " + this.getDurationString(),
                 "&cReason " + Symbols.ARROWS_RIGHT + " " + this.getReason(),
                 " ",

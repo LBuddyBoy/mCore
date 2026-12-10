@@ -10,6 +10,7 @@ import dev.minechase.core.bukkit.api.event.PlayerInteractHologramLineEvent;
 import dev.minechase.core.bukkit.hologram.model.HologramLine;
 import dev.minechase.core.bukkit.hologram.model.IHologram;
 import dev.minechase.core.bukkit.hologram.model.SerializableHologram;
+import dev.minechase.core.bukkit.util.packet.PacketSendTask;
 import lombok.Getter;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import org.bukkit.Bukkit;
@@ -34,10 +35,12 @@ public class HologramHandler implements IModule, Listener {
     private final Map<String, IHologram> holograms;
     private final File directory;
     private final Map<UUID, Long> CLICK_COOLDOWN = new HashMap<>();
+    private final PacketSendTask sendTask;
 
     public HologramHandler() {
         this.holograms = new ConcurrentHashMap<>();
         this.directory = new File(CorePlugin.getInstance().getDataFolder(), "holograms");
+        this.sendTask = new PacketSendTask();
 
         if (!this.directory.exists()) this.directory.mkdir();
     }

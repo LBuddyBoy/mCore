@@ -41,17 +41,18 @@ public class ChatHandler implements IModule {
     }
 
     public void saveSettings(ChatSettings settings) {
-        Bson filter = Filters.eq("server", settings.getServerName());
+        Bson filter = Filters.eq("serverName", settings.getServerName());
 
         this.chatCollection.replaceOne(filter, settings.toDocument(), new ReplaceOptions().upsert(true));
     }
-    
+
     public ChatSettings getSettings(String serverName) {
         ChatSettings settings = null;
-        Document document = this.chatCollection.find(Filters.eq("server", serverName)).first();
+        Document document = this.chatCollection.find(Filters.eq("serverName", serverName)).first();
 
         if (document == null) {
             settings = new ChatSettings(serverName);
+            this.saveSettings(settings);
         } else {
             settings = new ChatSettings(document);
         }
@@ -118,6 +119,6 @@ public class ChatHandler implements IModule {
 
         this.filterCollection.replaceOne(Filters.eq("settings", true), document, new ReplaceOptions().upsert(true));
     }
-    
+
 
 }

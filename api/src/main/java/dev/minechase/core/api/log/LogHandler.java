@@ -8,6 +8,7 @@ import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.log.model.CoreLog;
 import dev.minechase.core.api.log.model.CoreLogType;
 import dev.minechase.core.api.punishment.model.Punishment;
+import lombok.Getter;
 import org.bson.Document;
 
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
+@Getter
 public class LogHandler implements IModule {
 
     private MongoCollection<Document> collection;
@@ -27,6 +29,10 @@ public class LogHandler implements IModule {
     @Override
     public void unload() {
 
+    }
+
+    public void deleteLog(CoreLog log) {
+        CompletableFuture.runAsync(() -> this.collection.deleteOne(Filters.eq("id", log.getId().toString())), CoreAPI.POOL);
     }
 
     public void saveLog(CoreLog log) {

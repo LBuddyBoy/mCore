@@ -4,14 +4,14 @@ import com.mojang.authlib.properties.Property;
 import dev.lbuddyboy.commons.api.CommonsAPI;
 import dev.lbuddyboy.commons.api.cache.UUIDCache;
 import dev.lbuddyboy.commons.util.CC;
-import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.log.model.impl.NewUserLog;
 import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.api.user.packet.UserUpdatePacket;
+import dev.minechase.core.api.util.HashUtil;
 import dev.minechase.core.bukkit.CoreConstants;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.command.impl.essential.TeleportCommand;
 import dev.minechase.core.bukkit.util.totp.TwoFactorUtil;
+import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -33,6 +33,14 @@ public class UserListener implements Listener {
         String name = event.getName();
         User user = CorePlugin.getInstance().getUserHandler().getCache().loadUser(playerUUID);
 
+        if (user == null) {
+            user = CorePlugin.getInstance().getUserHandler().loadUser(playerUUID, name);
+        }
+
+        if (!UUIDCache.getUuidToNames().containsKey(playerUUID)) {
+            CommonsAPI.getInstance().getUUIDCache().cache(playerUUID, name, true);
+        }
+
         System.out.printf("User: %s", user);
 
         user.setName(name);
@@ -44,7 +52,7 @@ public class UserListener implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         User user = CorePlugin.getInstance().getUserHandler().getUser(player.getUniqueId());
-        String ipAddress = player.getAddress().getAddress().getHostAddress();
+        String ipAddress = HashUtil.encryptUsingKey(player.getAddress().getAddress().getHostAddress());
         boolean changedIps = user.getCurrentIpAddress() != null && !user.getCurrentIpAddress().equals(ipAddress);
         Property property = ((CraftPlayer) player).getProfile().getProperties().get("textures").stream().findFirst().orElse(null);
         boolean save = false;
@@ -76,18 +84,13 @@ public class UserListener implements Listener {
         user.setCurrentIpAddress(ipAddress);
 
         if (changedIps) {
-            CorePlugin.getInstance().getIpHistoryHandler().applyChange(player.getUniqueId(), ipAddress);
+            CorePlugin.getInstance().getIpHistoryHandler().applyChange(player.getUniqueId(), user.getCurrentIpAddress());
             save = true;
         } else {
-            CorePlugin.getInstance().getIpHistoryHandler().applyLogin(player.getUniqueId(), ipAddress);
+            CorePlugin.getInstance().getIpHistoryHandler().applyLogin(player.getUniqueId(), user.getCurrentIpAddress());
         }
 
         if (save) user.save();
-
-        CorePlugin.getInstance().getServerHandler().getPlayerLocationStorage().saveAsync(
-                player.getUniqueId(),
-                CorePlugin.getInstance().getServerName()
-        );
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -100,7 +103,6 @@ public class UserListener implements Listener {
         new UserUpdatePacket(user).send();
 
         CorePlugin.getInstance().getUserHandler().getUsers().remove(player.getUniqueId());
-        CorePlugin.getInstance().getServerHandler().getPlayerLocationStorage().deleteAsync(player.getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

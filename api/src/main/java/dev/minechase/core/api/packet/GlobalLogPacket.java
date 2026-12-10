@@ -21,10 +21,8 @@ public class GlobalLogPacket implements Packet {
 
     @Override
     public void receive() {
-        if (CoreAPI.getInstance().getLogger() == null) return;
+        if (CoreAPI.getInstance() == null) return;
 
-        this.messages.forEach(s -> {
-            CoreAPI.getInstance().getLogger().info(s);
-        });
+        this.messages.forEach(s -> CoreAPI.getInstance().info(s));
     }
 }

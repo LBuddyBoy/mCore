@@ -66,6 +66,9 @@ public class AccountServiceImpl implements AccountService {
         Account account = this.getAccountByEmail(request.email);
 
         if (account == null) return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        if (account.getGoogleSub() != null) {
+            return ResponseEntity.badRequest().body("Couldn't verify that email, it's already a google account.");
+        }
 
         boolean matches = this.passwordEncoder.matches(request.password, account.getPassword());
 
@@ -74,8 +77,43 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     public void createAccount(Account account) {
-        account.setPassword(passwordEncoder.encode(account.getPassword()));
         this.saveAccount(account);
+    }
+
+    @Override
+    public Account createGoogleAccount(String email, String name, String pictureUrl, String googleSub) {
+        Account account = new Account(
+                email,
+                googleSub
+        );
+
+        // TODO: Figure out why setting the picture URL rate limits
+//        account.setAvatarUrl(pictureUrl);
+
+        return this.saveAccount(account);
+    }
+
+    @Override
+    public void linkGoogleIdentity(ObjectId accountId, String googleSub, String pictureUrl) {
+        Account account = this.getAccountById(accountId.toString());
+        // TODO: Figure out why setting the picture URL rate limits
+//        account.setAvatarUrl(pictureUrl);
+        this.saveAccount(account);
+    }
+
+    @Override
+    public String googleLogin(String email, String name, String pictureUrl, String googleSub) {
+        var account = this.getAccountByEmail(email);
+
+        if (account == null) {
+            account = this.createGoogleAccount(email, name, pictureUrl, googleSub);
+        } else {
+            if (account.getGoogleSub() == null) {
+                this.linkGoogleIdentity(account.getId(), googleSub, pictureUrl);
+            }
+        }
+
+        return this.tokenService.generateToken(account);
     }
 
     @Override
@@ -85,7 +123,7 @@ public class AccountServiceImpl implements AccountService {
     }
 
     @Override
-    public Account getAccountByMinecraftUUID(UUID playerUUID) {
+    public Account getAccountByMinecraftUUID(String playerUUID) {
         return this.accountRepository.findByMinecraftUUID(playerUUID);
     }
 

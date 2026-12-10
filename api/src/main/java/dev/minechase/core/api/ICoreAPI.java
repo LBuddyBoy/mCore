@@ -11,11 +11,14 @@ import dev.minechase.core.api.permission.PermissionHandler;
 import dev.minechase.core.api.prefix.PrefixHandler;
 import dev.minechase.core.api.punishment.PunishmentHandler;
 import dev.minechase.core.api.report.ReportHandler;
+import dev.minechase.core.api.season.SeasonVaultHandler;
+import dev.minechase.core.api.season.SeasonWrappedHandler;
 import dev.minechase.core.api.server.ServerHandler;
 import dev.minechase.core.api.rank.RankHandler;
 import dev.minechase.core.api.server.model.CoreServer;
 import dev.minechase.core.api.sync.DiscordSyncHandler;
 import dev.minechase.core.api.sync.WebsiteSyncHandler;
+import dev.minechase.core.api.tag.KillTagHandler;
 import dev.minechase.core.api.tag.TagHandler;
 import dev.minechase.core.api.user.UserHandler;
 
@@ -35,6 +38,8 @@ public interface ICoreAPI {
     RankHandler getRankHandler();
     PermissionHandler getPermissionHandler();
     IPHistoryHandler getIpHistoryHandler();
+    SeasonVaultHandler getSeasonVaultHandler();
+    SeasonWrappedHandler getSeasonWrappedHandler();
     ServerHandler getServerHandler();
     DiscordSyncHandler getDiscordSyncHandler();
     WebsiteSyncHandler getWebsiteSyncHandler();
@@ -42,18 +47,22 @@ public interface ICoreAPI {
     ChatHandler getChatHandler();
     ReportHandler getReportHandler();
     TagHandler getTagHandler();
+    KillTagHandler getKillTagHandler();
     LogHandler getLogHandler();
     UserHandler getUserHandler();
     void updateLocalServer();
-    Logger getLogger();
+
     boolean isProxy();
+
+    default boolean isHytale() {
+        return false;
+    }
 
     default List<CoreServer> getHubs() {
         return this.getServerHandler().getServers().values().stream().filter(CoreServer::isHub).sorted(Comparator.comparingInt(CoreServer::getPlayerCount)).toList();
     }
 
-    default void start() {
-        CoreAPI.start(this);
-    }
+    default void info(String msg) {}
+    default void warning(String msg) {}
 
 }

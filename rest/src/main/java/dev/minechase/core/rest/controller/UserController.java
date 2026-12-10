@@ -39,7 +39,7 @@ public class UserController {
 
                 if (user == null) return ResponseEntity.notFound().build();
 
-                Account account = this.accountService.getAccountByMinecraftUUID(user.getUniqueId());
+                Account account = this.accountService.getAccountByMinecraftUUID(user.getUniqueId().toString());
 
                 if (account == null) return ResponseEntity.notFound().build();
 

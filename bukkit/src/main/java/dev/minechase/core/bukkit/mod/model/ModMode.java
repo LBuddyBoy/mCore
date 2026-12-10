@@ -12,13 +12,11 @@ import org.bukkit.inventory.ItemStack;
 public class ModMode {
 
     private final Player player;
-    private final GameMode gameMode;
     private final ItemStack[] inventoryContents;
 
     public ModMode(Player player) {
         this.player = player;
         this.inventoryContents = player.getInventory().getContents().clone();
-        this.gameMode = player.getGameMode();
 
         player.getInventory().clear();
         player.setGameMode(GameMode.CREATIVE);
@@ -31,9 +29,14 @@ public class ModMode {
     }
 
     public void unload() {
+
         player.getInventory().clear();
         player.getInventory().setContents(this.inventoryContents.clone());
-        player.setGameMode(this.gameMode);
+        if (player.getPreviousGameMode() != null) {
+            player.setGameMode(player.getPreviousGameMode());
+        } else {
+            player.setGameMode(GameMode.SURVIVAL);
+        }
 
         CorePlugin.getInstance().getModModeHandler().deactivateVanish(this.player);
     }

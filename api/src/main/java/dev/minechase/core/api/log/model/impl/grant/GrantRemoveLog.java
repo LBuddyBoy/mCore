@@ -1,7 +1,9 @@
 package dev.minechase.core.api.log.model.impl.grant;
 
+import dev.lbuddyboy.commons.api.APIConstants;
 import dev.minechase.core.api.grant.model.Grant;
 import dev.minechase.core.api.log.model.*;
+import dev.minechase.core.api.util.TypeTokens;
 import lombok.Getter;
 import org.bson.Document;
 
@@ -21,7 +23,7 @@ public class GrantRemoveLog extends CoreLog implements SenderLog, TargetLog, Sco
 
     public GrantRemoveLog(Document document) {
         super(document);
-        this.grant = new Grant(Document.parse(document.getString("grant")));
+        this.grant = APIConstants.GSON.fromJson(document.getString("grant"), TypeTokens.GRANT_TYPE_TOKEN.getType());
     }
 
     @Override
@@ -33,7 +35,7 @@ public class GrantRemoveLog extends CoreLog implements SenderLog, TargetLog, Sco
     public Document toDocument() {
         Document document = super.toDocument();
 
-        document.put("grant", this.grant.toDocument().toJson());
+        document.put("grant", APIConstants.GSON.toJson(this.grant, TypeTokens.GRANT_TYPE_TOKEN.getType()));
 
         return document;
     }

@@ -5,6 +5,8 @@ import co.aikar.commands.annotation.CommandAlias;
 import co.aikar.commands.annotation.CommandCompletion;
 import co.aikar.commands.annotation.CommandPermission;
 import co.aikar.commands.annotation.Name;
+import dev.lbuddyboy.commons.CommonsPlugin;
+import dev.lbuddyboy.commons.api.CommonsAPI;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.server.model.CoreServer;
 import dev.minechase.core.api.server.model.QueuePlayer;
@@ -104,7 +106,26 @@ public class QueueCommand extends BaseCommand {
     @CommandAlias("send")
     @CommandPermission("core.command.send")
     @CommandCompletion("@players @servers")
-    public void send(CommandSender sender, @Name("player") UUID playerUUID, @Name("server") CoreServer server) {
+    public void send(CommandSender sender, @Name("player") String playerName, @Name("server") CoreServer server) {
+        if (playerName.equalsIgnoreCase("all")) {
+            CorePlugin.getInstance().getServerHandler().getServers().values().forEach(other -> {
+                if (other.getName().equals(server.getName())) return;
+
+                for (UUID playerUUID : other.getPlayers()) {
+                    new PlayerSendToServerPacket(playerUUID, server.getName()).send();
+                }
+            });
+            return;
+        }
+        if (playerName.equalsIgnoreCase("current")) {
+            for (UUID playerUUID : CorePlugin.getInstance().getServerHandler().getLocalServer().getPlayers()) {
+                new PlayerSendToServerPacket(playerUUID, server.getName()).send();
+            }
+            return;
+        }
+
+        UUID playerUUID = CommonsAPI.getInstance().getUUIDCache().getUUID(playerName);
+
         new PlayerSendToServerPacket(playerUUID, server.getName()).send();
     }
 

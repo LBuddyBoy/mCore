@@ -10,17 +10,12 @@ import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.api.ScopedPermission;
 import dev.minechase.core.api.permission.cache.PermissionCacheLoader;
 import dev.minechase.core.api.permission.packet.PermissionUpdatePacket;
-import dev.minechase.core.api.punishment.model.Punishment;
-import dev.minechase.core.api.punishment.packet.PunishmentUpdatePacket;
 import lombok.Getter;
 import org.bson.Document;
 
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 @Getter
@@ -65,7 +60,7 @@ public class PermissionHandler implements IModule {
             return;
         }
 
-        this.collection.replaceOne(Filters.eq("id", permission.getId()), permission.toDocument(), new ReplaceOptions().upsert(true));
+        this.collection.replaceOne(Filters.eq("id", permission.getId().toString()), permission.toDocument(), new ReplaceOptions().upsert(true));
     }
 
     public CompletableFuture<Map<String, ScopedPermission>> getPermissions(UUID playerUUID) {
@@ -94,7 +89,7 @@ public class PermissionHandler implements IModule {
     }
 
     public void updatePermissions(UUID playerUUID) {
-        CoreAPI.getInstance().getLogger().warning("Tried updating " + playerUUID + " permissions, but there's no API implementation.");
+        CoreAPI.getInstance().warning("Tried updating " + playerUUID + " permissions, but there's no API implementation.");
     }
     
 }

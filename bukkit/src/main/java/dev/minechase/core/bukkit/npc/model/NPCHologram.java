@@ -1,6 +1,7 @@
 package dev.minechase.core.bukkit.npc.model;
 
 import dev.minechase.core.bukkit.hologram.model.MemoryHologram;
+import dev.minechase.core.bukkit.npc.model.impl.CustomNPC;
 import org.bukkit.Location;
 
 public class NPCHologram extends MemoryHologram {

@@ -2,7 +2,7 @@ package dev.minechase.core.api.report.model;
 
 import dev.lbuddyboy.commons.api.util.StringUtils;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.api.Documented;
+import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.api.IRemovable;
 import dev.minechase.core.api.api.ISendable;
 import lombok.Getter;
@@ -20,7 +20,7 @@ public class Report extends Documented implements ISendable, IRemovable {
     private UUID targetUUID;
 
     private UUID removedBy;
-    private long removedAt;
+    private long removedAt = Long.MAX_VALUE;
     private String removedReason;
     private String removedOn;
 

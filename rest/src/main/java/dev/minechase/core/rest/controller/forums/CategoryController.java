@@ -1,7 +1,7 @@
 package dev.minechase.core.rest.controller.forums;
 
 import dev.minechase.core.rest.model.PostCategory;
-import dev.minechase.core.rest.model.dto.PostCategoryDTO;
+import dev.minechase.core.rest.model.dto.forums.PostCategoryDTO;
 import dev.minechase.core.rest.service.forums.CategoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

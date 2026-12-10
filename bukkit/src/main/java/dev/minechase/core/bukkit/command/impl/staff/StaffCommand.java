@@ -64,7 +64,7 @@ public class StaffCommand extends BaseCommand {
         CorePlugin.getInstance().getChatHandler().slowChat(sender, secondsDelay, duration.transform());
     }
 
-    @CommandAlias("slowchat")
+    @CommandAlias("clearchat")
     @CommandPermission("core.command.clearchat")
     public void clearChat(CommandSender sender) {
         Tasks.runAsync(() -> {

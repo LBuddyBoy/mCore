@@ -11,6 +11,7 @@ import dev.minechase.core.api.log.model.impl.punishment.PunishmentCreationLog;
 import dev.minechase.core.api.log.model.impl.punishment.PunishmentRemoveLog;
 import dev.minechase.core.api.log.model.impl.rank.RankCreationLog;
 import dev.minechase.core.api.log.model.impl.rank.RankDeletionLog;
+import dev.minechase.core.api.log.model.impl.rank.RankEditLog;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.bson.Document;
@@ -25,6 +26,7 @@ public enum CoreLogType {
     DISGUISE_REMOVED("&c&lUSER UNDISGUISED", DisguiseRemoveLog::new),
     IP_CHANGED("&d&lUSER IP CHANGED", IPChangedLog::new),
     RANK_CREATED("&a&lRANK CREATED", RankCreationLog::new),
+    RANK_EDITED("&d&lRANK EDITED", RankEditLog::new),
     RANK_DELETED("&c&lRANK DELETED", RankDeletionLog::new),
     GRANT_CREATED("&b&lGRANT CREATED", GrantCreationLog::new),
     GRANT_REMOVED("&b&lGRANT REMOVED", GrantRemoveLog::new),

@@ -5,11 +5,10 @@ import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.command.CommonCommandContext;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.hologram.model.HologramLine;
-import dev.minechase.core.bukkit.npc.model.CustomNPC;
+import dev.minechase.core.bukkit.npc.model.impl.CustomNPC;
 import dev.minechase.core.bukkit.npc.model.INPC;
 
 import java.util.Collection;
-import java.util.List;
 
 public class NPCContext extends CommonCommandContext<CustomNPC> {
 

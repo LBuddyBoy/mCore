@@ -10,13 +10,13 @@
         <version>1.0</version>
     </parent>
 
-    <artifactId>${parent.artifactId}-bukkit</artifactId>
+    <artifactId>mcore-bukkit</artifactId>
     <version>1.0</version>
     <packaging>jar</packaging>
     <name>core-bukkit</name>
 
     <properties>
-        <java.version>21</java.version>
+        <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -110,6 +110,13 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
+            <groupId>dev.vexsoftware</groupId>
+            <artifactId>nuvotifier</artifactId>
+            <version>1.0.0</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/libs/nuvotifier.jar</systemPath>
+        </dependency>
+        <dependency>
             <groupId>io.netty</groupId>
             <artifactId>netty-all</artifactId>
             <version>4.2.4.Final</version>
@@ -123,7 +130,7 @@
         </dependency>
         <dependency>
             <groupId>dev.lbuddyboy.commons</groupId>
-            <artifactId>Commons-Bukkit</artifactId>
+            <artifactId>commons-bukkit</artifactId>
             <version>1.1</version>
             <scope>provided</scope>
         </dependency>
@@ -156,6 +163,12 @@
             <groupId>com.mojang</groupId>
             <artifactId>authlib</artifactId>
             <version>6.0.57</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.mojang</groupId>
+            <artifactId>datafixerupper</artifactId>
+            <version>8.0.16</version>
             <scope>provided</scope>
         </dependency>
         <dependency>

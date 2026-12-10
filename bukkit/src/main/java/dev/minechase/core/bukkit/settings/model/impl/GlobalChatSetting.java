@@ -15,11 +15,6 @@ public class GlobalChatSetting implements ISetting {
     }
 
     @Override
-    public boolean getDefault() {
-        return true;
-    }
-
-    @Override
     public String getDisplayName() {
         return "Global Chat";
     }
@@ -42,16 +37,6 @@ public class GlobalChatSetting implements ISetting {
     @Override
     public String getDescription() {
         return "Toggles your ability to view messages from players talking in public chat.";
-    }
-
-    @Override
-    public String getEnabledText() {
-        return "&a&lON";
-    }
-
-    @Override
-    public String getDisabledText() {
-        return "&c&lOFF";
     }
 
     @Override

@@ -3,17 +3,15 @@ package dev.minechase.core.bukkit.npc.listener;
 import dev.lbuddyboy.commons.packet.event.PacketReceiveEvent;
 import dev.lbuddyboy.commons.util.Tasks;
 import dev.minechase.core.bukkit.CorePlugin;
-import dev.minechase.core.bukkit.npc.model.CustomNPC;
+import dev.minechase.core.bukkit.api.event.PlayerAttackNPCEvent;
 import dev.minechase.core.bukkit.npc.model.INPC;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
-import net.minecraft.world.entity.Entity;
+import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
-import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.WorldLoadEvent;
@@ -70,14 +68,9 @@ public class NPCListener implements Listener {
 
         Tasks.runAsync(() -> {
             for (INPC npc : CorePlugin.getInstance().getNpcHandler().getNpcs().values()) {
-                if (!npc.getWorld().equals(fromWorld.getName())) {
-                    if (!npc.getWorld().equals(toWorld.getName())) continue;
+                if (!npc.getWorld().equals(toWorld.getName())) continue;
 
-                    npc.showNPC(event.getPlayer());
-                    continue;
-                }
-
-                npc.hideNPC(event.getPlayer());
+                npc.showNPC(event.getPlayer());
             }
         });
     }
@@ -102,7 +95,33 @@ public class NPCListener implements Listener {
 
         Tasks.run(() -> player.chat("/" + npc.getRightClickCommand().replaceAll("%player%", player.getName())));
 
-        CLICK_COOLDOWN.put(player.getUniqueId(), System.currentTimeMillis() + 3_000L);
+        CLICK_COOLDOWN.put(player.getUniqueId(), System.currentTimeMillis() + 1_000L);
+    }
+
+    @EventHandler
+    public void onPacketReceiveAttack(PacketReceiveEvent event) {
+        if (!(event.getPacket() instanceof ServerboundInteractPacket packet)) return;
+        if (!packet.isAttack()) return;
+        if (packet.isUsingSecondaryAction()) return;
+
+        Player player = event.getPlayer();
+        INPC npc = CorePlugin.getInstance().getNpcHandler().getNpcById().getOrDefault(packet.getEntityId(), null);
+
+        if (npc == null) return;
+
+        long cooldown = CLICK_COOLDOWN.getOrDefault(player.getUniqueId(), 0L);
+
+        if (cooldown > System.currentTimeMillis()) {
+            return;
+        }
+
+        PlayerAttackNPCEvent npcEvent = new PlayerAttackNPCEvent(player, npc);
+
+        Bukkit.getPluginManager().callEvent(npcEvent);
+
+        npc.onEntityAttack(player);
+
+        CLICK_COOLDOWN.put(player.getUniqueId(), System.currentTimeMillis() + 1_000L);
     }
 
 }

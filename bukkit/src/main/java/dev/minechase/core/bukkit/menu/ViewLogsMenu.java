@@ -23,7 +23,7 @@ public class ViewLogsMenu extends IPagedMenu {
 
     @Override
     public String getPageTitle(Player player) {
-        return "Viewing " + logs.size() + " logs &7(" + (this.filterType == null ? "All" : this.filterType.name()) + ")";
+        return "Viewing " + this.getLogs().size() + " logs &7(" + (this.filterType == null ? "All" : this.filterType.name()) + ")";
     }
 
     @Override
@@ -96,6 +96,8 @@ public class ViewLogsMenu extends IPagedMenu {
                     break;
                 }
             }
+
+            page = 1;
 
             updateMenu(player, true);
         }

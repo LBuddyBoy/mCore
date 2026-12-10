@@ -1,6 +1,5 @@
 package dev.minechase.core.velocity.api;
 
-import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import com.velocitypowered.api.proxy.server.ServerInfo;
 import dev.minechase.core.api.server.ServerHandler;
@@ -71,7 +70,7 @@ public class ProxyServerHandler extends ServerHandler {
                     new InetSocketAddress(server.getHost(), server.getPort())
             ));
 
-            CoreVelocity.getInstance().getLogger().info("Creating a new registered server '" + server.getName() + "' on " + server.getHost() + ":" + server.getPort());
+            CoreVelocity.getInstance().info("Creating a new registered server '" + server.getName() + "' on " + server.getHost() + ":" + server.getPort());
         });
     }
 
@@ -88,8 +87,8 @@ public class ProxyServerHandler extends ServerHandler {
                     player.sendMessage(CC.translate("&cYou were kicked from " + serverName + ": " + CC.translate(result.getReasonComponent().orElse(Component.text("None")))));
 
                 }));
-            }, () -> CoreVelocity.getInstance().getLogger().warning("Tried sending " + UUIDUtils.getName(playerUUID) + ", but the server is not registered."));
-        }, () -> CoreVelocity.getInstance().getLogger().warning("Tried sending " + UUIDUtils.getName(playerUUID) + ", but they were not connected to the proxy."));
+            }, () -> CoreVelocity.getInstance().warning("Tried sending " + UUIDUtils.getName(playerUUID) + ", but the server is not registered."));
+        }, () -> CoreVelocity.getInstance().warning("Tried sending " + UUIDUtils.getName(playerUUID) + ", but they were not connected to the proxy."));
     }
 
 }

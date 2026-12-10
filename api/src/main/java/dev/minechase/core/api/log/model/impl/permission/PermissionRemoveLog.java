@@ -1,7 +1,9 @@
 package dev.minechase.core.api.log.model.impl.permission;
 
+import dev.lbuddyboy.commons.api.APIConstants;
 import dev.minechase.core.api.api.ScopedPermission;
 import dev.minechase.core.api.log.model.*;
+import dev.minechase.core.api.util.TypeTokens;
 import lombok.Getter;
 import org.bson.Document;
 
@@ -21,7 +23,7 @@ public class PermissionRemoveLog extends CoreLog implements SenderLog, TargetLog
 
     public PermissionRemoveLog(Document document) {
         super(document);
-        this.permission = new ScopedPermission(Document.parse(document.getString("permission")));
+        this.permission = APIConstants.GSON.fromJson(document.getString("permission"), TypeTokens.SCOPED_PERMISSION_TYPE_TOKEN.getType());
     }
 
     @Override
@@ -33,7 +35,7 @@ public class PermissionRemoveLog extends CoreLog implements SenderLog, TargetLog
     public Document toDocument() {
         Document document = super.toDocument();
 
-        document.put("permission", this.permission.toDocument().toJson());
+        document.put("permission", APIConstants.GSON.toJson(this.permission, TypeTokens.SCOPED_PERMISSION_TYPE_TOKEN.getType()));
 
         return document;
     }

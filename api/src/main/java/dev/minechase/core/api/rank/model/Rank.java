@@ -2,7 +2,7 @@ package dev.minechase.core.api.rank.model;
 
 import dev.lbuddyboy.commons.api.APIConstants;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.api.Documented;
+import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.api.IScoped;
 import dev.minechase.core.api.api.ScopedPermission;
 import dev.minechase.core.api.rank.RankHandler;
@@ -36,8 +36,13 @@ public class Rank extends Documented implements IScoped {
         this.displayName = this.name;
         this.prefix = "";
         this.suffix = "";
-        this.primaryColor = "&7";
-        this.secondaryColor = "&f";
+        if (CoreAPI.getInstance().isHytale()) {
+            this.primaryColor = "gray";
+            this.secondaryColor = "white";
+        } else {
+            this.primaryColor = "&7";
+            this.secondaryColor = "&f";
+        }
         this.weight = 1000;
         this.staffRank = false;
         this.defaultRank = false;
@@ -90,6 +95,14 @@ public class Rank extends Documented implements IScoped {
                 .append("inheritedRanks", this.inheritedRanks.stream().map(UUID::toString).toList())
                 .append("scopes", this.scopes)
                 ;
+    }
+
+    public String getColoredName() {
+        if (CoreAPI.getInstance().isHytale()) {
+            return "<gradient:" + this.primaryColor + ":" + this.secondaryColor + ">" + this.getDisplayName() + "</gradient>";
+        }
+
+        return "<blend:" + this.primaryColor + ";" + this.secondaryColor + ">" + this.getDisplayName() + "</>";
     }
 
     public ScopedPermission getPermission(String permissionNode) {

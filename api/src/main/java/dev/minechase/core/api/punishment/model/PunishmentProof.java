@@ -15,6 +15,7 @@ public class PunishmentProof {
     public PunishmentProof(UUID senderUUID, String link) {
         this.senderUUID = senderUUID;
         this.link = link;
+        this.appliedAt = System.currentTimeMillis();
     }
 
 }

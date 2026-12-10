@@ -20,8 +20,8 @@ public class WarnCommand extends BaseCommand implements IPunishmentCommand {
     }
 
     @CommandAlias("twarn|tempwarn")
-    @CommandPermission("core.command.tempban")
-    @CommandCompletion("@players @reasons")
+    @CommandPermission("core.command.tempwarn")
+    @CommandCompletion("@players <reason>")
     public void temp(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("duration") TimeDuration duration, @Name("reason {-s}") String reason) {
         player.getUUID().whenCompleteAsyncExcept(uuid -> {
             String actualReason = reason == null ? "None specified" : reason;
@@ -31,8 +31,8 @@ public class WarnCommand extends BaseCommand implements IPunishmentCommand {
     }
 
     @CommandAlias("warn")
-    @CommandPermission("core.command.ban")
-    @CommandCompletion("@players @reasons")
+    @CommandPermission("core.command.warn")
+    @CommandCompletion("@players <reason>")
     public void perm(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason {-s}") String reason) {
         player.getUUID().whenCompleteAsyncExcept(uuid -> {
             String actualReason = reason == null ? "None specified" : reason;

@@ -6,10 +6,7 @@ import dev.lbuddyboy.commons.util.CC;
 import lombok.Data;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
-import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
-import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
-import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
+import net.minecraft.network.protocol.game.*;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PositionMoveRotation;
@@ -21,6 +18,7 @@ import org.bukkit.entity.Player;
 
 import java.lang.reflect.Array;
 import java.util.*;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 @Data
 public class HologramLine {
@@ -42,11 +40,11 @@ public class HologramLine {
         this.armorStandIds[1] = Entity.nextEntityId(); // clickable line id
     }
 
-    public List<Packet<?>> getCreatePackets(Player player) {
+    public Queue<Packet<ClientGamePacketListener>> getCreatePackets(Player player) {
         LineEntity armorStand = this.createLineEntity(player);
         LineClickEntity clickEntity = this.createClickEntity();
 
-        return Arrays.asList(
+        return new ConcurrentLinkedQueue<>(Arrays.asList(
                 new ClientboundAddEntityPacket(
                         armorStand.getId(),
                         armorStand.getUUID(),
@@ -75,14 +73,14 @@ public class HologramLine {
                         0.0D
                 ),
                 new ClientboundSetEntityDataPacket(clickEntity.getId(), clickEntity.getEntityData().getNonDefaultValues())
-        );
+        ));
     }
 
-    public List<Packet<?>> getUpdatePackets(Player player) {
+    public Queue<Packet<ClientGamePacketListener>> getUpdatePackets(Player player) {
         LineEntity armorStand = this.createLineEntity(player);
         LineClickEntity clickEntity = this.createClickEntity();
 
-        return Arrays.asList(
+        return new ConcurrentLinkedQueue<>(Arrays.asList(
                 new ClientboundTeleportEntityPacket(
                         armorStand.getId(),
                         new PositionMoveRotation(armorStand.position(), armorStand.getDeltaMovement(), armorStand.getYRot(), armorStand.getXRot()),
@@ -98,10 +96,10 @@ public class HologramLine {
                         clickEntity.onGround
                 ),
                 new ClientboundSetEntityDataPacket(clickEntity.getId(), clickEntity.getEntityData().getNonDefaultValues())
-        );
+        ));
     }
 
-    public List<ClientboundRemoveEntitiesPacket> getDespawnPackets() {
+    public Queue<Packet<ClientGamePacketListener>> getDespawnPackets() {
         LineEntity armorStand = new LineEntity(((CraftWorld) parent.getLocation().getWorld()).getHandle(), this);
         LineClickEntity clickEntity = new LineClickEntity(((CraftWorld) parent.getLocation().getWorld()).getHandle(), this);
 
@@ -110,10 +108,10 @@ public class HologramLine {
         clickEntity.setUUID(this.ids[1]);
         clickEntity.setId(this.armorStandIds[1]);
 
-        return Arrays.asList(
+        return new ConcurrentLinkedQueue<>(Arrays.asList(
                 new ClientboundRemoveEntitiesPacket(armorStand.getId()),
                 new ClientboundRemoveEntitiesPacket(clickEntity.getId())
-        );
+        ));
     }
 
     protected LineEntity createLineEntity(Player player) {

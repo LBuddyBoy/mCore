@@ -43,7 +43,7 @@ public class InvseeCommand extends BaseCommand implements Listener {
 
     @CommandAlias("invsee")
     @CommandCompletion("@players")
-    @CommandPermission("arrow.command.invsee")
+    @CommandPermission("core.command.invsee")
     public static void invsee(Player sender, @Name("player") OnlinePlayer targetPlayer) {
         if (targetPlayer == null) {
             return;

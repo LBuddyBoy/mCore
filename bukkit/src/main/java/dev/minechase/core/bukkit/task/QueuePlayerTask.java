@@ -49,7 +49,12 @@ public class QueuePlayerTask extends BukkitRunnable {
         List<QueuePlayer> players = server.getSortedQueuePlayers();
 
         if (players.isEmpty()) return;
-        if (server.isOffline() || server.isQueuePaused() || server.isWhitelisted()) return;
+        if (server.isOffline() || server.isQueuePaused() || server.isWhitelisted()) {
+            players.stream().filter(player -> player.getOfflineAt() < System.currentTimeMillis()).forEach(player -> {
+                CorePlugin.getInstance().getServerHandler().removeFromQueue(player.getPlayerUUID());
+            });
+            return;
+        }
         if (PAYLOAD_LAST_SENT + PAYLOAD_DELAY > System.currentTimeMillis()) return;
 
         List<UUID> toRemove = new CopyOnWriteArrayList<>();
@@ -62,6 +67,7 @@ public class QueuePlayerTask extends BukkitRunnable {
             new PlayerSendToServerPacket(queuePlayer.getPlayerUUID(), server.getName()).send();
 
             toRemove.add(queuePlayer.getPlayerUUID());
+            Bukkit.getLogger().info("[Queue] Sending " + queuePlayer.getPlayerName() + " to " + queuePlayer.getQueueName());
         }
 
         if (!toRemove.isEmpty()) {

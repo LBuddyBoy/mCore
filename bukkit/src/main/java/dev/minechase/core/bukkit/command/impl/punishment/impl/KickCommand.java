@@ -21,7 +21,7 @@ public class KickCommand extends BaseCommand implements IPunishmentCommand {
 
     @CommandAlias("kick")
     @CommandPermission("core.command.kick")
-    @CommandCompletion("@players @reasons")
+    @CommandCompletion("@players <reason>")
     public void perm(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason {-s}") String reason) {
         player.getUUID().whenCompleteAsyncExcept(uuid -> {
             String actualReason = reason == null ? "None specified" : reason;

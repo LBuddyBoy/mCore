@@ -35,6 +35,10 @@ public class HubListener {
 
             CoreVelocity.getInstance().getServerHandler().getRegisteredServer(server).ifPresentOrElse(registerServer -> {
                 event.setResult(ServerPreConnectEvent.ServerResult.allowed(registerServer));
+                CoreVelocity.getInstance().getServerHandler().getPlayerLocationStorage().saveAsync(
+                        player.getUniqueId(),
+                        registerServer.getServerInfo().getName()
+                );
             }, () -> {
                 event.setResult(ServerPreConnectEvent.ServerResult.denied());
                 player.disconnect(CC.translate("<blend:&4;&c>[Fallback Error] We couldn't find a hub server to connect you to.</>"));

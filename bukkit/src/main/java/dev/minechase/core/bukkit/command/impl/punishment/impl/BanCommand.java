@@ -26,7 +26,7 @@ public class BanCommand extends BaseCommand implements IPunishmentCommand {
 
     @CommandAlias("tban|tempban")
     @CommandPermission("core.command.tempban")
-    @CommandCompletion("@players @reasons")
+    @CommandCompletion("@players <reason>")
     public void temp(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("duration") TimeDuration duration, @Name("reason {-s}") String reason) {
         player.getUUID().whenCompleteAsyncExcept(uuid -> {
             String actualReason = reason == null ? "None specified" : reason;
@@ -37,7 +37,7 @@ public class BanCommand extends BaseCommand implements IPunishmentCommand {
 
     @CommandAlias("ban|banish")
     @CommandPermission("core.command.ban")
-    @CommandCompletion("@players @reasons")
+    @CommandCompletion("@players <reason>")
     public void perm(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason {-s}") String reason) {
         player.getUUID().whenCompleteAsyncExcept(uuid -> {
             String actualReason = reason == null ? "None specified" : reason;
@@ -48,7 +48,7 @@ public class BanCommand extends BaseCommand implements IPunishmentCommand {
 
     @CommandAlias("ipban|ipbanish")
     @CommandPermission("core.command.ipban")
-    @CommandCompletion("@players @reasons")
+    @CommandCompletion("@players <reason>")
     public void permIp(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason {-s}") String reason) {
         player.getUUID().whenCompleteAsyncExcept(uuid -> {
             String actualReason = reason == null ? "None specified" : reason;
@@ -59,7 +59,7 @@ public class BanCommand extends BaseCommand implements IPunishmentCommand {
 
     @CommandAlias("unban|pardon|unbanish")
     @CommandPermission("core.command.unban")
-    @CommandCompletion("@players @reasons")
+    @CommandCompletion("@players <reason>")
     public void remove(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason {-s}") String reason) {
         player.getUUID().whenCompleteAsyncExcept(uuid -> {
             String actualReason = reason == null ? "None specified" : reason;

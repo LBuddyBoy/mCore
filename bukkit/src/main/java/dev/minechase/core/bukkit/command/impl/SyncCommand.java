@@ -2,6 +2,7 @@ package dev.minechase.core.bukkit.command.impl;
 
 import co.aikar.commands.BaseCommand;
 import co.aikar.commands.annotation.*;
+import dev.lbuddyboy.commons.component.FancyBuilder;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.report.model.Report;
 import dev.minechase.core.api.report.packet.ReportUpdatePacket;
@@ -15,6 +16,7 @@ import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.model.AsyncCorePlayer;
 import dev.minechase.core.bukkit.packet.PlayerMessagePacket;
 import dev.minechase.core.bukkit.packet.ReportCreatePacket;
+import net.md_5.bungee.api.chat.ClickEvent;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -38,7 +40,10 @@ public class SyncCommand extends BaseCommand {
             }
 
             if (information != null) {
-                sender.sendMessage(CC.translate("<blend:&4;&c>Your account is already synced to: '" + information.getWebsiteUserId() + "'</>"));
+                new FancyBuilder("<blend:&4;&c>Your account is already synced to: '" + information.getWebsiteUserId() + "'</> &7[Click to copy]")
+                        .hover("&aClick to copy id")
+                        .click(ClickEvent.Action.SUGGEST_COMMAND, information.getWebsiteUserId())
+                        .send(sender);
                 return;
             }
 
@@ -54,7 +59,7 @@ public class SyncCommand extends BaseCommand {
             Arrays.asList(
                     " ",
                     "<blend:&6;&e>&lHow to Sync Account</>",
-                    "&eStep #1 &fHead over to https://mcore.com/sync",
+                    "&eStep #1 &fHead over to https://steelpvp.com/sync",
                     "&eStep #2 &fCreate an account if you haven't",
                     "&eStep #3 &fEnter this code: " + syncCode.getCode(),
                     " ",
@@ -76,7 +81,10 @@ public class SyncCommand extends BaseCommand {
             }
 
             if (information != null) {
-                sender.sendMessage(CC.translate("<blend:&4;&c>Your account is already synced to: '" + information.getDiscordMemberId() + "'</>"));
+                new FancyBuilder("<blend:&4;&c>Your account is already synced to: '" + information.getDiscordMemberId() + "'</> &7[Click to copy]")
+                        .hover("&aClick to copy id")
+                        .click(ClickEvent.Action.SUGGEST_COMMAND, information.getDiscordMemberId())
+                        .send(sender);
                 return;
             }
 
@@ -92,7 +100,7 @@ public class SyncCommand extends BaseCommand {
             Arrays.asList(
                     " ",
                     "<blend:&6;&e>&lHow to Sync Account</>",
-                    "&eStep #1 &fJoin minechase.net/discord",
+                    "&eStep #1 &fJoin https://steelpvp.com/discord",
                     "&eStep #2 &fGo to #sync",
                     "&eStep #3 &fType /sync " + syncCode.getCode(),
                     " ",

@@ -10,6 +10,7 @@ import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.iphistory.model.HistoricalIP;
 import dev.minechase.core.api.iphistory.cache.IPHistoryCacheLoader;
 import dev.minechase.core.api.iphistory.packet.HistoricalIPUpdatePacket;
+import dev.minechase.core.api.log.model.impl.IPChangedLog;
 import lombok.Getter;
 import org.bson.Document;
 
@@ -85,6 +86,7 @@ public class IPHistoryHandler implements IModule {
             ip.setLastChangedAt(System.currentTimeMillis());
 
             new HistoricalIPUpdatePacket(ip).send();
+            new IPChangedLog(ip).createLog();
         });
     }
 

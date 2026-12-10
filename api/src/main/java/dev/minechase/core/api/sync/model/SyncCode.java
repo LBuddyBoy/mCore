@@ -1,6 +1,6 @@
 package dev.minechase.core.api.sync.model;
 
-import dev.minechase.core.api.api.Documented;
+import dev.lbuddyboy.commons.api.util.Documented;
 import lombok.Getter;
 import org.bson.Document;
 

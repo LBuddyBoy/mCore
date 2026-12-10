@@ -26,7 +26,7 @@ public class MuteCommand extends BaseCommand implements IPunishmentCommand {
 
     @CommandAlias("tmute|tempmute")
     @CommandPermission("core.command.mute")
-    @CommandCompletion("@players @reasons")
+    @CommandCompletion("@players <reason>")
     public void temp(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("duration") TimeDuration duration, @Name("reason {-s}") String reason) {
         player.getUUID().whenCompleteAsyncExcept(uuid -> {
             String actualReason = reason == null ? "None specified" : reason;
@@ -37,7 +37,7 @@ public class MuteCommand extends BaseCommand implements IPunishmentCommand {
 
     @CommandAlias("tshadowmute|tempshowmute")
     @CommandPermission("core.command.tempshadowmute")
-    @CommandCompletion("@players @reasons")
+    @CommandCompletion("@players <reason>")
     public void tempShadow(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("duration") TimeDuration duration, @Name("reason {-s}") String reason) {
         player.getUUID().whenCompleteAsyncExcept(uuid -> {
             String actualReason = reason == null ? "None specified" : reason;
@@ -48,7 +48,7 @@ public class MuteCommand extends BaseCommand implements IPunishmentCommand {
 
     @CommandAlias("shadowmute|smute")
     @CommandPermission("core.command.shadowmute")
-    @CommandCompletion("@players @reasons")
+    @CommandCompletion("@players <reason>")
     public void shadowMute(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("duration") TimeDuration duration, @Name("reason {-s}") String reason) {
         player.getUUID().whenCompleteAsyncExcept(uuid -> {
             String actualReason = reason == null ? "None specified" : reason;
@@ -59,7 +59,7 @@ public class MuteCommand extends BaseCommand implements IPunishmentCommand {
 
     @CommandAlias("mute")
     @CommandPermission("core.command.mute")
-    @CommandCompletion("@players @reasons")
+    @CommandCompletion("@players <reason>")
     public void perm(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason {-s}") String reason) {
         player.getUUID().whenCompleteAsyncExcept(uuid -> {
             String actualReason = reason == null ? "None specified" : reason;
@@ -70,7 +70,7 @@ public class MuteCommand extends BaseCommand implements IPunishmentCommand {
 
     @CommandAlias("unmute")
     @CommandPermission("core.command.unmute")
-    @CommandCompletion("@players @reasons")
+    @CommandCompletion("@players <reason>")
     public void remove(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason {-s}") String reason) {
         player.getUUID().whenCompleteAsyncExcept(uuid -> {
             String actualReason = reason == null ? "None specified" : reason;

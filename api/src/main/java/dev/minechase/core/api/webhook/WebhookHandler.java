@@ -36,7 +36,7 @@ public class WebhookHandler implements IModule {
         if (this.webhooks.containsKey(webhook.getId())) return;
 
         this.webhooks.put(webhook.getId(), webhook);
-        CoreAPI.getInstance().getLogger().info("[Webhook Handler] Loading " + webhook.getId() + " webhook. (" + webhook.getURL() + ")");
+        CoreAPI.getInstance().info("[Webhook Handler] Loading " + webhook.getId() + " webhook. (" + webhook.getURL() + ")");
     }
 
 }

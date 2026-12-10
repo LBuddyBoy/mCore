@@ -170,11 +170,6 @@ public class WebsiteSyncHandler implements IModule {
             messages.add(message.toJSON());
             redis.hset("mCoreMessages", serverName, messages.toString());
 
-            CoreAPI.getInstance().getRedisHandler().publish(
-                    "mCoreMessages",
-                    message.toJSON()
-            );
-
             return null;
         });
     }

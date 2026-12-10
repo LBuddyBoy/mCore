@@ -20,21 +20,26 @@ import java.util.List;
 public class GlobalChatMessagePacket extends ServerResponsePacket {
 
     private final GlobalChatMessage chatMessage;
+    private final String discordChannelId;
+    private final boolean playerMessage;
     private final String executeServer;
 
-    public GlobalChatMessagePacket(GlobalChatMessage chatMessage) {
+    public GlobalChatMessagePacket(GlobalChatMessage chatMessage, String discordChannelId, boolean playerMessage) {
         this.chatMessage = chatMessage;
+        this.discordChannelId = discordChannelId;
+        this.playerMessage = playerMessage;
         this.executeServer = CoreAPI.getInstance().getServerName();
     }
 
     @Override
     public void onReceiveExecuteServer() {
-        CoreAPI.getInstance().getWebsiteSyncHandler().postChatMessage(
-                chatMessage.getPlayerUUID(),
-                chatMessage.getPlayerName(),
-                chatMessage.getServerName(),
-                chatMessage.getMessage()
-        );
+
+    }
+
+    @Override
+    public void onReceiveOtherServer() {
+        if (this.discordChannelId.isBlank()) return;
+        if (!this.discordChannelId.equals(CorePlugin.getInstance().getConfig().getString("discordChatChannelId", ""))) return;
 
         CoreAPI.getInstance().getUserHandler().getOrCreateAsync(this.chatMessage.getPlayerUUID()).whenCompleteAsync((user, throwable) -> {
             if (throwable != null) {
@@ -48,14 +53,9 @@ public class GlobalChatMessagePacket extends ServerResponsePacket {
             for (Player online : Bukkit.getOnlinePlayers()) {
                 if (!setting.isEnabled(online.getUniqueId())) continue;
 
-                online.sendMessage(CC.translate(user.getChatDisplay() + "&7: " + chatColor) + chatMessage.getMessage());
+                online.sendMessage(CC.translate("&9[D] &r" + user.getChatDisplay() + "&7: " + chatColor) + chatMessage.getMessage());
             }
         });
-    }
-
-    @Override
-    public void onReceiveOtherServer() {
-        
     }
 
 }

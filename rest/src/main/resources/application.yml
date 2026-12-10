@@ -16,4 +16,34 @@ spring:
   data:
     mongodb:
       database: "mCore"
-      uri: mongodb://localhost:27017
+      host: ""
+      uri: "mongodb://localhost:27017/"
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: youraddress@gmail.com
+    password: your-16-char-app-password
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+app:
+  oauth:
+    google:
+      client-id: YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com
+      allowed-hosted-domain: "" # optional, e.g. "yourcompany.com"
+  redis:
+    host: "localhost"
+    port: 6379
+    channel: "Commons|Global"
+    channel-id: 0
+    backend-channel-id: 0
+    auth:
+      username: "default"
+      password: ""
+  mail:
+    from: "support@ethantoups.dev"
+    name: "mCore"
+    verificationLink: "http://localhost:5173/verify/"

@@ -12,12 +12,12 @@ public class BukkitChatHandler extends ChatHandler {
 
     @Override
     public void load() {
-
+        super.load();
     }
 
     @Override
     public void unload() {
-
+        super.unload();
     }
 
     public void slowChat(CommandSender sender, int secondsDelay, long duration) {
@@ -65,10 +65,7 @@ public class BukkitChatHandler extends ChatHandler {
 
         Bukkit.broadcastMessage(CC.translate(senderName + "&a muted the chat."));
 
-        CorePlugin.getInstance().getConfig().set("chat.muted.enabled", true);
-        CorePlugin.getInstance().getConfig().set("chat.muted.duration", duration);
-        CorePlugin.getInstance().getConfig().set("chat.muted.mutedAt", System.currentTimeMillis());
-        CorePlugin.getInstance().saveConfig();
+        this.mute(duration);
     }
 
     public void unmute(CommandSender sender) {
@@ -84,10 +81,7 @@ public class BukkitChatHandler extends ChatHandler {
 
         Bukkit.broadcastMessage(CC.translate(senderName + "&a unmuted the chat."));
 
-        CorePlugin.getInstance().getConfig().set("chat.muted.enabled", false);
-        CorePlugin.getInstance().getConfig().set("chat.muted.duration", -1L);
-        CorePlugin.getInstance().getConfig().set("chat.muted.mutedAt", 0L);
-        CorePlugin.getInstance().saveConfig();
+        this.unmute();
     }
 
 }

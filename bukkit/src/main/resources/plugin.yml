@@ -2,5 +2,7 @@ name: mcore-bukkit
 version: '${project.version}'
 main: dev.minechase.core.bukkit.CorePlugin
 api-version: '1.21'
+softdepend:
+  - Votifier
 depend:
   - Commons

@@ -10,27 +10,25 @@
         <version>1.0</version>
     </parent>
 
-    <artifactId>${parent.artifactId}-api</artifactId>
+    <artifactId>mcore-api</artifactId>
     <name>core-api</name>
 
     <properties>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
     <dependencies>
         <dependency>
             <groupId>dev.lbuddyboy.commons</groupId>
-            <artifactId>Commons-API</artifactId>
+            <artifactId>commons-api</artifactId>
             <version>1.1</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>com.google.guava</groupId>
             <artifactId>guava</artifactId>
-            <version>LATEST</version>
-            <scope>compile</scope>
+            <version>33.3.1-jre</version>
+            <scope>provided</scope>
         </dependency>
     </dependencies>
 

@@ -15,7 +15,6 @@ import org.bukkit.permissions.PermissionAttachment;
 import org.bukkit.permissions.PermissionAttachmentInfo;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 public class BukkitPermissionHandler extends PermissionHandler {
@@ -32,12 +31,12 @@ public class BukkitPermissionHandler extends PermissionHandler {
             User user = CorePlugin.getInstance().getUserHandler().getUser(playerUUID);
 
             if (player == null) {
-                CoreAPI.getInstance().getLogger().warning("Tried updating " + UUIDUtils.getName(playerUUID) + " permissions, but they aren't online.");
+                CoreAPI.getInstance().warning("Tried updating " + UUIDUtils.getName(playerUUID) + " permissions, but they aren't online.");
                 return;
             }
 
             if (user == null) {
-                CoreAPI.getInstance().getLogger().warning("Tried updating " + UUIDUtils.getName(playerUUID) + " permissions, but couldn't find their profile.");
+                CoreAPI.getInstance().warning("Tried updating " + UUIDUtils.getName(playerUUID) + " permissions, but couldn't find their profile.");
                 return;
             }
 
@@ -60,7 +59,7 @@ public class BukkitPermissionHandler extends PermissionHandler {
             Rank rank = user.getRank();
 
             if (rank == null) {
-                CoreAPI.getInstance().getLogger().warning("Tried updating " + UUIDUtils.getName(playerUUID) + " permissions, but couldn't find a rank.");
+                CoreAPI.getInstance().warning("Tried updating " + UUIDUtils.getName(playerUUID) + " permissions, but couldn't find a rank.");
                 return;
             }
 

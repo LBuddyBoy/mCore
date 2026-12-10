@@ -1,5 +1,6 @@
 package dev.minechase.core.api.note.model;
 
+import dev.lbuddyboy.commons.api.util.Documented;
 import dev.lbuddyboy.commons.api.util.StringUtils;
 import dev.lbuddyboy.commons.api.util.TimeDuration;
 import dev.lbuddyboy.commons.api.util.TimeUtils;

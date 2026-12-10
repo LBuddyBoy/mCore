@@ -97,13 +97,14 @@ public class CoreAPI {
         );
     }
 
-    protected static void start(ICoreAPI coreAPI) {
+    public static ICoreAPI start(ICoreAPI coreAPI) {
         if (initiated) {
             throw new IllegalStateException("Tried to start CoreAPI more than once.");
         }
 
         instance = coreAPI;
         initiated = true;
+        return coreAPI;
     }
 
 }

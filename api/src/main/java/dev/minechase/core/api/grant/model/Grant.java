@@ -1,5 +1,6 @@
 package dev.minechase.core.api.grant.model;
 
+import dev.lbuddyboy.commons.api.util.Documented;
 import dev.lbuddyboy.commons.api.util.StringUtils;
 import dev.lbuddyboy.commons.api.util.TimeUtils;
 import dev.minechase.core.api.CoreAPI;
@@ -65,7 +66,7 @@ public class Grant extends Documented implements IScoped, IRemovable, ISendable,
         this.reason = document.getString("reason");
         this.initialRankName = document.getString("initialRankName");
         this.sentAt = document.getLong("sentAt");
-        this.duration = document.get("duration", Long.MAX_VALUE);
+        this.duration = document.getLong("duration");
         this.removable = document.getBoolean("removable");
         this.scopes.addAll(document.getList("scopes", String.class, new ArrayList<>()));
         this.removedBy = this.deserializeUUID(document.getString("removedBy"));

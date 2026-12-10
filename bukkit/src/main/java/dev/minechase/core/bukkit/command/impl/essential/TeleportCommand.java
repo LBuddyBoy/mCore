@@ -25,7 +25,7 @@ public class TeleportCommand extends BaseCommand {
         }
 
         sender.teleport(player);
-        sender.sendMessage(CC.translate("&6Teleporting to &f" + player.getName() + "&6...</>"));
+        sender.sendMessage(CC.translate("&6Teleporting to &f" + player.getName() + "&6..."));
     }
 
     @CommandAlias("teleporthere|tph|s|tphere")
@@ -41,6 +41,14 @@ public class TeleportCommand extends BaseCommand {
 
         player.teleport(sender);
         sender.sendMessage(CC.translate("&6Teleporting &f" + player.getName() + " to yourself"));
+    }
+
+    @CommandAlias("teleportpos|tppos")
+    @CommandPermission("core.command.teleportpos")
+    @CommandCompletion("@players")
+    public void teleportpos(Player sender, @Name("x") double x, @Name("y") double y, @Name("z") double z) {
+        sender.teleport(new Location(sender.getWorld(), x, y, z));
+        sender.sendMessage(CC.translate("&6Teleporting &f to &6" + x + ", " + y + ", " + z));
     }
 
     @CommandAlias("back")

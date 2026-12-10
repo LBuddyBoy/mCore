@@ -7,9 +7,14 @@ import com.velocitypowered.api.event.player.ServerConnectedEvent;
 import com.velocitypowered.api.event.player.ServerPreConnectEvent;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
+import dev.lbuddyboy.commons.api.CommonsAPI;
+import dev.lbuddyboy.commons.api.cache.UUIDCache;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.log.model.impl.NewUserLog;
+import dev.minechase.core.api.server.model.QueuePlayer;
+import dev.minechase.core.api.server.packet.QueuePlayerUpdatePacket;
 import dev.minechase.core.api.user.model.User;
+import dev.minechase.core.api.util.HashUtil;
 import dev.minechase.core.velocity.CoreConstants;
 import dev.minechase.core.velocity.CoreVelocity;
 import dev.minechase.core.velocity.util.CC;
@@ -30,9 +35,12 @@ public class UserListener {
     public void onLogin(LoginEvent event) {
         Player player = event.getPlayer();
         User user = CoreVelocity.getInstance().getUserHandler().loadUser(player.getUniqueId(), player.getUsername());
+        boolean containsOrChanged = UUIDCache.getUuidToNames().containsKey(player.getUniqueId()) && UUIDCache.getUuidToNames().get(player.getUniqueId()).equals(player.getUsername());
+
+        CommonsAPI.getInstance().getUUIDCache().cache(event.getPlayer().getUniqueId(), event.getPlayer().getUsername(), !containsOrChanged);
 
         if (user.getCurrentIpAddress() == null) {
-            user.setCurrentIpAddress(player.getRemoteAddress().getAddress().getHostAddress());
+            user.setCurrentIpAddress(HashUtil.encryptUsingKey(player.getRemoteAddress().getAddress().getHostAddress()));
         }
 
         if (!user.hasPlayedBefore()) {
@@ -43,6 +51,13 @@ public class UserListener {
         CoreVelocity.getInstance().getUserHandler().getCache().save(player.getUniqueId(), user.toDocument().toJson());
 
         CoreVelocity.getInstance().getUserHandler().getUsers().put(player.getUniqueId(), user);
+
+        QueuePlayer queuePlayer = CoreVelocity.getInstance().getServerHandler().getQueuePlayer(player.getUniqueId());
+
+        if (queuePlayer != null) {
+            queuePlayer.setOfflineAt(0L);
+            new QueuePlayerUpdatePacket(queuePlayer).send();
+        }
 
         if (!player.hasPermission("core.staff")) return;
 
@@ -65,6 +80,7 @@ public class UserListener {
 //        } catch (Exception e) {
 //            e.printStackTrace();
 //        }
+
     }
 
     @Subscribe(priority = Short.MAX_VALUE)
@@ -72,12 +88,16 @@ public class UserListener {
         RegisteredServer previousServer = event.getPreviousServer().orElse(null);
         RegisteredServer newServer = event.getServer();
         Player player = event.getPlayer();
-
-        if (!player.hasPermission("core.staff")) return;
-
         User user = CoreVelocity.getInstance().getUserHandler().getUser(player.getUniqueId());
 
         if (previousServer == null || newServer == null || user == null) return;
+
+        CoreVelocity.getInstance().getServerHandler().getPlayerLocationStorage().saveAsync(
+                player.getUniqueId(),
+                newServer.getServerInfo().getName()
+        );
+
+        if (!player.hasPermission("core.staff")) return;
 
         String fromServer = previousServer.getServerInfo().getName();
         String toServer = newServer.getServerInfo().getName();
@@ -98,6 +118,15 @@ public class UserListener {
 
         CoreVelocity.getInstance().getUserHandler().getCache().delete(player.getUniqueId());
         CoreVelocity.getInstance().getUserHandler().getUsers().remove(player.getUniqueId());
+
+        CoreVelocity.getInstance().getServerHandler().getPlayerLocationStorage().deleteAsync(player.getUniqueId());
+
+        QueuePlayer queuePlayer = CoreVelocity.getInstance().getServerHandler().getQueuePlayer(player.getUniqueId());
+
+        if (queuePlayer != null) {
+            queuePlayer.setOfflineAt(System.currentTimeMillis() + 60_000L);
+            new QueuePlayerUpdatePacket(queuePlayer).send();
+        }
 
         if (!player.hasPermission("core.staff")) return;
 

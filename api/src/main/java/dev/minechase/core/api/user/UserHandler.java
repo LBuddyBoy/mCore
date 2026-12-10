@@ -22,8 +22,6 @@ import java.util.regex.Pattern;
 @Getter
 public class UserHandler implements IModule {
 
-    private static final Pattern UUID_PATTERN = Pattern.compile("(\\p{XDigit}{8})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}+)");
-
     private Map<UUID, User> users;
     private MongoCollection<Document> collection;
     private RedisUserCache cache;
@@ -59,6 +57,9 @@ public class UserHandler implements IModule {
         if (UUIDCache.getNamesToUuids().containsKey(name.toLowerCase())) {
             return this.getOrCreateAsync(UUIDCache.getNamesToUuids().get(name.toLowerCase()));
         }
+        if (CoreAPI.getInstance().isHytale()) {
+            return UUIDUtils.fetchHytaleUUID(name).thenApplyAsync(uuid -> loadUser(uuid, name));
+        }
 
         return UUIDUtils.fetchUUID(name).thenApplyAsync(uuid -> loadUser(uuid, name));
     }
@@ -66,6 +67,9 @@ public class UserHandler implements IModule {
     public CompletableFuture<User> getOrCreateAsync(UUID uuid) {
         if (this.users.containsKey(uuid)) return CompletableFuture.completedFuture(this.users.get(uuid));
         if (this.cache.exists(uuid)) return CompletableFuture.completedFuture(this.cache.loadUser(uuid));
+        if (CoreAPI.getInstance().isHytale()) {
+            return UUIDUtils.fetchHytaleName(uuid).thenApplyAsync(name -> loadUser(uuid, name));
+        }
 
         return UUIDUtils.fetchName(uuid).thenApplyAsync(name -> loadUser(uuid, name));
     }

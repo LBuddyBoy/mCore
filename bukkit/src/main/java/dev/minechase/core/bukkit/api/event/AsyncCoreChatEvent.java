@@ -17,7 +17,7 @@ public class AsyncCoreChatEvent extends Event implements Cancellable {
 
     private static final HandlerList HANDLERS_LIST = new HandlerList();
 
-    private boolean cancelled, shadowMute = false;
+    private boolean cancelled, override, shadowMute = false, publicMessage = true;
     private final Player player;
     private final String message;
     private final List<PunishmentSnapshot> punishments;

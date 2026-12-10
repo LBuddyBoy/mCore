@@ -24,6 +24,7 @@ public class SettingsHandler implements IModule {
         this.registerSetting(new TipMessageSetting());
         this.registerSetting(new StaffChatSetting());
         this.registerSetting(new AdminChatSetting());
+        this.registerSetting(new ChatSpySetting());
     }
 
     @Override
@@ -43,7 +44,7 @@ public class SettingsHandler implements IModule {
         if (this.settings.containsKey(setting.getId())) return;
 
         this.settings.put(setting.getId(), setting);
-        CoreAPI.getInstance().getLogger().info("[Settings Handler] Loading " + setting.getId() + " setting.");
+        CoreAPI.getInstance().info("[Settings Handler] Loading " + setting.getId() + " setting.");
     }
 
 }

@@ -70,7 +70,7 @@ public class ModModeHandler implements IModule, Listener {
         Arrays.asList(
                 " ",
                 "<blend:&4;&c>YOU HAVE BEEN FROZEN</>",
-                "<blend:&4;&c>You have 3 minutes to join minechase.net/discord</>",
+                "<blend:&4;&c>You have 3 minutes to join https://steelpvp.com/discord</>",
                 "",
                 "<blend:&7:&f>Failure to do so in time, will result in a ban.</>",
                 " "
@@ -113,7 +113,9 @@ public class ModModeHandler implements IModule, Listener {
 
         if (this.modModes.containsKey(player.getUniqueId())) return;
 
-        this.modModes.put(player.getUniqueId(), new ModMode(player));
+        ModMode modMode = new ModMode(player);
+
+        this.modModes.put(player.getUniqueId(), modMode);
     }
 
     public void deactivate(Player player) {
@@ -121,8 +123,8 @@ public class ModModeHandler implements IModule, Listener {
 
         ModMode modMode = this.modModes.get(player.getUniqueId());
 
+        this.modModes.remove(player.getUniqueId());
         modMode.unload();
-        CorePlugin.getInstance().getModModeHandler().getModModes().remove(player.getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

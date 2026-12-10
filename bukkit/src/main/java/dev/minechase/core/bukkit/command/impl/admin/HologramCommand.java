@@ -19,7 +19,7 @@ public class HologramCommand extends BaseCommand {
 
     @Subcommand("create")
     @CommandCompletion("<name>")
-    public void create(Player sender, @Name("name") String name) {
+    public void create(Player sender, @Name("name") @Single String name) {
         if (this.hologramHandler.getHolograms().containsKey(name)) {
             sender.sendMessage(CC.translate("<blend:&4;&c>A hologram with the name '" + name + "' already exists.</>"));
             return;

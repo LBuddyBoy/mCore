@@ -3,7 +3,10 @@ package dev.minechase.core.bukkit.hologram.model;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.bukkit.CorePlugin;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.ClientboundPacketListener;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
@@ -20,6 +23,7 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 
 public interface IHologram {
 
@@ -33,6 +37,50 @@ public interface IHologram {
         return 0.25D;
     }
 
+    default void setLines(Player viewer, List<String> newLines) {
+        List<HologramLine> lines = this.getLines();
+        if (CorePlugin.getInstance().getNpcHandler().getNpcById().containsKey(viewer.getEntityId())) return;
+
+        for (HologramLine line : lines) {
+            Queue<Packet<ClientGamePacketListener>> packets = line.getDespawnPackets();
+
+            CorePlugin.getInstance().getHologramHandler().getSendTask().addPackets(viewer.getUniqueId(), packets);
+        }
+
+        lines.clear();
+
+        int index = 0;
+        for (String newLine : newLines) {
+            lines.add(new HologramLine(this, index++, newLine));
+        }
+
+        this.updateHologram(viewer);
+    }
+
+    default void setLines(List<String> newLines) {
+        List<HologramLine> lines = this.getLines();
+
+        for (Player viewer : getLocation().getWorld().getPlayers()) {
+            if (CorePlugin.getInstance().getNpcHandler().getNpcById().containsKey(viewer.getEntityId())) continue;
+
+            for (HologramLine line : lines) {
+                Queue<Packet<ClientGamePacketListener>> packets = line.getDespawnPackets();
+
+                CorePlugin.getInstance().getHologramHandler().getSendTask().addPackets(viewer.getUniqueId(), packets);
+            }
+        }
+
+        lines.clear();
+
+        int index = 0;
+        for (String newLine : newLines) {
+            lines.add(new HologramLine(this, index++, newLine));
+        }
+
+        this.updateHologram();
+        this.save();
+    }
+
     default boolean removeLine(int index) {
         List<HologramLine> lines = this.getLines();
 
@@ -42,8 +90,12 @@ public interface IHologram {
         }
 
         HologramLine toRemove = lines.get(index);
+        Queue<Packet<ClientGamePacketListener>> packets = toRemove.getDespawnPackets();
+
         for (Player viewer : getLocation().getWorld().getPlayers()) {
-            toRemove.getDespawnPackets().forEach(packet -> ((CraftPlayer)viewer).getHandle().connection.send(packet));
+            if (CorePlugin.getInstance().getNpcHandler().getNpcById().containsKey(viewer.getEntityId())) continue;
+
+            CorePlugin.getInstance().getHologramHandler().getSendTask().addPackets(viewer.getUniqueId(), packets);
         }
 
         lines.remove(toRemove);
@@ -59,6 +111,21 @@ public interface IHologram {
 
         return true;
     }
+
+    default boolean setLine(int index, String text, Player viewer) {
+        List<HologramLine> lines = this.getLines();
+
+        if (index < 0 || index >= lines.size()) {
+
+            return false;
+        }
+
+        lines.get(index).setText(text);
+        this.updateHologram(viewer);
+        this.save();
+        return true;
+    }
+
 
     default boolean setLine(int index, String text) {
         List<HologramLine> lines = this.getLines();
@@ -82,7 +149,9 @@ public interface IHologram {
         this.updateHologram();
 
         for (Player player : getLocation().getWorld().getPlayers()) {
-            line.getCreatePackets(player).forEach(packet -> ((CraftPlayer)player).getHandle().connection.send(packet));
+            if (CorePlugin.getInstance().getNpcHandler().getNpcById().containsKey(player.getEntityId())) continue;
+
+            CorePlugin.getInstance().getHologramHandler().getSendTask().addPackets(player.getUniqueId(), line.getCreatePackets(player));
         }
 
         this.save();
@@ -92,17 +161,29 @@ public interface IHologram {
         lines.forEach(this::addLine);
     }
 
+    default void updateHologram(Player viewer) {
+        if (CorePlugin.getInstance().getNpcHandler().getNpcById().containsKey(viewer.getEntityId())) return;
+
+        for (HologramLine line : this.getLines()) {
+            CorePlugin.getInstance().getHologramHandler().getSendTask().addPackets(viewer.getUniqueId(), line.getUpdatePackets(viewer));
+        }
+    }
+
     default void updateHologram() {
         for (Player viewer : getLocation().getWorld().getPlayers()) {
+            if (CorePlugin.getInstance().getNpcHandler().getNpcById().containsKey(viewer.getEntityId())) continue;
+
             for (HologramLine line : this.getLines()) {
-                line.getUpdatePackets(viewer).forEach(packet -> ((CraftPlayer)viewer).getHandle().connection.send(packet));
+                CorePlugin.getInstance().getHologramHandler().getSendTask().addPackets(viewer.getUniqueId(), line.getUpdatePackets(viewer));
             }
         }
     }
 
     default void spawnHologram(Player viewer) {
+        if (CorePlugin.getInstance().getNpcHandler().getNpcById().containsKey(viewer.getEntityId())) return;
+
         for (HologramLine line : this.getLines()) {
-            line.getCreatePackets(viewer).forEach(packet -> ((CraftPlayer)viewer).getHandle().connection.send(packet));
+            CorePlugin.getInstance().getHologramHandler().getSendTask().addPackets(viewer.getUniqueId(), line.getCreatePackets(viewer));
         }
     }
 
@@ -111,8 +192,10 @@ public interface IHologram {
     }
 
     default void despawnHologram(Player viewer) {
+        if (CorePlugin.getInstance().getNpcHandler().getNpcById().containsKey(viewer.getEntityId())) return;
+
         for (HologramLine line : this.getLines()) {
-            line.getDespawnPackets().forEach(packet -> ((CraftPlayer)viewer).getHandle().connection.send(packet));
+            CorePlugin.getInstance().getHologramHandler().getSendTask().addPackets(viewer.getUniqueId(), line.getDespawnPackets());
         }
     }
 

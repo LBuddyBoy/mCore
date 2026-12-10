@@ -28,9 +28,7 @@ public class CoreConstants {
             CoreVelocity.getInstance().getProxy().getConsoleCommandSource().sendMessage(component);
             return;
         }
-        CoreVelocity.getInstance().getProxy().getScheduler().buildTask(CoreVelocity.getInstance(), () -> {
-            broadcastToStaff(component, null);
-        }).delay(delayMs, TimeUnit.MILLISECONDS).schedule();
+        CoreVelocity.getInstance().getProxy().getScheduler().buildTask(CoreVelocity.getInstance(), () -> broadcastToStaff(component, null)).delay(delayMs, TimeUnit.MILLISECONDS).schedule();
     }
 
 }

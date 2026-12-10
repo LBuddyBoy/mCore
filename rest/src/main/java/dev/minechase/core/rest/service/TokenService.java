@@ -1,6 +1,7 @@
 package dev.minechase.core.rest.service;
 
 import dev.minechase.core.rest.model.Account;
+import dev.minechase.core.rest.model.EmailToken;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
@@ -37,6 +38,21 @@ public class TokenService {
                 .expiresAt(now.plusSeconds(expiresInSeconds))
                 .subject(account.getEmail())
 //                .claim("scope", scope)
+                .build();
+
+        var headers = JwsHeader.with(MacAlgorithm.HS256).build();
+
+        return encoder.encode(JwtEncoderParameters.from(headers, claims)).getTokenValue();
+    }
+
+    public String generateEmailToken(String email) {
+        Instant now = Instant.now();
+
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(issuer)
+                .issuedAt(now)
+                .expiresAt(now.plusSeconds(900))
+                .subject(email)
                 .build();
 
         var headers = JwsHeader.with(MacAlgorithm.HS256).build();

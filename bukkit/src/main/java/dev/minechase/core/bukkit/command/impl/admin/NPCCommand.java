@@ -2,24 +2,15 @@ package dev.minechase.core.bukkit.command.impl.admin;
 
 import co.aikar.commands.BaseCommand;
 import co.aikar.commands.annotation.*;
-import dev.lbuddyboy.commons.api.util.HTTPUtils;
 import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.LocationUtils;
 import dev.minechase.core.bukkit.CorePlugin;
-import dev.minechase.core.bukkit.npc.model.CustomNPC;
-import org.apache.http.client.HttpClient;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.impl.client.HttpClients;
-import org.apache.http.util.EntityUtils;
+import dev.minechase.core.bukkit.npc.model.impl.CustomNPC;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.mineskin.JsoupRequestHandler;
 import org.mineskin.MineSkinClient;
 import org.mineskin.data.Skin;
-
-import java.io.IOException;
-import java.net.URI;
-import java.util.concurrent.CompletableFuture;
 
 @CommandAlias("npc")
 @CommandPermission("commons.command.npc")
@@ -27,7 +18,7 @@ public class NPCCommand extends BaseCommand {
 
     @Subcommand("create")
     @CommandCompletion("<name>")
-    public void create(Player sender, @Name("name") String name) {
+    public void create(Player sender, @Name("name") @Single String name) {
         name = name.toLowerCase();
 
         if (CorePlugin.getInstance().getNpcHandler().getNpcs().containsKey(name)) {
@@ -163,6 +154,64 @@ public class NPCCommand extends BaseCommand {
         }
 
         sender.sendMessage(CC.translate("<blend:&6;&e>Updated line #" + index + " for the '" + npc.getName() + "' npc hologram.</>"));
+    }
+
+    @Subcommand("helmet")
+    @CommandCompletion("@npcs")
+    public void helmet(Player sender, @Name("name") CustomNPC npc) {
+        npc.updateArmor(0, sender.getInventory().getItemInMainHand().clone());
+        sender.sendMessage(CC.translate("<blend:&6;&e>Updated the '" + npc.getName() + "' npc helmet.</>"));
+    }
+
+    @Subcommand("chestplate")
+    @CommandCompletion("@npcs")
+    public void chestplate(Player sender, @Name("name") CustomNPC npc) {
+        npc.updateArmor(1, sender.getInventory().getItemInMainHand().clone());
+        sender.sendMessage(CC.translate("<blend:&6;&e>Updated the '" + npc.getName() + "' npc chestplate.</>"));
+    }
+
+    @Subcommand("leggings")
+    @CommandCompletion("@npcs")
+    public void leggings(Player sender, @Name("name") CustomNPC npc) {
+        npc.updateArmor(2, sender.getInventory().getItemInMainHand().clone());
+        sender.sendMessage(CC.translate("<blend:&6;&e>Updated the '" + npc.getName() + "' npc leggings.</>"));
+    }
+
+    @Subcommand("boots")
+    @CommandCompletion("@npcs")
+    public void boots(Player sender, @Name("name") CustomNPC npc) {
+        npc.updateArmor(3, sender.getInventory().getItemInMainHand().clone());
+        sender.sendMessage(CC.translate("<blend:&6;&e>Updated the '" + npc.getName() + "' npc boots.</>"));
+    }
+
+    @Subcommand("mainhand")
+    @CommandCompletion("@npcs")
+    public void mainhand(Player sender, @Name("name") CustomNPC npc) {
+        npc.updateHeldItem(0, sender.getInventory().getItemInMainHand().clone());
+        sender.sendMessage(CC.translate("<blend:&6;&e>Updated the '" + npc.getName() + "' npc mainhand item.</>"));
+    }
+
+    @Subcommand("offhand")
+    @CommandCompletion("@npcs")
+    public void offhand(Player sender, @Name("name") CustomNPC npc) {
+        npc.updateHeldItem(1, sender.getInventory().getItemInMainHand().clone());
+        sender.sendMessage(CC.translate("<blend:&6;&e>Updated the '" + npc.getName() + "' npc offhand item.</>"));
+    }
+
+
+    @Subcommand("equipall")
+    @CommandCompletion("@npcs")
+    public void equipall(Player sender, @Name("name") CustomNPC npc) {
+        npc.getEquipment()[0] = sender.getInventory().getHelmet().clone();
+        npc.getEquipment()[1] = sender.getInventory().getChestplate().clone();
+        npc.getEquipment()[2] = sender.getInventory().getLeggings().clone();
+        npc.getEquipment()[3] = sender.getInventory().getBoots().clone();
+        npc.getHeldItems()[0] = sender.getInventory().getItemInMainHand().clone();
+        npc.getHeldItems()[1] = sender.getInventory().getItemInOffHand().clone();
+        npc.updateNPC();
+        npc.save();
+
+        sender.sendMessage(CC.translate("<blend:&6;&e>Updated the '" + npc.getName() + "' npc equipment.</>"));
     }
 
 

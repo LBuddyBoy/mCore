@@ -4,8 +4,9 @@ import dev.lbuddyboy.commons.api.util.IModule;
 import dev.lbuddyboy.commons.util.Config;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.npc.listener.NPCListener;
-import dev.minechase.core.bukkit.npc.model.CustomNPC;
+import dev.minechase.core.bukkit.npc.model.impl.CustomNPC;
 import dev.minechase.core.bukkit.npc.model.INPC;
+import dev.minechase.core.bukkit.util.packet.PacketSendTask;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
@@ -20,11 +21,13 @@ public class NPCHandler implements IModule {
     private final Map<String, INPC> npcs;
     private final Map<Integer, INPC> npcById;
     private final File directory;
+    private final PacketSendTask sendTask;
 
     public NPCHandler() {
         this.npcs = new ConcurrentHashMap<>();
         this.npcById = new ConcurrentHashMap<>();
         this.directory = new File(CorePlugin.getInstance().getDataFolder(), "npcs");
+        this.sendTask = new PacketSendTask();
 
         if (!this.directory.exists()) this.directory.mkdir();
     }

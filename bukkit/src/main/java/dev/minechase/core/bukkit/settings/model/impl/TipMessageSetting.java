@@ -15,11 +15,6 @@ public class TipMessageSetting implements ISetting {
     }
 
     @Override
-    public boolean getDefault() {
-        return true;
-    }
-
-    @Override
     public String getDisplayName() {
         return "Tip Messages";
     }
@@ -42,16 +37,6 @@ public class TipMessageSetting implements ISetting {
     @Override
     public String getDescription() {
         return "Toggles your ability to see tips in chat.";
-    }
-
-    @Override
-    public String getEnabledText() {
-        return "&a&lON";
-    }
-
-    @Override
-    public String getDisabledText() {
-        return "&c&lOFF";
     }
 
     @Override

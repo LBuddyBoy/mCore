@@ -74,7 +74,7 @@ public class LockdownHandler implements IModule {
         reload();
     }
 
-    @Subscribe(priority = Short.MAX_VALUE)
+    @Subscribe(priority = -100)
     public void onLogin(LoginEvent event) {
         User user = CoreVelocity.getInstance().getUserHandler().getUser(event.getPlayer().getUniqueId());
 
@@ -84,13 +84,13 @@ public class LockdownHandler implements IModule {
             if (rank != null) {
                 Rank userRank = user.getActiveGrant().getRank();
 
-                CoreVelocity.getInstance().getLogger().warning("[Arrow] " + userRank.getName() + " [" + userRank.getWeight() + "] ---> " + rank.getName() + " [" + rank.getWeight() + "]");
+                CoreVelocity.getInstance().warning("[Arrow] " + userRank.getName() + " [" + userRank.getWeight() + "] ---> " + rank.getName() + " [" + rank.getWeight() + "]");
 
                 if (rank.getWeight() < userRank.getWeight()) {
                     event.setResult(ResultedEvent.ComponentResult.denied(CC.translate(CoreVelocity.getInstance().getLockdownHandler().getMessage())));
                 }
             } else {
-                CoreVelocity.getInstance().getLogger().warning("[Arrow] It seems the lockdown handler is having problems processing the lockdown rank. No one will be able to join until this issue is resolved.");
+                CoreVelocity.getInstance().warning("[Arrow] It seems the lockdown handler is having problems processing the lockdown rank. No one will be able to join until this issue is resolved.");
                 event.setResult(ResultedEvent.ComponentResult.denied(CC.translate(CoreVelocity.getInstance().getLockdownHandler().getMessage())));
             }
         }

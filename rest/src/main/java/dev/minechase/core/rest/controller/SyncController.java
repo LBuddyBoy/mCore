@@ -59,7 +59,8 @@ public class SyncController {
                     "&aYour account is now synced with " + account.getUsername()
             ), code.getPlayerUUID()).send();
 
-            account.setMinecraftUUID(code.getPlayerUUID());
+            account.setMinecraftUUID(code.getPlayerUUID().toString());
+
             accountService.saveAccount(account);
 
             return ResponseEntity.ok(new SyncResponse(true, "Synced successfully.", account.toDTO()));

@@ -1,6 +1,6 @@
 package dev.minechase.core.api.prefix.model;
 
-import dev.minechase.core.api.api.Documented;
+import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.api.IScoped;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

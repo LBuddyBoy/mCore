@@ -9,6 +9,7 @@ import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.packet.GlobalLogPacket;
 import dev.minechase.core.api.server.model.CoreServer;
 import dev.minechase.core.api.server.model.QueuePlayer;
+import dev.minechase.core.api.server.model.ServerType;
 import dev.minechase.core.api.server.packet.QueuePlayerRemovePacket;
 import dev.minechase.core.api.server.packet.QueuePlayerUpdatePacket;
 import dev.minechase.core.api.server.packet.ServerUpdatePacket;
@@ -76,6 +77,8 @@ public class ServerHandler implements IModule {
 
         CoreServer server = new CoreServer(CoreAPI.getInstance().getServerName());
 
+        server.setServerType(ServerType.NONE);
+
         this.servers.put(server.getName(), server);
         CoreAPI.getInstance().updateLocalServer();
 
@@ -84,10 +87,10 @@ public class ServerHandler implements IModule {
                 "================================",
                 "New Server Created!",
                 "Name: " + server.getName(),
-                "Host: " + server.getHost(),
-                "Port: " + server.getPort(),
+                "Host: " + server.getHost() + ":" + server.getPort(),
                 "Players: " + server.getPlayerCount() + "/" + server.getMaxPlayers(),
                 "Status: " + server.getStatus().name(),
+                "Type: " + server.getServerType().name(),
                 "================================"
         )).send();
     }
@@ -140,7 +143,8 @@ public class ServerHandler implements IModule {
                 server.getName(),
                 user.getRank().getWeight(),
                 0L,
-                1
+                0L,
+                server.getQueuePlayers().size() + 1
         );
 
         new QueuePlayerUpdatePacket(player).send();
@@ -198,6 +202,19 @@ public class ServerHandler implements IModule {
 
     public void reboot() {
 
+    }
+
+    public int getGlobalCount() {
+        int counts = 0;
+
+        for (CoreServer server : this.servers.values()) {
+            if (server.getName().contains("Proxy")) continue;
+            if (server.getName().equalsIgnoreCase("JDA")) continue;
+
+            counts += server.getPlayerCount();
+        }
+
+        return counts;
     }
 
 }

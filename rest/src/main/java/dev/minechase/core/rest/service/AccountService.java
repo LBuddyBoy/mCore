@@ -4,6 +4,7 @@ import dev.minechase.core.rest.model.Account;
 import dev.minechase.core.rest.model.Post;
 import dev.minechase.core.rest.model.dto.AuthDtos;
 import org.bson.Document;
+import org.bson.types.ObjectId;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.aggregation.AggregationResults;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -22,8 +23,11 @@ public interface AccountService extends UserDetailsService {
 
     ResponseEntity<String> loginAccount(AuthDtos.LoginRequest request);
     void createAccount(Account account);
+    Account createGoogleAccount(String email, String name, String pictureUrl, String googleSub);
+    void linkGoogleIdentity(ObjectId accountId, String googleSub, String pictureUrl);
+    String googleLogin(String email, String name, String pictureUrl, String googleSub);
     Account saveAccount(Account account);
-    Account getAccountByMinecraftUUID(UUID playerUUID);
+    Account getAccountByMinecraftUUID(String playerUUID);
     Account getAccountByEmail(String email);
     Account getAccountByUsername(String username);
     Account getAccountById(String id);

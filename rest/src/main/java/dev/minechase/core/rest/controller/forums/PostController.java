@@ -2,8 +2,7 @@ package dev.minechase.core.rest.controller.forums;
 
 import dev.minechase.core.rest.model.Account;
 import dev.minechase.core.rest.model.Post;
-import dev.minechase.core.rest.model.PostReply;
-import dev.minechase.core.rest.model.dto.PostDTO;
+import dev.minechase.core.rest.model.dto.forums.PostDTO;
 import dev.minechase.core.rest.service.AccountService;
 import dev.minechase.core.rest.service.forums.PostService;
 import lombok.RequiredArgsConstructor;

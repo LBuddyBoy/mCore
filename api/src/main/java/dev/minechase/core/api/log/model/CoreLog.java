@@ -4,7 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.lbuddyboy.commons.api.APIConstants;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.api.Documented;
+import dev.lbuddyboy.commons.api.util.Documented;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
@@ -58,6 +58,10 @@ public abstract class CoreLog extends Documented {
                 " &dAction&7: &f" + this.action,
                 " &dDate&7: &f" + APIConstants.SDF.format(new Date(this.loggedAt))
         ));
+    }
+
+    public void deleteLog() {
+        CoreAPI.getInstance().getLogHandler().deleteLog(this);
     }
 
     public void createLog() {

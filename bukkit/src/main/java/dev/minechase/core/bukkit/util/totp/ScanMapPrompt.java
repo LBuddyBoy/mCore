@@ -134,7 +134,7 @@ public class ScanMapPrompt extends StringPrompt {
     }
 
     private BufferedImage generateImage(Player player, String secret) {
-        String issuer = "MineChase Network";
+        String issuer = "mCore";
         String url = "otpauth://totp/" + player.getName() + "?secret=" + secret + "&issuer=" + issuer;
 
         try {

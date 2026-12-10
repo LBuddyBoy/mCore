@@ -19,7 +19,7 @@ public class UserDTO {
     private final UUID uniqueId;
     private final String name;
     private final long firstJoinAt;
-    private final Rank rank;
+    private final RankDTO rank;
     private final String currentServer;
     private final boolean online;
 
@@ -31,11 +31,11 @@ public class UserDTO {
         this.online = this.currentServer != null;
 
         if (user.getActiveGrant() == null) {
-            this.rank = CoreAPI.getInstance().getRankHandler().getDefaultRank();
+            this.rank = new RankDTO(CoreAPI.getInstance().getRankHandler().getDefaultRank());
             return;
         }
 
-        this.rank = user.getActiveGrant().getRank();
+        this.rank = new RankDTO(user.getActiveGrant().getRank());
     }
 
 }

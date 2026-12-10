@@ -1,10 +1,12 @@
 package dev.minechase.core.api.log.model.impl;
 
+import dev.lbuddyboy.commons.api.APIConstants;
 import dev.minechase.core.api.iphistory.model.HistoricalIP;
 import dev.minechase.core.api.log.model.CoreLog;
 import dev.minechase.core.api.log.model.CoreLogType;
 import dev.minechase.core.api.log.model.SenderLog;
 import dev.minechase.core.api.log.model.TargetLog;
+import dev.minechase.core.api.util.TypeTokens;
 import dev.minechase.core.api.util.UUIDUtils;
 import lombok.Getter;
 import org.bson.Document;
@@ -26,7 +28,7 @@ public class IPChangedLog extends CoreLog implements TargetLog {
     public IPChangedLog(Document document) {
         super(document);
 
-        this.historicalIp = new HistoricalIP(Document.parse(document.getString("historicalIp")));
+        this.historicalIp = APIConstants.GSON.fromJson(document.getString("historicalIp"), TypeTokens.HISTORICAL_IP_TYPE_TOKEN.getType());
     }
 
     @Override
@@ -38,7 +40,7 @@ public class IPChangedLog extends CoreLog implements TargetLog {
     public Document toDocument() {
         Document document = super.toDocument();
 
-        document.put("historicalIp", this.historicalIp.toDocument().toJson());
+        document.put("historicalIp", APIConstants.GSON.toJson(this.historicalIp, TypeTokens.HISTORICAL_IP_TYPE_TOKEN.getType()));
 
         return document;
     }

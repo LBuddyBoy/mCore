@@ -48,6 +48,17 @@ public class RankContext extends CommonCommandContext<Rank> {
 
     }
 
+    public static class RankInheritanceCompletion implements CommandCompletions.CommandCompletionHandler<BukkitCommandCompletionContext> {
+
+        @Override
+        public Collection<String> getCompletions(BukkitCommandCompletionContext context) throws InvalidCommandArgument {
+            Rank rank = context.getContextValue(Rank.class);
+
+            return rank.getMappedValidInheritedRanks().stream().map(Rank::getName).toList();
+        }
+
+    }
+
     public static class DisguiseRanksCompletion implements CommandCompletions.CommandCompletionHandler<BukkitCommandCompletionContext> {
 
         @Override

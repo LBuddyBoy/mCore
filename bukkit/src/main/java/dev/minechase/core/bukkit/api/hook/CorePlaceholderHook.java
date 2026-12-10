@@ -26,12 +26,21 @@ public class CorePlaceholderHook implements PlaceholderProvider {
                     .replaceAll("%server_" + server.getName() + "_status%", server.getStatus().getDisplayName());
         }
 
+        if (user != null) {
+            s = s
+                    .replaceAll("%network_total%", String.valueOf(
+                            CorePlugin.getInstance().getServerHandler().getServers().values().stream()
+                                    .mapToInt(CoreServer::getPlayerCount)
+                                    .sum()
+                    ))
+                    .replaceAll("%player_skin_texture%", user.getHeadTexture())
+                    .replaceAll("%player_skin_signature%", user.getHeadSignature())
+                    .replaceAll("%player_display_name%", user.getDisplayName())
+                    .replaceAll("%player_colored_name%", user.getColoredName())
+                    .replaceAll("%player_rank%", user.getRank().getDisplayName());
+        }
+
         return s
-                .replaceAll("%server_name%", CorePlugin.getInstance().getServerName())
-                .replaceAll("%player_skin_texture%", user.getHeadTexture())
-                .replaceAll("%player_skin_signature%", user.getHeadSignature())
-                .replaceAll("%player_display_name%", user.getDisplayName())
-                .replaceAll("%player_colored_name%", user.getColoredName())
-                .replaceAll("%player_rank%", user.getRank().getDisplayName());
+                .replaceAll("%server_name%", CorePlugin.getInstance().getServerName());
     }
 }

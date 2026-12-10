@@ -9,14 +9,20 @@ import dev.lbuddyboy.commons.api.util.IModule;
 import dev.lbuddyboy.commons.api.util.TimeDuration;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.CoreAPI;
+import dev.minechase.core.api.api.MultiScope;
 import dev.minechase.core.api.punishment.model.Punishment;
 import dev.minechase.core.api.punishment.model.PunishmentType;
 import dev.minechase.core.api.punishment.packet.PunishmentUpdatePacket;
+import dev.minechase.core.api.rank.model.Rank;
+import dev.minechase.core.api.util.UUIDUtils;
 import dev.minechase.core.bukkit.CorePlugin;
+import dev.minechase.core.bukkit.model.AsyncCorePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
@@ -107,6 +113,107 @@ public class CoreCommand extends BaseCommand {
                 sender.sendMessage(CC.translate("&aFinished punishments fetch relating test in " + (System.currentTimeMillis() - startedAt) + " ms"));
             });
         }, CoreAPI.POOL);
+    }
+
+    @Subcommand("betatest")
+    @CommandPermission("core.owner")
+    public void betatest(CommandSender sender) {
+        List<String> minecraftNames = Arrays.asList(
+                "BThe",
+                "evilsharp",
+                "tuffboiiiinoah67",
+                "ssleepiess",
+                "miseriecantare",
+                "Sichenze",
+                "Fxqmee",
+                "spookystevvn",
+                "Schmiti_",
+                "GUNS4DAYZ",
+                "MommyTaker",
+                "Windows10Laptop",
+                "Aqualor",
+                "doota",
+                "resthree",
+                "Rave35",
+                "Bwnks",
+                "RocketMaid",
+                "krylolol",
+                "Asynchronized",
+                "_Darwish",
+                "Arakrecruit67",
+                "prodxgy",
+                "x1shu",
+                "Go1die",
+                "OUTM",
+                "Bluzy_YT",
+                "NoVaIllusi0nZ",
+                "MJXJ3x",
+                "Ulf",
+                "Swayse",
+                "DevvyVR",
+                "Zuuus",
+                "huskss",
+                "Splinian",
+                "xicz",
+                "Cr1tic4ls",
+                "Alzxdnr",
+                "RecallingMan",
+                "moistp",
+                "Disconnnected",
+                "Golqn",
+                "BigKami",
+                "0Koro",
+                "melonitena",
+                "Glocktq",
+                "Jagdas",
+                "Arsle",
+                "lilzeyy",
+                "mrgoodasian",
+                "ogcp",
+                "affanasim19",
+                "FreakyCosmos",
+                "kadenthecanadian",
+                "syndicatena",
+                "nethergangster",
+                "lorzons",
+                "IGotKash",
+                "xXclownpirecePVPskilz2001xX",
+                "Itle",
+                "LobsterLarry",
+                "Error110",
+                "FalseDamaged",
+                "Jayden7566",
+                "GoyGoyGoySahur",
+                "MyWifiIsDogsh",
+                "Sihor",
+                "MelonIsNotAFruit",
+                "SebbyV",
+                "Kylaz",
+                "Crating",
+                "WilleebMC",
+                "HAMBURGAAA",
+                "Ily_Mildy",
+                "Haxx0r",
+                "Gllory",
+                "Underones",
+                "wxpz",
+                "Cr1tted",
+                "Amplifed",
+                "comfluvscats",
+                "iamhurt",
+                "Washmybelleh",
+                "7544",
+                "Zufenic",
+                "RiverrxD",
+                "xViq",
+                "LUCQAWEEN"
+        );
+
+        Rank rank = CorePlugin.getInstance().getRankHandler().getRank("betatester");
+
+        for (String minecraftName : minecraftNames) {
+            GrantsCommand.ogrant(sender, new AsyncCorePlayer(minecraftName), rank, new TimeDuration("7d"), new MultiScope("GLOBAL"), "Beta Test Script");
+        }
     }
 
 }

@@ -3,6 +3,7 @@ serverGroups:
   - 'GLOBAL'
 
 mongo:
+  uri: ""
   host: "localhost"
   port: 27017
   database: "mCore"

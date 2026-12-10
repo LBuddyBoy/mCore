@@ -5,12 +5,8 @@ import dev.lbuddyboy.commons.menu.paged.IPagedMenu;
 import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.ConversationBuilder;
 import dev.lbuddyboy.commons.util.ItemFactory;
-import dev.lbuddyboy.commons.util.Tasks;
-import dev.minechase.core.api.log.model.impl.permission.PermissionRemoveLog;
-import dev.minechase.core.api.permission.packet.PermissionUpdatePacket;
 import dev.minechase.core.api.punishment.model.Punishment;
 import dev.minechase.core.api.punishment.model.PunishmentType;
-import dev.minechase.core.api.punishment.packet.PunishmentUpdatePacket;
 import dev.minechase.core.api.util.UUIDUtils;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.util.HeadUtil;
@@ -104,6 +100,11 @@ public class ViewPunishmentsMenu extends IPagedMenu {
         @Override
         public void action(Player player, ClickType clickType, int slot) {
             if (this.punishment.isExpired() || this.punishment.isRemoved() || !this.punishment.isRemovable()) {
+                return;
+            }
+
+            if (player.hasPermission("core." + this.punishment.getType().name().toLowerCase() + ".remove")) {
+                player.sendMessage(CC.translate("&cNo permission."));
                 return;
             }
 

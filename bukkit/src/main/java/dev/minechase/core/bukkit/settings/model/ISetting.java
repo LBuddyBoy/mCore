@@ -12,16 +12,32 @@ import java.util.UUID;
 public interface ISetting {
 
     String getId();
+
     int getPriority();
-    boolean getDefault();
+
     String getDisplayName();
+
     String getPrimaryColor();
+
     String getSecondaryColor();
+
     String getDisplayMaterial();
+
     String getDescription();
-    String getEnabledText();
-    String getDisabledText();
+
     String getPermission();
+
+    default boolean getDefault() {
+        return true;
+    }
+
+    default String getEnabledText() {
+        return "&a&lON";
+    }
+
+    default String getDisabledText() {
+        return "&c&lOFF";
+    }
 
     default boolean isEnabled(UUID playerUUID) {
         User user = CoreAPI.getInstance().getUserHandler().getUser(playerUUID);
