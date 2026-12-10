@@ -2,8 +2,14 @@ package dev.minechase.core.api.packet;
 
 import dev.lbuddyboy.commons.api.redis.packet.Packet;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.ICoreAPI;
 
+/**
+ * A packet that one server (the execute server) applies and saves, and every other server applies to its cache.
+ * <p>
+ * The execute server runs {@link #onReceiveExecuteServer()} itself when it sends the packet, on {@link CoreAPI#POOL},
+ * so saving no longer depends on Redis delivering the packet back to the server that sent it.
+ * If the execute server is a different server, it still runs it when the packet arrives.
+ */
 public abstract class ServerResponsePacket implements Packet {
 
     public abstract String getExecuteServer();
@@ -11,15 +17,41 @@ public abstract class ServerResponsePacket implements Packet {
     public abstract void onReceiveOtherServer();
 
     @Override
+    public void send() {
+        this.applyIfExecuteServer();
+        Packet.super.send();
+    }
+
+    @Override
+    public void sendDelayed() {
+        this.applyIfExecuteServer();
+        Packet.super.sendDelayed();
+    }
+
+    @Override
     public void receive() {
-        if (CoreAPI.getInstance().getServerName().equalsIgnoreCase(this.getExecuteServer())) {
-            this.onReceiveExecuteServer();
-//            CoreAPI.getInstance().getLogger().info("Received Execute Server: " + this.getClass().getName());
+        if (this.isExecuteServer()) {
+            // Already applied and saved in send().
             return;
         }
 
         this.onReceiveOtherServer();
-//        CoreAPI.getInstance().getLogger().info("Received Other Server: " + this.getClass().getName());
+    }
+
+    private boolean isExecuteServer() {
+        return CoreAPI.getInstance().getServerName().equalsIgnoreCase(this.getExecuteServer());
+    }
+
+    private void applyIfExecuteServer() {
+        if (!this.isExecuteServer()) return;
+
+        CoreAPI.POOL.execute(() -> {
+            try {
+                this.onReceiveExecuteServer();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
     }
 
 }

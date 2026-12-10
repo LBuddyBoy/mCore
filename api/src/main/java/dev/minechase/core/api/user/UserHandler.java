@@ -11,12 +11,14 @@ import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.user.cache.RedisUserCache;
 import dev.minechase.core.api.user.model.User;
+import dev.minechase.core.api.user.packet.UserUpdatePacket;
 import dev.minechase.core.api.util.UUIDUtils;
 import lombok.Getter;
 import org.bson.Document;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 @Getter
@@ -28,7 +30,7 @@ public class UserHandler implements IModule {
 
     @Override
     public void load() {
-        this.users = new HashMap<>();
+        this.users = new ConcurrentHashMap<>();
         this.collection = CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Users");
         this.collection.createIndex(new Document("uniqueId", -1), new IndexOptions()
                 .unique(true));
@@ -39,7 +41,15 @@ public class UserHandler implements IModule {
 
     @Override
     public void unload() {
-        this.users.values().forEach(user -> user.save(false));
+        // Save directly: a packet sent during shutdown may never be handled.
+        this.users.values().forEach(user -> {
+            if (CoreAPI.getInstance().isProxy()) {
+                user.save(false);
+                return;
+            }
+
+            new UserUpdatePacket(user).persist();
+        });
     }
 
     /**

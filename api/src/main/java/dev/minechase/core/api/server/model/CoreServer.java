@@ -40,8 +40,8 @@ public class CoreServer extends Documented {
         this.whitelisted = document.getBoolean("whitelisted");
         this.queuePaused = document.getBoolean("queuePaused");
         this.usingSeasonVault = document.getBoolean("usingSeasonVault", false);
-        this.players = new ArrayList<>(document.getList("players", String.class, new ArrayList<>()).stream().map(UUID::fromString).toList());
-        this.groups = new ArrayList<>(document.getList("groups", String.class, new ArrayList<>()));
+        this.players.addAll(document.getList("players", String.class, new ArrayList<>()).stream().map(UUID::fromString).toList());
+        this.groups.addAll(document.getList("groups", String.class, new ArrayList<>()));
         this.serverType = ServerType.valueOf(document.getString("serverType"));
     }
 

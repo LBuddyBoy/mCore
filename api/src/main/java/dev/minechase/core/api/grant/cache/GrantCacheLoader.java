@@ -6,10 +6,11 @@ import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.grant.model.Grant;
 import org.bson.conversions.Bson;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
 
 public class GrantCacheLoader implements AsyncCacheLoader<UUID, List<Grant>> {
@@ -20,10 +21,11 @@ public class GrantCacheLoader implements AsyncCacheLoader<UUID, List<Grant>> {
             try {
                 Bson bson = Filters.eq("targetUUID", owner.toString());
 
-                return CoreAPI.getInstance().getGrantHandler().getCollection().find(bson).map(Grant::new).into(new ArrayList<>());
+                return CoreAPI.getInstance().getGrantHandler().getCollection().find(bson).map(Grant::new).into(new CopyOnWriteArrayList<>());
             } catch (Exception e) {
                 e.printStackTrace();
-                return new ArrayList<>();
+                // Fail the load so Caffeine retries next time instead of caching an empty list.
+                throw new CompletionException(e);
             }
         }, CoreAPI.POOL);
     }

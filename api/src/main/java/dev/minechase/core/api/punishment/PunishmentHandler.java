@@ -16,8 +16,10 @@ import dev.minechase.core.api.punishment.model.PunishmentProof;
 import dev.minechase.core.api.punishment.model.PunishmentSnapshot;
 import dev.minechase.core.api.punishment.model.PunishmentType;
 import dev.minechase.core.api.punishment.packet.PunishmentUpdatePacket;
+import dev.minechase.core.api.util.ExpiryClaim;
 import lombok.Getter;
 import org.bson.Document;
+import org.bson.conversions.Bson;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,11 +39,14 @@ public class PunishmentHandler implements IModule {
     public void load() {
         this.punishments = Caffeine.newBuilder()
                 .expireAfterAccess(10, TimeUnit.MINUTES)
+                .refreshAfterWrite(5, TimeUnit.MINUTES)
+                .executor(CoreAPI.POOL)
                 .buildAsync(new PunishmentCacheLoader());
 
         this.collection = CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Punishments");
         this.collection.createIndex(new Document("targetUUID", 1));
         this.collection.createIndex(new Document("targetIp", 1));
+        this.collection.createIndex(new Document("id", 1));
     }
 
     @Override
@@ -72,7 +77,12 @@ public class PunishmentHandler implements IModule {
             if (!punishment.isExpired()) continue;
 
             punishment.remove(null, "Expired");
-            new PunishmentUpdatePacket(punishment).send();
+
+            CoreAPI.POOL.execute(() -> {
+                if (!ExpiryClaim.claim(this.collection, punishment)) return;
+
+                new PunishmentUpdatePacket(punishment).send();
+            });
         }
 
         return punishments;
@@ -113,8 +123,23 @@ public class PunishmentHandler implements IModule {
         return CompletableFuture.supplyAsync(() -> this.collection.find().map(Punishment::new).into(new ArrayList<>()), CoreAPI.POOL);
     }
 
+    /**
+     * Loads only the punishments for this player or IP, using the targetUUID and targetIp indexes, instead of the whole collection.
+     */
+    private CompletableFuture<List<Punishment>> fetchPunishmentsMatching(UUID targetUUID, String ipAddress) {
+        return CompletableFuture.supplyAsync(() -> {
+            List<Bson> filters = new ArrayList<>();
+
+            if (targetUUID != null) filters.add(Filters.eq("targetUUID", targetUUID.toString()));
+            if (ipAddress != null) filters.add(Filters.and(Filters.eq("ipRelated", true), Filters.eq("targetIp", ipAddress)));
+            if (filters.isEmpty()) return new ArrayList<Punishment>();
+
+            return this.collection.find(Filters.or(filters)).map(Punishment::new).into(new ArrayList<>());
+        }, CoreAPI.POOL);
+    }
+
     public CompletableFuture<List<Punishment>> fetchPunishmentsRelating(UUID targetUUID, String ipAddress) {
-        return this.fetchAllPunishments().thenApplyAsync(punishments -> punishments.stream().filter(punishment -> (punishment.isIpRelated() && punishment.getTargetIp().equals(ipAddress)) || (punishment.getTargetUUID().equals(targetUUID))).toList());
+        return this.fetchPunishmentsMatching(targetUUID, ipAddress).thenApplyAsync(punishments -> punishments.stream().filter(punishment -> (punishment.isIpRelated() && punishment.getTargetIp().equals(ipAddress)) || (punishment.getTargetUUID().equals(targetUUID))).toList());
     }
 
     /**
@@ -128,7 +153,7 @@ public class PunishmentHandler implements IModule {
      */
 
     public CompletableFuture<List<PunishmentSnapshot>> fetchSnapshotsRelating(UUID targetUUID, String ipAddress) {
-        return this.fetchAllPunishments().thenApplyAsync(punishments -> punishments
+        return this.fetchPunishmentsMatching(targetUUID, ipAddress).thenApplyAsync(punishments -> punishments
                 .stream()
                 .filter(punishment -> (punishment.isIpRelated() && punishment.getTargetIp().equals(ipAddress)) || (punishment.getTargetUUID().equals(targetUUID)))
                 .map(punishment -> new PunishmentSnapshot(punishment, (punishment.isIpRelated() && punishment.getTargetIp().equals(ipAddress)) && !punishment.getTargetUUID().equals(targetUUID)))
@@ -137,7 +162,7 @@ public class PunishmentHandler implements IModule {
     }
 
     public CompletableFuture<List<PunishmentSnapshot>> fetchSnapshotsRelating(String ipAddress) {
-        return this.fetchAllPunishments().thenApplyAsync(punishments -> punishments
+        return this.fetchPunishmentsMatching(null, ipAddress).thenApplyAsync(punishments -> punishments
                 .stream()
                 .filter(punishment -> (punishment.isIpRelated() && punishment.getTargetIp().equals(ipAddress)))
                 .map(punishment -> new PunishmentSnapshot(punishment, true))

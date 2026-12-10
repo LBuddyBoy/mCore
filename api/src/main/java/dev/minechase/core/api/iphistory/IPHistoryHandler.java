@@ -30,9 +30,13 @@ public class IPHistoryHandler implements IModule {
     public void load() {
         this.historicalIps = Caffeine.newBuilder()
                 .expireAfterAccess(10, TimeUnit.MINUTES)
+                .refreshAfterWrite(5, TimeUnit.MINUTES)
+                .executor(CoreAPI.POOL)
                 .buildAsync(new IPHistoryCacheLoader());
 
         this.collection = CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("IPHistory");
+        this.collection.createIndex(new Document("playerUUID", 1));
+        this.collection.createIndex(new Document("id", 1));
     }
 
     @Override

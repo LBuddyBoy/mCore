@@ -10,6 +10,7 @@ import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.api.ScopedPermission;
 import dev.minechase.core.api.permission.cache.PermissionCacheLoader;
 import dev.minechase.core.api.permission.packet.PermissionUpdatePacket;
+import dev.minechase.core.api.util.ExpiryClaim;
 import lombok.Getter;
 import org.bson.Document;
 
@@ -28,9 +29,13 @@ public class PermissionHandler implements IModule {
     public void load() {
         this.permissions = Caffeine.newBuilder()
                 .expireAfterAccess(10, TimeUnit.MINUTES)
+                .refreshAfterWrite(5, TimeUnit.MINUTES)
+                .executor(CoreAPI.POOL)
                 .buildAsync(new PermissionCacheLoader());
 
         this.collection = CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Permissions");
+        this.collection.createIndex(new Document("targetUUID", 1));
+        this.collection.createIndex(new Document("id", 1));
     }
 
     @Override
@@ -70,7 +75,7 @@ public class PermissionHandler implements IModule {
             return permissionsIfPresent.thenApplyAsync(this::updateExpiry);
         }
 
-        return this.permissions.get(playerUUID);
+        return this.permissions.get(playerUUID).thenApplyAsync(this::updateExpiry);
     }
 
     public Map<String, ScopedPermission> updateExpiry(Map<String, ScopedPermission> permissions) {
@@ -81,8 +86,13 @@ public class PermissionHandler implements IModule {
             permission.setRemovedAt(System.currentTimeMillis());
             permission.setRemovedBy(null);
             permission.setRemovedReason("Expired");
+            permission.setRemovedOn(CoreAPI.getInstance().getServerName());
 
-            new PermissionUpdatePacket(permission).send();
+            CoreAPI.POOL.execute(() -> {
+                if (!ExpiryClaim.claim(this.collection, permission)) return;
+
+                new PermissionUpdatePacket(permission).send();
+            });
         }
 
         return permissions;

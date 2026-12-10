@@ -14,6 +14,7 @@ import dev.minechase.core.api.note.packet.NoteUpdatePacket;
 import dev.minechase.core.api.note.cache.NoteCacheLoader;
 import dev.minechase.core.api.note.model.Note;
 import dev.minechase.core.api.user.model.User;
+import dev.minechase.core.api.util.ExpiryClaim;
 import lombok.Getter;
 import org.bson.Document;
 
@@ -34,9 +35,13 @@ public class NoteHandler implements IModule {
     public void load() {
         this.notes = Caffeine.newBuilder()
                 .expireAfterAccess(10, TimeUnit.MINUTES)
+                .refreshAfterWrite(5, TimeUnit.MINUTES)
+                .executor(CoreAPI.POOL)
                 .buildAsync(new NoteCacheLoader());
 
         this.collection = CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Notes");
+        this.collection.createIndex(new Document("targetUUID", 1));
+        this.collection.createIndex(new Document("id", 1));
     }
 
     @Override
@@ -72,7 +77,12 @@ public class NoteHandler implements IModule {
             if (!note.isExpired()) continue;
 
             note.remove(null, "Expired");
-            new NoteUpdatePacket(note).send();
+
+            CoreAPI.POOL.execute(() -> {
+                if (!ExpiryClaim.claim(this.collection, note)) return;
+
+                new NoteUpdatePacket(note).send();
+            });
         }
 
         return notes;

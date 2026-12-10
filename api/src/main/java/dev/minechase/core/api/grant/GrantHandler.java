@@ -13,6 +13,7 @@ import dev.minechase.core.api.grant.model.Grant;
 import dev.minechase.core.api.grant.packet.GrantRemovePacket;
 import dev.minechase.core.api.grant.packet.GrantUpdatePacket;
 import dev.minechase.core.api.user.model.User;
+import dev.minechase.core.api.util.ExpiryClaim;
 import lombok.Getter;
 import org.bson.Document;
 
@@ -33,9 +34,13 @@ public class GrantHandler implements IModule {
     public void load() {
         this.grants = Caffeine.newBuilder()
                 .expireAfterAccess(10, TimeUnit.MINUTES)
+                .refreshAfterWrite(5, TimeUnit.MINUTES)
+                .executor(CoreAPI.POOL)
                 .buildAsync(new GrantCacheLoader());
 
         this.collection = CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Grants");
+        this.collection.createIndex(new Document("targetUUID", 1));
+        this.collection.createIndex(new Document("id", 1));
     }
 
     @Override
@@ -85,8 +90,13 @@ public class GrantHandler implements IModule {
             if (!grant.isExpired()) continue;
 
             grant.remove(null, "Expired");
-            new GrantUpdatePacket(grant).send();
-            new GrantRemovePacket(grant).send();
+
+            CoreAPI.POOL.execute(() -> {
+                if (!ExpiryClaim.claim(this.collection, grant)) return;
+
+                new GrantUpdatePacket(grant).send();
+                new GrantRemovePacket(grant).send();
+            });
         }
 
         return grants;

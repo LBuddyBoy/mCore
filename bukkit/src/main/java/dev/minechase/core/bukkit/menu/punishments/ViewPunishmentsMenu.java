@@ -103,7 +103,7 @@ public class ViewPunishmentsMenu extends IPagedMenu {
                 return;
             }
 
-            if (player.hasPermission("core." + this.punishment.getType().name().toLowerCase() + ".remove")) {
+            if (!player.hasPermission("core." + this.punishment.getType().name().toLowerCase() + ".remove")) {
                 player.sendMessage(CC.translate("&cNo permission."));
                 return;
             }

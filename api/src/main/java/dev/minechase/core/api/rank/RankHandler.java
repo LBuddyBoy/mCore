@@ -13,6 +13,7 @@ import lombok.Getter;
 import org.bson.Document;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Getter
 public class RankHandler implements IModule {
@@ -23,7 +24,7 @@ public class RankHandler implements IModule {
     private MongoCollection<Document> collection;
 
     public RankHandler() {
-        this.ranks = new HashMap<>();
+        this.ranks = new ConcurrentHashMap<>();
     }
 
     @Override

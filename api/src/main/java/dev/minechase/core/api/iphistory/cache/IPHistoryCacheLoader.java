@@ -9,6 +9,7 @@ import org.bson.conversions.Bson;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 
@@ -30,7 +31,8 @@ public class IPHistoryCacheLoader implements AsyncCacheLoader<UUID, Map<String, 
                 return ips;
             } catch (Exception e) {
                 e.printStackTrace();
-                return new ConcurrentHashMap<>();
+                // Fail the load so Caffeine retries next time instead of caching an empty map.
+                throw new CompletionException(e);
             }
         }, CoreAPI.POOL);
     }
