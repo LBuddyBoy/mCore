@@ -243,4 +243,9 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
     public void info(String msg) {
         this.getLogger().info(msg);
     }
+
+    @Override
+    public void debug(String msg) {
+        if (this.getConfig().getBoolean("debug", false)) this.getLogger().info("[Debug] " + msg);
+    }
 }

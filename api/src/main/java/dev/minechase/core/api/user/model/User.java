@@ -143,7 +143,7 @@ public class User {
                     .filter(other -> other.isValidLocal() && !other.isRemoved() && !other.isExpired())
                     .sorted(Comparator.comparingInt(Grant::getWeight)).toList();
 
-            CoreAPI.getInstance().info("[User] Running User#updateActiveGrant.");
+            CoreAPI.getInstance().debug("[User] Running User#updateActiveGrant.");
 
             if (this.getActiveGrant() != null) {
                 for (Grant sorted : grants) {
@@ -157,7 +157,7 @@ public class User {
 
             if (sortedGrants.isEmpty()) {
                 if (this.activeGrant != null && !this.activeGrant.isRemoved()) {
-                    CoreAPI.getInstance().info("[User] Active grant is not null and is not removed. Returning active grant.");
+                    CoreAPI.getInstance().debug("[User] Active grant is not null and is not removed. Returning active grant.");
                     return this.getActiveGrant();
                 }
 
