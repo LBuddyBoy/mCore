@@ -2,6 +2,7 @@ package dev.minechase.core.jda;
 
 import dev.lbuddyboy.commons.api.CommonsAPI;
 import dev.lbuddyboy.commons.api.ICommonsAPI;
+import dev.lbuddyboy.commons.api.SimpleCommonsAPI;
 import dev.lbuddyboy.commons.api.cache.UUIDCache;
 import dev.lbuddyboy.commons.api.mongo.MongoHandler;
 import dev.lbuddyboy.commons.api.redis.RedisHandler;
@@ -89,7 +90,7 @@ public class CoreBot implements ICoreAPI {
         this.dataDirectory = new File(System.getProperty("user.dir"));
 
         try {
-            this.jda = JDABuilder.createDefault("MTQ3MTE5ODg2NTgzNDExOTM2NA.Gm7SYB.nkSG5bKolKpqg6PRUBl8puIOJqJV5HK1iT6KSM")
+            this.jda = JDABuilder.createDefault("")
                     .enableIntents(GatewayIntent.GUILD_MEMBERS, GatewayIntent.MESSAGE_CONTENT, GatewayIntent.GUILD_MESSAGES)
                     .disableCache(CacheFlag.MEMBER_OVERRIDES, CacheFlag.VOICE_STATE)
                     .setBulkDeleteSplittingEnabled(false)
@@ -103,20 +104,14 @@ public class CoreBot implements ICoreAPI {
 
             CoreAPI.start(this);
 
-            CommonsAPI.start(new ICommonsAPI() {
-
-                @Getter private final RedisHandler redisHandler = new RedisHandler(
-                        "Commons|Global",
-                        0,
-                        0,
-                        "23.139.82.64",
-                        6379,
-                        "f4gqewC38SZ6LG"
-                );
-
-                @Getter private final UUIDCache uuidCache = new UUIDCache();
-
-            });
+            CommonsAPI.start(new SimpleCommonsAPI(new RedisHandler(
+                    "Commons|Global",
+                    0,
+                    0,
+                    "23.139.82.64",
+                    6379,
+                    "f4gqewC38SZ6LG"
+            ), new UUIDCache()));
 
             this.modules.addAll(Arrays.asList(
                     this.commandHandler = new CommandHandler(),
