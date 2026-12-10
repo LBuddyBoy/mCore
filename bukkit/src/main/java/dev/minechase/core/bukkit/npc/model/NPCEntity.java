@@ -226,6 +226,9 @@ public class NPCEntity extends ServerPlayer {
                 throw new IllegalStateException("textures value missing");
         }
 
+        // the property map is a multimap: put() alone ADDS a second textures entry and the client keeps
+        // using the first (original) one, which is why skin changes never showed up. Replace it instead.
+        gameProfile.getProperties().removeAll("textures");
         gameProfile.getProperties().put("textures", new Property(
                 "textures",
                 npc.getSkinTexture(),
