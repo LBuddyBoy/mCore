@@ -10,10 +10,15 @@ import retrofit2.Response;
 public class BackendException extends RuntimeException {
 
     private final int status;
+    /**
+     * The backend's own explanation ("message" in its error body), or null.
+     */
+    private final String reason;
 
-    public BackendException(int status, String message) {
-        super("Backend API returned " + status + (message == null || message.isBlank() ? "" : ": " + message));
+    public BackendException(int status, String body) {
+        super("Backend API returned " + status + (body == null || body.isBlank() ? "" : ": " + body));
         this.status = status;
+        this.reason = BackendErrors.readReason(body);
     }
 
     /**
