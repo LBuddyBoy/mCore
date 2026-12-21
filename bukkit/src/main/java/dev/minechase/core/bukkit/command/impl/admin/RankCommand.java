@@ -16,10 +16,11 @@ import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.packet.StaffMessagePacket;
 import dev.minechase.core.bukkit.util.CommandUtil;
+import dev.minechase.core.client.BackendErrors;
 import org.bukkit.command.CommandSender;
 
 import java.util.Arrays;
-import java.util.concurrent.CompletionException;
+import java.util.logging.Level;
 
 @CommandAlias("rank")
 @CommandPermission("core.command.rank")
@@ -97,7 +98,7 @@ public class RankCommand extends BaseCommand {
 
         this.rankHandler.pushDelete(rank).whenComplete((ignored, throwable) -> {
             if (throwable != null) {
-                sender.sendMessage(CC.translate("<blend:&4;&c>[Rank Error] Couldn't delete the '" + rank.getName() + "' rank: " + errorMessage(throwable) + "</>"));
+                this.reportFailure(sender, "delete", rank, throwable);
                 return;
             }
 
@@ -333,7 +334,7 @@ public class RankCommand extends BaseCommand {
     private void save(CommandSender sender, Rank rank, String staffMessage, Runnable afterSave) {
         this.rankHandler.pushUpdate(rank).whenComplete((ignored, throwable) -> {
             if (throwable != null) {
-                sender.sendMessage(CC.translate("<blend:&4;&c>[Rank Error] Couldn't save the '" + rank.getName() + "' rank: " + errorMessage(throwable) + "</>"));
+                this.reportFailure(sender, "save", rank, throwable);
                 return;
             }
 
@@ -358,10 +359,23 @@ public class RankCommand extends BaseCommand {
         });
     }
 
-    private static String errorMessage(Throwable throwable) {
-        Throwable cause = throwable instanceof CompletionException && throwable.getCause() != null ? throwable.getCause() : throwable;
+    /**
+     * Tells the sender why the change didn't go through, in plain words, and logs the real error to the console.
+     */
+    private void reportFailure(CommandSender sender, String action, Rank rank, Throwable throwable) {
+        Throwable cause = BackendErrors.unwrap(throwable);
 
-        return cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage();
+        String logMessage = "Couldn't " + action + " the '" + rank.getName() + "' rank through the backend API";
+
+        if (BackendErrors.isExpected(cause)) {
+            // Backend down or refused the change: one line is enough, no stack trace.
+            CorePlugin.getInstance().getLogger().warning(logMessage + ": " + cause);
+        } else {
+            CorePlugin.getInstance().getLogger().log(Level.WARNING, logMessage, cause);
+        }
+
+        sender.sendMessage(CC.translate("<blend:&4;&c>[Rank Error] Couldn't " + action + " the '" + rank.getName() + "' rank.</>"));
+        sender.sendMessage(CC.translate("&7" + BackendErrors.describe(cause)));
     }
 
 }
