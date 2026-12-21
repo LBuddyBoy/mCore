@@ -30,6 +30,10 @@ spring:
           starttls:
             enable: true
 app:
+  internal:
+    # Comma-separated keys game servers send as X-Api-Key to /api/internal/**.
+    # Give each server its own key (e.g. from `openssl rand -hex 32`). Empty = internal routes disabled.
+    api-keys: ""
   oauth:
     google:
       client-id: YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com

@@ -148,6 +148,12 @@
             <scope>compile</scope>
         </dependency>
         <dependency>
+            <groupId>dev.minechase.core</groupId>
+            <artifactId>mcore-client</artifactId>
+            <version>1.0</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
             <groupId>dev.lbuddyboy.commons</groupId>
             <artifactId>commons-bukkit</artifactId>
             <version>1.1</version>

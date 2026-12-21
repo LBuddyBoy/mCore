@@ -1,9 +1,8 @@
 package dev.minechase.core.api.rank.packet;
 
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.grant.packet.GrantUpdatePacket;
 import dev.minechase.core.api.packet.ServerResponsePacket;
-import dev.minechase.core.api.punishment.model.Punishment;
+import dev.minechase.core.api.rank.RankHandler;
 import dev.minechase.core.api.rank.model.Rank;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -22,26 +21,17 @@ public class RankDeletePacket extends ServerResponsePacket {
 
     @Override
     public void onReceiveExecuteServer() {
-        CoreAPI.getInstance().getRankHandler().removeRank(this.rank);
-        CoreAPI.getInstance().getRankHandler().deleteRank(this.rank);
+        RankHandler rankHandler = CoreAPI.getInstance().getRankHandler();
 
-        CoreAPI.getInstance().getGrantHandler().fetchAllGrants().whenCompleteAsync((grants, throwable) -> {
-            if (throwable != null) {
-                throwable.printStackTrace();
-                return;
-            }
+        if (rankHandler.isRemote()) {
+            // This server doesn't own Mongo; let the backend delete it and publish the packet.
+            rankHandler.pushDelete(this.rank);
+            return;
+        }
 
-            grants.forEach(grant -> {
-                if (grant.getRank() != null) return;
-
-                grant.setRemovedAt(System.currentTimeMillis());
-                grant.setRemovedReason("Rank Deleted");
-                grant.setRemovedBy(null);
-                grant.setRemovedOn(CoreAPI.getInstance().getServerName());
-
-                new GrantUpdatePacket(grant).send();
-            });
-        });
+        rankHandler.removeRank(this.rank);
+        rankHandler.deleteRank(this.rank);
+        rankHandler.removeGrantsOfDeletedRanks();
     }
 
     @Override

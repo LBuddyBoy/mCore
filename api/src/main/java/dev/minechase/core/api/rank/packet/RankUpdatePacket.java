@@ -3,6 +3,7 @@ package dev.minechase.core.api.rank.packet;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.packet.ServerResponsePacket;
 import dev.minechase.core.api.punishment.model.Punishment;
+import dev.minechase.core.api.rank.RankHandler;
 import dev.minechase.core.api.rank.model.Rank;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -21,8 +22,16 @@ public class RankUpdatePacket extends ServerResponsePacket {
 
     @Override
     public void onReceiveExecuteServer() {
-        CoreAPI.getInstance().getRankHandler().updateRank(this.rank);
-        CoreAPI.getInstance().getRankHandler().saveRank(this.rank);
+        RankHandler rankHandler = CoreAPI.getInstance().getRankHandler();
+
+        if (rankHandler.isRemote()) {
+            // This server doesn't own Mongo; let the backend save it and publish the packet.
+            rankHandler.pushUpdate(this.rank);
+            return;
+        }
+
+        rankHandler.updateRank(this.rank);
+        rankHandler.saveRank(this.rank);
     }
 
     @Override
