@@ -13,6 +13,7 @@ import dev.minechase.core.api.iphistory.IPHistoryHandler;
 import dev.minechase.core.api.log.LogHandler;
 import dev.minechase.core.api.note.NoteHandler;
 import dev.minechase.core.api.prefix.PrefixHandler;
+import dev.minechase.core.api.backend.RankBackend;
 import dev.minechase.core.api.rank.RankHandler;
 import dev.minechase.core.api.season.SeasonVaultHandler;
 import dev.minechase.core.api.season.SeasonWrappedHandler;
@@ -22,6 +23,8 @@ import dev.minechase.core.api.sync.DiscordSyncHandler;
 import dev.minechase.core.api.sync.WebsiteSyncHandler;
 import dev.minechase.core.api.tag.KillTagHandler;
 import dev.minechase.core.api.tag.TagHandler;
+import dev.minechase.core.client.BackendClient;
+import dev.minechase.core.client.rank.ApiRankBackend;
 import dev.minechase.core.bukkit.api.*;
 import dev.minechase.core.bukkit.api.hook.CorePlaceholderHook;
 import dev.minechase.core.bukkit.hologram.HologramHandler;
@@ -56,6 +59,10 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
     private BukkitPunishmentHandler punishmentHandler;
     private BukkitGrantHandler grantHandler;
     private RankHandler rankHandler;
+    /**
+     * Null unless backend.enabled is true in config.yml.
+     */
+    private BackendClient backendClient;
     private SettingsHandler settingsHandler;
     private BukkitServerHandler serverHandler;
     private LogHandler logHandler;
@@ -125,6 +132,15 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
         }
 
         this.modules.forEach(IModule::unload);
+
+        if (this.backendClient != null) this.backendClient.shutdown();
+    }
+
+    /**
+     * @return true if config.yml sets backend.sources.<system> to "api" (and the backend is enabled)
+     */
+    public boolean usesBackendFor(String system) {
+        return this.backendClient != null && "api".equalsIgnoreCase(this.getConfig().getString("backend.sources." + system, "mongo"));
     }
 
     public boolean isUsingSeasonVault() {
@@ -178,6 +194,18 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
 
         CommonsPlugin.getInstance().getPlaceholderHandler().registerProvider(new CorePlaceholderHook());
 
+        RankBackend rankBackend = null;
+
+        if (this.getConfig().getBoolean("backend.enabled", false)) {
+            this.backendClient = new BackendClient(
+                    this.getConfig().getString("backend.url"),
+                    this.getConfig().getString("backend.api-key"),
+                    this.getServerName()
+            );
+
+            if (this.usesBackendFor("ranks")) rankBackend = new ApiRankBackend(this.backendClient);
+        }
+
         this.modules.addAll(Arrays.asList(
                 this.commandHandler = new CommandHandler(),
                 this.mongoHandler = new MongoHandler(
@@ -191,7 +219,7 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
                         getConfig().getString("mongo.uri")
                 ),
                 this.userHandler = new BukkitUserHandler(),
-                this.rankHandler = new RankHandler(),
+                this.rankHandler = new RankHandler(rankBackend),
                 this.grantHandler = new BukkitGrantHandler(),
                 this.punishmentHandler = new BukkitPunishmentHandler(),
                 this.serverHandler = new BukkitServerHandler(),

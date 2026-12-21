@@ -6,6 +6,16 @@ serverFlags:
   template: false
 
 host: "localhost"
+
+# mCore backend API (the rest module). Systems move from Mongo to the API one at a time:
+# set a system under "sources" to "api" to read and write it through the backend instead of Mongo.
+backend:
+  enabled: false
+  url: "http://localhost:8080"
+  # Must match one of app.internal.api-keys in the backend's application.yml.
+  api-key: ""
+  sources:
+    ranks: mongo
 discordChatChannelId: ""
 
 seasonVault:
