@@ -7,14 +7,12 @@ import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.api.MultiScope;
 import dev.minechase.core.api.tag.model.KillTag;
 import dev.minechase.core.api.tag.model.Tag;
-import dev.minechase.core.api.tag.packet.KillTagDeletePacket;
-import dev.minechase.core.api.tag.packet.KillTagUpdatePacket;
 import dev.minechase.core.api.tag.packet.TagDeletePacket;
 import dev.minechase.core.api.tag.packet.TagUpdatePacket;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.menu.ViewKillTagsMenu;
 import dev.minechase.core.bukkit.menu.ViewTagsMenu;
-import dev.minechase.core.bukkit.packet.StaffMessagePacket;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import dev.minechase.core.bukkit.util.CommandUtil;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -39,10 +37,10 @@ public class KillTagCommand extends BaseCommand {
         String senderName = CommandUtil.getSenderName(sender);
         KillTag tag = new KillTag(name);
 
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[KillTag Handler]</>&a " + senderName + " created the '" + tag.getName() + "' tag!"
-        )).send();
-        new KillTagUpdatePacket(tag).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getKillTagHandler().pushUpdate(tag), "save", "the '" + tag.getName() + "' kill tag", "KillTag Error",
+                CC.translate(
+                        "<blend:&3;&b>[KillTag Handler]</>&a " + senderName + " created the '" + tag.getName() + "' tag!"
+                ), null);
     }
 
     @Subcommand("delete")
@@ -51,10 +49,10 @@ public class KillTagCommand extends BaseCommand {
     public void delete(CommandSender sender, @Name("tag") KillTag tag) {
         String senderName = CommandUtil.getSenderName(sender);
 
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[KillTag Handler]</>&a " + senderName + " deleted the '" + tag.getName() + "' tag!"
-        )).send();
-        new KillTagDeletePacket(tag).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getKillTagHandler().pushDelete(tag), "delete", "the '" + tag.getName() + "' kill tag", "KillTag Error",
+                CC.translate(
+                        "<blend:&3;&b>[KillTag Handler]</>&a " + senderName + " deleted the '" + tag.getName() + "' tag!"
+                ), null);
     }
 
     @Subcommand("name")
@@ -65,10 +63,10 @@ public class KillTagCommand extends BaseCommand {
 
         tag.setName(name);
 
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[KillTag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag name! &7(&b" + name + "&7)"
-        )).send();
-        new KillTagUpdatePacket(tag).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getKillTagHandler().pushUpdate(tag), "save", "the '" + tag.getName() + "' kill tag", "KillTag Error",
+                CC.translate(
+                        "<blend:&3;&b>[KillTag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag name! &7(&b" + name + "&7)"
+                ), null);
     }
 
     @Subcommand("displayname")
@@ -79,10 +77,10 @@ public class KillTagCommand extends BaseCommand {
 
         tag.setDisplayName(displayName);
 
-        new KillTagUpdatePacket(tag).send();
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[KillTag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag display! &7(" + displayName + "&7)"
-        )).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getKillTagHandler().pushUpdate(tag), "save", "the '" + tag.getName() + "' kill tag", "KillTag Error",
+                CC.translate(
+                        "<blend:&3;&b>[KillTag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag display! &7(" + displayName + "&7)"
+                ), null);
     }
 
     @Subcommand("text")
@@ -93,10 +91,10 @@ public class KillTagCommand extends BaseCommand {
 
         tag.setSuffix(suffix);
 
-        new KillTagUpdatePacket(tag).send();
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[KillTag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag suffix! &7(" + suffix + "&7)"
-        )).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getKillTagHandler().pushUpdate(tag), "save", "the '" + tag.getName() + "' kill tag", "KillTag Error",
+                CC.translate(
+                        "<blend:&3;&b>[KillTag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag suffix! &7(" + suffix + "&7)"
+                ), null);
     }
 
     @Subcommand("weight")
@@ -107,10 +105,10 @@ public class KillTagCommand extends BaseCommand {
 
         tag.setWeight(weight);
 
-        new KillTagUpdatePacket(tag).send();
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[KillTag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag weight! &7(&b" + weight + "&7)"
-        )).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getKillTagHandler().pushUpdate(tag), "save", "the '" + tag.getName() + "' kill tag", "KillTag Error",
+                CC.translate(
+                        "<blend:&3;&b>[KillTag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag weight! &7(&b" + weight + "&7)"
+                ), null);
     }
 
     @Subcommand("scope set")
@@ -122,10 +120,10 @@ public class KillTagCommand extends BaseCommand {
         tag.getScopes().clear();
         tag.getScopes().addAll(scope.getScopes());
 
-        new KillTagUpdatePacket(tag).send();
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[KillTag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag scopes! &7(&d" + StringUtils.join(scope.getScopes(), ", ") + "&7)"
-        )).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getKillTagHandler().pushUpdate(tag), "save", "the '" + tag.getName() + "' kill tag", "KillTag Error",
+                CC.translate(
+                        "<blend:&3;&b>[KillTag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag scopes! &7(&d" + StringUtils.join(scope.getScopes(), ", ") + "&7)"
+                ), null);
     }
 
 }

@@ -1,6 +1,7 @@
 package dev.minechase.core.bukkit.api;
 
 import dev.lbuddyboy.commons.util.CC;
+import dev.minechase.core.api.backend.ChatBackend;
 import dev.minechase.core.api.chat.ChatHandler;
 import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.bukkit.CorePlugin;
@@ -9,6 +10,14 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 public class BukkitChatHandler extends ChatHandler {
+
+    public BukkitChatHandler() {
+        super();
+    }
+
+    public BukkitChatHandler(ChatBackend backend) {
+        super(backend);
+    }
 
     @Override
     public void load() {

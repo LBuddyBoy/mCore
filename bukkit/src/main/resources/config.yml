@@ -16,6 +16,11 @@ backend:
   api-key: ""
   sources:
     ranks: mongo
+    tags: mongo
+    kill-tags: mongo
+    prefixes: mongo
+    # Chat filter plus this server's slow-chat / chat-mute settings.
+    chat: mongo
 discordChatChannelId: ""
 
 seasonVault:

@@ -21,6 +21,12 @@ public class KillTagDeletePacket extends ServerResponsePacket {
 
     @Override
     public void onReceiveExecuteServer() {
+        if (CoreAPI.getInstance().getKillTagHandler().isRemote()) {
+            // This server doesn't own Mongo; let the backend save it and publish the packet.
+            CoreAPI.getInstance().getKillTagHandler().pushDelete(this.tag);
+            return;
+        }
+
         CoreAPI.getInstance().getKillTagHandler().removeTag(this.tag);
         CoreAPI.getInstance().getKillTagHandler().deleteTag(this.tag);
     }

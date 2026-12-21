@@ -21,6 +21,12 @@ public class PrefixDeletePacket extends ServerResponsePacket {
 
     @Override
     public void onReceiveExecuteServer() {
+        if (CoreAPI.getInstance().getPrefixHandler().isRemote()) {
+            // This server doesn't own Mongo; let the backend save it and publish the packet.
+            CoreAPI.getInstance().getPrefixHandler().pushDelete(this.prefix);
+            return;
+        }
+
         CoreAPI.getInstance().getPrefixHandler().removePrefix(this.prefix);
         CoreAPI.getInstance().getPrefixHandler().deletePrefix(this.prefix);
     }

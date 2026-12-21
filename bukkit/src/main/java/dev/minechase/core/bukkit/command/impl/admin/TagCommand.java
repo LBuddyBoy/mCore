@@ -8,11 +8,9 @@ import dev.minechase.core.api.api.MultiScope;
 import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.api.rank.packet.RankUpdatePacket;
 import dev.minechase.core.api.tag.model.Tag;
-import dev.minechase.core.api.tag.packet.TagDeletePacket;
-import dev.minechase.core.api.tag.packet.TagUpdatePacket;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.menu.ViewTagsMenu;
-import dev.minechase.core.bukkit.packet.StaffMessagePacket;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import dev.minechase.core.bukkit.util.CommandUtil;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -37,10 +35,10 @@ public class TagCommand extends BaseCommand {
         String senderName = CommandUtil.getSenderName(sender);
         Tag tag = new Tag(name);
 
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[Tag Handler]</>&a " + senderName + " created the '" + tag.getName() + "' tag!"
-        )).send();
-        new TagUpdatePacket(tag).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getTagHandler().pushUpdate(tag), "save", "the '" + tag.getName() + "' tag", "Tag Error",
+                CC.translate(
+                        "<blend:&3;&b>[Tag Handler]</>&a " + senderName + " created the '" + tag.getName() + "' tag!"
+                ), null);
     }
 
     @Subcommand("delete")
@@ -49,10 +47,10 @@ public class TagCommand extends BaseCommand {
     public void delete(CommandSender sender, @Name("tag") Tag tag) {
         String senderName = CommandUtil.getSenderName(sender);
 
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[Tag Handler]</>&a " + senderName + " deleted the '" + tag.getName() + "' tag!"
-        )).send();
-        new TagDeletePacket(tag).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getTagHandler().pushDelete(tag), "delete", "the '" + tag.getName() + "' tag", "Tag Error",
+                CC.translate(
+                        "<blend:&3;&b>[Tag Handler]</>&a " + senderName + " deleted the '" + tag.getName() + "' tag!"
+                ), null);
     }
 
     @Subcommand("name")
@@ -63,10 +61,10 @@ public class TagCommand extends BaseCommand {
 
         tag.setName(name);
 
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[Tag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag name! &7(&b" + name + "&7)"
-        )).send();
-        new TagUpdatePacket(tag).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getTagHandler().pushUpdate(tag), "save", "the '" + tag.getName() + "' tag", "Tag Error",
+                CC.translate(
+                        "<blend:&3;&b>[Tag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag name! &7(&b" + name + "&7)"
+                ), null);
     }
 
     @Subcommand("displayname")
@@ -77,10 +75,10 @@ public class TagCommand extends BaseCommand {
 
         tag.setDisplayName(displayName);
 
-        new TagUpdatePacket(tag).send();
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[Tag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag display! &7(" + displayName + "&7)"
-        )).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getTagHandler().pushUpdate(tag), "save", "the '" + tag.getName() + "' tag", "Tag Error",
+                CC.translate(
+                        "<blend:&3;&b>[Tag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag display! &7(" + displayName + "&7)"
+                ), null);
     }
 
     @Subcommand("suffix")
@@ -91,10 +89,10 @@ public class TagCommand extends BaseCommand {
 
         tag.setSuffix(suffix);
 
-        new TagUpdatePacket(tag).send();
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[Tag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag suffix! &7(" + suffix + "&7)"
-        )).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getTagHandler().pushUpdate(tag), "save", "the '" + tag.getName() + "' tag", "Tag Error",
+                CC.translate(
+                        "<blend:&3;&b>[Tag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag suffix! &7(" + suffix + "&7)"
+                ), null);
     }
 
     @Subcommand("weight")
@@ -105,10 +103,10 @@ public class TagCommand extends BaseCommand {
 
         tag.setWeight(weight);
 
-        new TagUpdatePacket(tag).send();
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[Tag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag weight! &7(&b" + weight + "&7)"
-        )).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getTagHandler().pushUpdate(tag), "save", "the '" + tag.getName() + "' tag", "Tag Error",
+                CC.translate(
+                        "<blend:&3;&b>[Tag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag weight! &7(&b" + weight + "&7)"
+                ), null);
     }
 
     @Subcommand("scope set")
@@ -120,10 +118,10 @@ public class TagCommand extends BaseCommand {
         tag.getScopes().clear();
         tag.getScopes().addAll(scope.getScopes());
 
-        new TagUpdatePacket(tag).send();
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[Tag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag scopes! &7(&d" + StringUtils.join(scope.getScopes(), ", ") + "&7)"
-        )).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getTagHandler().pushUpdate(tag), "save", "the '" + tag.getName() + "' tag", "Tag Error",
+                CC.translate(
+                        "<blend:&3;&b>[Tag Handler]</>&a " + senderName + " updated the '" + tag.getName() + "' tag scopes! &7(&d" + StringUtils.join(scope.getScopes(), ", ") + "&7)"
+                ), null);
     }
 
 }

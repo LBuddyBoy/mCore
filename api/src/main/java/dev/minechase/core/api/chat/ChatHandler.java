@@ -7,10 +7,15 @@ import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.chat.model.ChatSettings;
 import dev.minechase.core.api.user.model.User;
+import dev.minechase.core.api.backend.BackedCache;
+import dev.minechase.core.api.backend.ChatBackend;
+import dev.minechase.core.api.chat.packet.FilterUpdatePacket;
 import lombok.Getter;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -21,9 +26,38 @@ public class ChatHandler implements IModule {
     private MongoCollection<Document> filterCollection, chatCollection;
     private List<String> filterList = new ArrayList<>();
     private ChatSettings localSettings;
+    /**
+     * Null when this server reads and writes chat data in Mongo itself.
+     */
+    private final ChatBackend backend;
+
+    public ChatHandler() {
+        this(null);
+    }
+
+    public ChatHandler(ChatBackend backend) {
+        this.backend = backend;
+    }
+
+    /**
+     * @return true if the chat filter and chat settings go through the backend API instead of Mongo
+     */
+    public boolean isRemote() {
+        return this.backend != null;
+    }
 
     @Override
     public void load() {
+        if (this.isRemote()) {
+            try {
+                this.filterList = new ArrayList<>(this.backend.fetchFilter().get(BackedCache.LOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS));
+                this.localSettings = this.backend.fetchSettings(CoreAPI.getInstance().getServerName()).get(BackedCache.LOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                throw new IllegalStateException("Couldn't load the chat filter and settings from the backend API", e);
+            }
+            return;
+        }
+
         this.filterCollection = CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Filter");
         this.chatCollection = CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Chat");
 
@@ -41,12 +75,29 @@ public class ChatHandler implements IModule {
     }
 
     public void saveSettings(ChatSettings settings) {
+        if (this.isRemote()) {
+            // Slow chat and chat mute already apply locally; saving only keeps them across restarts.
+            this.backend.saveSettings(settings).exceptionally(throwable -> {
+                CoreAPI.getInstance().warning("Couldn't save chat settings for " + settings.getServerName() + " through the backend API: " + throwable.getMessage());
+                return null;
+            });
+            return;
+        }
+
         Bson filter = Filters.eq("serverName", settings.getServerName());
 
         this.chatCollection.replaceOne(filter, settings.toDocument(), new ReplaceOptions().upsert(true));
     }
 
     public ChatSettings getSettings(String serverName) {
+        if (this.isRemote()) {
+            try {
+                return this.backend.fetchSettings(serverName).get(BackedCache.LOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                throw new IllegalStateException("Couldn't load chat settings for " + serverName + " from the backend API", e);
+            }
+        }
+
         ChatSettings settings = null;
         Document document = this.chatCollection.find(Filters.eq("serverName", serverName)).first();
 
@@ -111,7 +162,23 @@ public class ChatHandler implements IModule {
         this.filterList = newFilter;
     }
 
+    /**
+     * Saves the filter and tells every server. Without a backend this sends {@link FilterUpdatePacket} as before.
+     */
+    public CompletableFuture<Void> pushFilter(List<String> newFilter) {
+        if (!this.isRemote()) {
+            new FilterUpdatePacket(newFilter).send();
+            return CompletableFuture.completedFuture(null);
+        }
+
+        return this.backend.saveFilter(newFilter).thenRun(() -> this.updateFilter(newFilter));
+    }
+
     public void saveFilter(List<String> newFilter) {
+        if (this.isRemote()) {
+            throw new IllegalStateException("This server uses the backend API for chat; use pushFilter instead.");
+        }
+
         Document document = new Document();
 
         document.put("settings", true);

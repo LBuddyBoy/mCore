@@ -21,6 +21,12 @@ public class TagUpdatePacket extends ServerResponsePacket {
 
     @Override
     public void onReceiveExecuteServer() {
+        if (CoreAPI.getInstance().getTagHandler().isRemote()) {
+            // This server doesn't own Mongo; let the backend save it and publish the packet.
+            CoreAPI.getInstance().getTagHandler().pushUpdate(this.tag);
+            return;
+        }
+
         CoreAPI.getInstance().getTagHandler().updateTag(this.tag);
         CoreAPI.getInstance().getTagHandler().saveTag(this.tag);
     }
