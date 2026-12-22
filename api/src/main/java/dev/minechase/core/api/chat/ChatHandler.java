@@ -61,7 +61,7 @@ public class ChatHandler implements IModule {
         this.filterCollection = CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Filter");
         this.chatCollection = CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Chat");
 
-        this.loadFilter();
+        this.filterList = this.readFilter();
         this.loadSettings();
     }
 
@@ -137,25 +137,29 @@ public class ChatHandler implements IModule {
         this.saveSettings(this.localSettings);
     }
 
-    private void loadFilter() {
+    /**
+     * Reads the filter from Mongo, saving the default words first if there is none yet.
+     * Only for servers that own Mongo (the backend, or a server not using the backend).
+     */
+    public List<String> readFilter() {
         Document document = this.filterCollection.find(Filters.eq("settings", true)).first();
 
         if (document == null) {
-            this.filterCollection.insertOne(new Document()
-                    .append("settings", true)
-                    .append("filter", new ArrayList<>(Arrays.asList(
-                            "nigger",
-                            "nigga",
-                            "faggot",
-                            "bean",
-                            "beaner",
-                            "gook",
-                            "chink"
-                    )))
-            );
-        } else {
-            this.filterList.addAll(document.getList("filter", String.class, new ArrayList<>()));
+            List<String> defaults = new ArrayList<>(Arrays.asList(
+                    "nigger",
+                    "nigga",
+                    "faggot",
+                    "bean",
+                    "beaner",
+                    "gook",
+                    "chink"
+            ));
+
+            this.saveFilter(defaults);
+            return defaults;
         }
+
+        return new ArrayList<>(document.getList("filter", String.class, new ArrayList<>()));
     }
 
     public void updateFilter(List<String> newFilter) {

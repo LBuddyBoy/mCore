@@ -39,7 +39,7 @@ public class KillTagHandler implements IModule {
 
     public KillTagHandler(DocumentBackend<KillTag> backend) {
         this.tags = new ConcurrentHashMap<>();
-        this.backend = backend == null ? null : new BackedCache<>("kill tags", backend, this.tags, KillTag::getId);
+        this.backend = backend == null ? null : new BackedCache<>("kill tags", backend, this.tags, KillTag::getId, tag -> new KillTag(tag.toDocument()));
     }
 
     /**
@@ -86,10 +86,20 @@ public class KillTagHandler implements IModule {
     }
 
     public void updateTag(KillTag tag) {
+        if (this.isRemote()) {
+            this.backend.receiveUpdate(tag);
+            return;
+        }
+
         this.tags.put(tag.getId(), tag);
     }
 
     public void removeTag(KillTag tag) {
+        if (this.isRemote()) {
+            this.backend.receiveDelete(tag.getId());
+            return;
+        }
+
         this.tags.remove(tag.getId());
     }
 

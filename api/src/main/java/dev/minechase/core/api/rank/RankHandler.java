@@ -7,6 +7,7 @@ import com.mongodb.client.model.ReplaceOptions;
 import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.api.ScopedPermission;
+import dev.minechase.core.api.backend.BackedCache;
 import dev.minechase.core.api.backend.RankBackend;
 import dev.minechase.core.api.grant.packet.GrantUpdatePacket;
 import dev.minechase.core.api.rank.model.Rank;
@@ -18,25 +19,22 @@ import org.bson.Document;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
 
 @Getter
 public class RankHandler implements IModule {
 
     public static final TypeToken<List<ScopedPermission>> SCOPED_PERMISSIONS = new TypeToken<>() {};
 
-    /**
-     * How long startup waits for the backend to return the ranks.
-     */
-    private static final long BACKEND_LOAD_TIMEOUT_SECONDS = 15;
-
     private final Map<UUID, Rank> ranks;
     /**
      * Null when this server reads and writes ranks in Mongo itself.
      */
-    private final RankBackend backend;
+    private final BackedCache<Rank> backend;
     private MongoCollection<Document> collection;
-    private boolean warnedMissingDefault;
+    /**
+     * Stands in while the backend has no default rank. Kept so players given it can still look it up by id.
+     */
+    private volatile Rank temporaryDefaultRank;
 
     public RankHandler() {
         this(null);
@@ -44,7 +42,7 @@ public class RankHandler implements IModule {
 
     public RankHandler(RankBackend backend) {
         this.ranks = new ConcurrentHashMap<>();
-        this.backend = backend;
+        this.backend = backend == null ? null : new BackedCache<>("ranks", backend, this.ranks, Rank::getId, rank -> new Rank(rank.toDocument()));
     }
 
     /**
@@ -57,17 +55,8 @@ public class RankHandler implements IModule {
     @Override
     public void load() {
         if (this.isRemote()) {
-            List<Rank> loaded;
-
-            try {
-                loaded = this.backend.fetchAll().get(BACKEND_LOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-            } catch (Exception e) {
-                // Running with no ranks would strip everyone's permissions, so refuse to start instead.
-                throw new IllegalStateException("Couldn't load ranks from the backend API", e);
-            }
-
-            loaded.forEach(rank -> this.ranks.put(rank.getId(), rank));
-            CoreAPI.getInstance().info("Loaded " + loaded.size() + " ranks from the backend API.");
+            // Throws if the backend can't be reached: running with no ranks would strip everyone's permissions.
+            this.backend.load();
             this.getDefaultRank();
             return;
         }
@@ -92,15 +81,7 @@ public class RankHandler implements IModule {
         Rank defaultRank = this.getSortedRanks().stream().filter(Rank::isDefaultRank).findFirst().orElse(null);
 
         if (defaultRank == null && this.isRemote()) {
-            // The backend creates the default rank when it starts; don't race it from every server.
-            if (!this.warnedMissingDefault) {
-                CoreAPI.getInstance().warning("The backend API returned no default rank. Using a temporary one until it does.");
-                this.warnedMissingDefault = true;
-            }
-
-            Rank temporary = new Rank("Default");
-            temporary.setDefaultRank(true);
-            return temporary;
+            return this.getTemporaryDefaultRank();
         }
 
         if (defaultRank == null) {
@@ -114,19 +95,49 @@ public class RankHandler implements IModule {
         return defaultRank;
     }
 
+    private synchronized Rank getTemporaryDefaultRank() {
+        // The backend creates the default rank when it starts; don't race it from every server.
+        if (this.temporaryDefaultRank == null) {
+            CoreAPI.getInstance().warning("The backend API returned no default rank. Using a temporary one until it does.");
+
+            Rank temporary = new Rank("Default");
+            temporary.setDefaultRank(true);
+            this.temporaryDefaultRank = temporary;
+        }
+
+        return this.temporaryDefaultRank;
+    }
+
     public Rank getRank(String name) {
         return this.ranks.values().stream().filter(rank -> rank.getName().equalsIgnoreCase(name)).findFirst().orElse(null);
     }
 
     public Rank getRankById(UUID id) {
-        return this.ranks.getOrDefault(id, null);
+        Rank rank = this.ranks.get(id);
+
+        if (rank == null && this.temporaryDefaultRank != null && this.temporaryDefaultRank.getId().equals(id)) {
+            // Once a real default rank exists, players given the temporary one move to it.
+            return this.getDefaultRank();
+        }
+
+        return rank;
     }
 
     public void removeRank(Rank rank) {
+        if (this.isRemote()) {
+            this.backend.receiveDelete(rank.getId());
+            return;
+        }
+
         this.ranks.remove(rank.getId());
     }
 
     public void updateRank(Rank rank) {
+        if (this.isRemote()) {
+            this.backend.receiveUpdate(rank);
+            return;
+        }
+
         this.ranks.put(rank.getId(), rank);
     }
 
@@ -151,7 +162,7 @@ public class RankHandler implements IModule {
      * <p>
      * Without a backend this sends {@link RankUpdatePacket} as before (this server saves it) and completes right away.
      * With a backend, the backend saves it and publishes the packet; the future fails if the backend refused or
-     * couldn't be reached, and the rank is reloaded from the backend so this server doesn't keep the unsaved edit.
+     * couldn't be reached, and this server goes back to the last saved copy of the rank.
      */
     public CompletableFuture<Void> pushUpdate(Rank rank) {
         if (!this.isRemote()) {
@@ -159,11 +170,7 @@ public class RankHandler implements IModule {
             return CompletableFuture.completedFuture(null);
         }
 
-        return this.backend.save(rank)
-                .thenRun(() -> this.updateRank(rank))
-                .whenComplete((ignored, throwable) -> {
-                    if (throwable != null) this.refreshRank(rank.getId());
-                });
+        return this.backend.save(rank);
     }
 
     /**
@@ -175,26 +182,7 @@ public class RankHandler implements IModule {
             return CompletableFuture.completedFuture(null);
         }
 
-        return this.backend.delete(rank.getId()).thenRun(() -> this.removeRank(rank));
-    }
-
-    /**
-     * Replaces the cached copy of a rank with the backend's copy. Does nothing without a backend.
-     */
-    public CompletableFuture<Void> refreshRank(UUID id) {
-        if (!this.isRemote()) return CompletableFuture.completedFuture(null);
-
-        return this.backend.fetch(id).thenAccept(rank -> {
-            if (rank == null) {
-                this.ranks.remove(id);
-                return;
-            }
-
-            this.updateRank(rank);
-        }).exceptionally(throwable -> {
-            CoreAPI.getInstance().warning("Couldn't reload rank " + id + " from the backend API: " + throwable.getMessage());
-            return null;
-        });
+        return this.backend.delete(rank);
     }
 
     /**
