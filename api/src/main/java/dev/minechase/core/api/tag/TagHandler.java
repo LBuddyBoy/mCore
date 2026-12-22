@@ -41,7 +41,7 @@ public class TagHandler implements IModule {
 
     public TagHandler(DocumentBackend<Tag> backend) {
         this.tags = new ConcurrentHashMap<>();
-        this.backend = backend == null ? null : new BackedCache<>("tags", backend, this.tags, Tag::getId);
+        this.backend = backend == null ? null : new BackedCache<>("tags", backend, this.tags, Tag::getId, tag -> new Tag(tag.toDocument()));
     }
 
     /**
@@ -88,10 +88,20 @@ public class TagHandler implements IModule {
     }
 
     public void updateTag(Tag tag) {
+        if (this.isRemote()) {
+            this.backend.receiveUpdate(tag);
+            return;
+        }
+
         this.tags.put(tag.getId(), tag);
     }
 
     public void removeTag(Tag tag) {
+        if (this.isRemote()) {
+            this.backend.receiveDelete(tag.getId());
+            return;
+        }
+
         this.tags.remove(tag.getId());
     }
 

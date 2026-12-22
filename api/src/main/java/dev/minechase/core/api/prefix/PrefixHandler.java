@@ -39,7 +39,7 @@ public class PrefixHandler implements IModule {
 
     public PrefixHandler(DocumentBackend<Prefix> backend) {
         this.prefixes = new ConcurrentHashMap<>();
-        this.backend = backend == null ? null : new BackedCache<>("prefixes", backend, this.prefixes, Prefix::getId);
+        this.backend = backend == null ? null : new BackedCache<>("prefixes", backend, this.prefixes, Prefix::getId, prefix -> new Prefix(prefix.toDocument()));
     }
 
     /**
@@ -86,10 +86,20 @@ public class PrefixHandler implements IModule {
     }
 
     public void updatePrefix(Prefix prefix) {
+        if (this.isRemote()) {
+            this.backend.receiveUpdate(prefix);
+            return;
+        }
+
         this.prefixes.put(prefix.getId(), prefix);
     }
 
     public void removePrefix(Prefix prefix) {
+        if (this.isRemote()) {
+            this.backend.receiveDelete(prefix.getId());
+            return;
+        }
+
         this.prefixes.remove(prefix.getId());
     }
 

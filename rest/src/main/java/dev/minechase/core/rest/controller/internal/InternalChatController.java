@@ -23,7 +23,13 @@ public class InternalChatController {
 
     @GetMapping("/filter")
     public String findFilter() {
-        return BackendJson.toJson(new Document("filter", chat().getFilterList()));
+        // Read Mongo rather than the cache: no command edits the filter, so changes are made there by hand.
+        ChatHandler chat = chat();
+        List<String> filter = chat.readFilter();
+
+        chat.updateFilter(filter);
+
+        return BackendJson.toJson(new Document("filter", filter));
     }
 
     @PutMapping(value = "/filter", consumes = MediaType.APPLICATION_JSON_VALUE)

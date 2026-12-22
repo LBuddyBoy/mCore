@@ -2,18 +2,25 @@ package dev.minechase.core.api.backend;
 
 import dev.minechase.core.api.CoreAPI;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 /**
  * Keeps a handler's in-memory map in step with the backend API.
  * <p>
- * The cache itself is still updated by Redis packets, which the backend publishes after saving.
- * This class only does the loading at startup and applies a successful write locally right away.
+ * Commands edit the cached object itself and then save the whole thing, so three things need care:
+ * <ul>
+ *     <li>Saves of the same value go out one at a time, in order, so an older copy can't land last.</li>
+ *     <li>The backend publishes a packet for every save, including this server's own. While this server is editing a
+ *     value, those packets may be older than the cached object, so the backend is asked for its copy instead.</li>
+ *     <li>If a save fails, the cached value goes back to the last copy the backend is known to have.</li>
+ * </ul>
  */
 public final class BackedCache<T> {
 
@@ -22,19 +29,33 @@ public final class BackedCache<T> {
      */
     public static final long LOAD_TIMEOUT_SECONDS = 15;
 
+    /**
+     * How long after this server's last save a packet may still be a late one for an earlier save.
+     */
+    private static final long LATE_PACKET_NANOS = TimeUnit.SECONDS.toNanos(10);
+
     private final String label;
     private final DocumentBackend<T> backend;
     private final Map<UUID, T> cache;
     private final Function<T, UUID> idOf;
+    private final UnaryOperator<T> copier;
 
     /**
-     * @param label plural name for logs, e.g. "tags"
+     * Separate copies of what the backend last confirmed, untouched by edits to the cached objects.
      */
-    public BackedCache(String label, DocumentBackend<T> backend, Map<UUID, T> cache, Function<T, UUID> idOf) {
+    private final Map<UUID, T> confirmed = new HashMap<>();
+    private final Map<UUID, Writes> writes = new HashMap<>();
+
+    /**
+     * @param label  plural name for logs, e.g. "tags"
+     * @param copier makes an independent copy of a value
+     */
+    public BackedCache(String label, DocumentBackend<T> backend, Map<UUID, T> cache, Function<T, UUID> idOf, UnaryOperator<T> copier) {
         this.label = label;
         this.backend = backend;
         this.cache = cache;
         this.idOf = idOf;
+        this.copier = copier;
     }
 
     /**
@@ -51,44 +72,213 @@ public final class BackedCache<T> {
             throw new IllegalStateException("Couldn't load " + this.label + " from the backend API", e);
         }
 
-        loaded.forEach(value -> this.cache.put(this.idOf.apply(value), value));
+        synchronized (this) {
+            loaded.forEach(this::apply);
+        }
+
         CoreAPI.getInstance().info("Loaded " + loaded.size() + " " + this.label + " from the backend API.");
     }
 
     /**
-     * Saves through the backend. On failure, reloads the value so an unsaved edit doesn't stay in the cache.
+     * Saves through the backend, after any earlier saves of the same value.
+     * If it fails, the cache goes back to the last confirmed copy. Saves already waiting behind it contain the same
+     * failed edit, so they fail too.
      */
     public CompletableFuture<Void> save(T value) {
         UUID id = this.idOf.apply(value);
+        T snapshot = this.copier.apply(value);
+        CompletableFuture<Throwable> outcome;
 
-        return this.backend.save(value)
-                .thenRun(() -> this.cache.put(id, value))
-                .whenComplete((ignored, throwable) -> {
-                    if (throwable != null) this.refresh(id);
-                });
-    }
+        synchronized (this) {
+            Writes state = this.begin(id);
+            int failuresBefore = state.failures;
 
-    public CompletableFuture<Void> delete(T value) {
-        UUID id = this.idOf.apply(value);
+            this.cache.put(id, value);
 
-        return this.backend.delete(id).thenRun(() -> this.cache.remove(id));
+            outcome = state.last.thenCompose(ignored -> {
+                synchronized (this) {
+                    if (state.failures != failuresBefore) return CompletableFuture.<Void>failedFuture(state.lastFailure);
+                }
+
+                return this.backend.save(snapshot);
+            }).handle((ignored, throwable) -> {
+                synchronized (this) {
+                    if (throwable == null) {
+                        this.confirmed.put(id, snapshot);
+                    } else if (state.failures == failuresBefore) {
+                        state.failures++;
+                        state.lastFailure = throwable;
+                        this.restore(id);
+                    }
+                }
+
+                this.finish(id, state, throwable != null);
+                return throwable;
+            });
+
+            state.last = outcome;
+        }
+
+        return failIfPresent(outcome);
     }
 
     /**
-     * Replaces the cached copy with the backend's copy (or drops it if the backend has none).
+     * Deletes through the backend, after any earlier saves of the same value.
      */
-    public CompletableFuture<Void> refresh(UUID id) {
-        return this.backend.fetch(id).thenAccept(value -> {
-            if (value == null) {
-                this.cache.remove(id);
+    public CompletableFuture<Void> delete(T value) {
+        UUID id = this.idOf.apply(value);
+        CompletableFuture<Throwable> outcome;
+
+        synchronized (this) {
+            Writes state = this.begin(id);
+
+            outcome = state.last.thenCompose(ignored -> this.backend.delete(id)).handle((ignored, throwable) -> {
+                if (throwable == null) {
+                    synchronized (this) {
+                        this.forget(id);
+                    }
+                }
+
+                this.finish(id, state, throwable != null);
+                return throwable;
+            });
+
+            state.last = outcome;
+        }
+
+        return failIfPresent(outcome);
+    }
+
+    /**
+     * Handles an update packet from the backend or another server.
+     */
+    public void receiveUpdate(T value) {
+        UUID id = this.idOf.apply(value);
+
+        this.receive(id, () -> this.apply(value));
+    }
+
+    /**
+     * Handles a delete packet from the backend or another server.
+     */
+    public void receiveDelete(UUID id) {
+        this.receive(id, () -> this.forget(id));
+    }
+
+    private void receive(UUID id, Runnable apply) {
+        synchronized (this) {
+            Writes state = this.writes.get(id);
+
+            if (state == null || (state.pending == 0 && System.nanoTime() - state.finishedAt > LATE_PACKET_NANOS)) {
+                apply.run();
                 return;
             }
 
-            this.cache.put(id, value);
-        }).exceptionally(throwable -> {
-            CoreAPI.getInstance().warning("Couldn't reload " + this.label + " entry " + id + " from the backend API: " + throwable.getMessage());
-            return null;
+            if (state.pending > 0) {
+                state.refreshWhenDone = true;
+                return;
+            }
+        }
+
+        this.refresh(id);
+    }
+
+    /**
+     * Replaces the cached copy with the backend's copy (or drops it if the backend has none),
+     * unless this server starts another save before the answer arrives.
+     */
+    private void refresh(UUID id) {
+        Writes state;
+        int started, refresh;
+
+        synchronized (this) {
+            state = this.writes.computeIfAbsent(id, ignored -> new Writes());
+            started = state.started;
+            refresh = ++state.refreshes;
+        }
+
+        this.backend.fetch(id).whenComplete((value, throwable) -> {
+            if (throwable != null) {
+                CoreAPI.getInstance().warning("Couldn't reload " + this.label + " entry " + id + " from the backend API: " + throwable.getMessage());
+                return;
+            }
+
+            synchronized (this) {
+                if (state.started != started || state.refreshes != refresh) return;
+
+                if (value == null) {
+                    this.forget(id);
+                } else {
+                    this.apply(value);
+                }
+            }
         });
+    }
+
+    private Writes begin(UUID id) {
+        Writes state = this.writes.computeIfAbsent(id, ignored -> new Writes());
+
+        state.started++;
+        state.pending++;
+        return state;
+    }
+
+    private void finish(UUID id, Writes state, boolean failed) {
+        synchronized (this) {
+            state.pending--;
+            state.finishedAt = System.nanoTime();
+            // A failed call may still have reached the backend (e.g. a timeout), so check what it has.
+            if (failed) state.refreshWhenDone = true;
+            if (state.pending > 0 || !state.refreshWhenDone) return;
+
+            state.refreshWhenDone = false;
+        }
+
+        this.refresh(id);
+    }
+
+    private void apply(T value) {
+        UUID id = this.idOf.apply(value);
+
+        this.cache.put(id, value);
+        this.confirmed.put(id, this.copier.apply(value));
+    }
+
+    private void forget(UUID id) {
+        this.cache.remove(id);
+        this.confirmed.remove(id);
+    }
+
+    private void restore(UUID id) {
+        T value = this.confirmed.get(id);
+
+        if (value == null) {
+            this.cache.remove(id);
+        } else {
+            this.cache.put(id, this.copier.apply(value));
+        }
+    }
+
+    private static CompletableFuture<Void> failIfPresent(CompletableFuture<Throwable> outcome) {
+        return outcome.thenCompose(throwable -> throwable == null
+                ? CompletableFuture.completedFuture(null)
+                : CompletableFuture.failedFuture(throwable));
+    }
+
+    /**
+     * This server's saves and deletes of one value. Guarded by the cache's lock.
+     */
+    private static final class Writes {
+
+        /**
+         * Completes (never exceptionally) when the newest save or delete is done.
+         */
+        private CompletableFuture<Throwable> last = CompletableFuture.completedFuture(null);
+        private Throwable lastFailure;
+        private int pending, started, failures, refreshes;
+        private long finishedAt = System.nanoTime();
+        private boolean refreshWhenDone;
+
     }
 
 }
