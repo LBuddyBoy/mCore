@@ -113,14 +113,14 @@ public class CoreServer extends Documented {
         this.startedAt = System.currentTimeMillis();
         this.stoppedAt = 0L;
         this.playerCount = 0;
-        this.players.clear();
+        this.players = new ArrayList<>();
     }
 
     public void markOffline() {
         this.stoppedAt = System.currentTimeMillis();
         this.startedAt = 0L;
         this.playerCount = 0;
-        this.players.clear();
+        this.players = new ArrayList<>();
     }
 
     public void reboot() {
