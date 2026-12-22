@@ -270,13 +270,6 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
         CommonsPlugin commons = CommonsPlugin.getInstance();
 
         commons.getNpcHandler().setServerSender((player, server) -> new PlayerSendToServerPacket(player.getUniqueId(), server).send());
-
-        int npcs = commons.getNpcHandler().importFrom(new File(this.getDataFolder(), "npcs"));
-        int holograms = commons.getHologramHandler().importFrom(new File(this.getDataFolder(), "holograms"));
-
-        if (npcs > 0 || holograms > 0) {
-            this.getLogger().info("Moved " + npcs + " npc(s) and " + holograms + " hologram(s) into the Commons plugin folder.");
-        }
     }
 
     private void loadTasks() {
