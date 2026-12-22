@@ -25,11 +25,6 @@ import java.util.function.UnaryOperator;
 public final class BackedCache<T> {
 
     /**
-     * How long startup waits for the backend.
-     */
-    public static final long LOAD_TIMEOUT_SECONDS = 15;
-
-    /**
      * How long after this server's last save a packet may still be a late one for an earlier save.
      */
     private static final long LATE_PACKET_NANOS = TimeUnit.SECONDS.toNanos(10);
@@ -61,16 +56,10 @@ public final class BackedCache<T> {
     /**
      * Fills the cache from the backend. Blocking; only call at startup.
      *
-     * @throws IllegalStateException if the backend can't be reached, so the plugin doesn't run with an empty cache
+     * @throws IllegalStateException if the backend can't be reached (see {@link BackendStartup}), so the plugin doesn't run with an empty cache
      */
     public void load() {
-        List<T> loaded;
-
-        try {
-            loaded = this.backend.fetchAll().get(LOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-        } catch (Exception e) {
-            throw new IllegalStateException("Couldn't load " + this.label + " from the backend API", e);
-        }
+        List<T> loaded = BackendStartup.load(this.label, this.backend::fetchAll);
 
         synchronized (this) {
             loaded.forEach(this::apply);
