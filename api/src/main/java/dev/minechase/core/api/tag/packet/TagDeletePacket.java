@@ -20,6 +20,12 @@ public class TagDeletePacket extends ServerResponsePacket {
 
     @Override
     public void onReceiveExecuteServer() {
+        if (CoreAPI.getInstance().getTagHandler().isRemote()) {
+            // This server doesn't own Mongo; let the backend save it and publish the packet.
+            CoreAPI.getInstance().getTagHandler().pushDelete(this.tag);
+            return;
+        }
+
         CoreAPI.getInstance().getTagHandler().removeTag(this.tag);
         CoreAPI.getInstance().getTagHandler().deleteTag(this.tag);
     }

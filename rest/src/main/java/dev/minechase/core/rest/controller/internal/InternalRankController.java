@@ -70,6 +70,13 @@ public class InternalRankController {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A rank named '" + rank.getName() + "' already exists.");
         }
 
+        Rank current = rankHandler.getRankById(id);
+
+        if (current != null && current.isDefaultRank() && !rank.isDefaultRank()
+                && rankHandler.getRanks().values().stream().noneMatch(other -> other.isDefaultRank() && !other.getId().equals(id))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "There has to be a default rank. Make another rank the default first.");
+        }
+
         rankHandler.saveRank(rank);
         rankHandler.updateRank(rank);
         new RankUpdatePacket(rank, null).send();

@@ -6,11 +6,9 @@ import dev.lbuddyboy.commons.api.util.StringUtils;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.api.MultiScope;
 import dev.minechase.core.api.prefix.model.Prefix;
-import dev.minechase.core.api.prefix.packet.PrefixDeletePacket;
-import dev.minechase.core.api.prefix.packet.PrefixUpdatePacket;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.menu.ViewPrefixesMenu;
-import dev.minechase.core.bukkit.packet.StaffMessagePacket;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import dev.minechase.core.bukkit.util.CommandUtil;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -35,10 +33,10 @@ public class PrefixCommand extends BaseCommand {
         String senderName = CommandUtil.getSenderName(sender);
         Prefix prefix = new Prefix(name);
 
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[Prefix Handler]</>&a " + senderName + " created the '" + prefix.getName() + "' prefix!"
-        )).send();
-        new PrefixUpdatePacket(prefix).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getPrefixHandler().pushUpdate(prefix), "save", "the '" + prefix.getName() + "' prefix", "Prefix Error",
+                CC.translate(
+                        "<blend:&3;&b>[Prefix Handler]</>&a " + senderName + " created the '" + prefix.getName() + "' prefix!"
+                ), null);
     }
 
     @Subcommand("delete")
@@ -47,10 +45,10 @@ public class PrefixCommand extends BaseCommand {
     public void delete(CommandSender sender, @Name("prefix") Prefix prefix) {
         String senderName = CommandUtil.getSenderName(sender);
 
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[Prefix Handler]</>&a " + senderName + " deleted the '" + prefix.getName() + "' prefix!"
-        )).send();
-        new PrefixDeletePacket(prefix).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getPrefixHandler().pushDelete(prefix), "delete", "the '" + prefix.getName() + "' prefix", "Prefix Error",
+                CC.translate(
+                        "<blend:&3;&b>[Prefix Handler]</>&a " + senderName + " deleted the '" + prefix.getName() + "' prefix!"
+                ), null);
     }
 
     @Subcommand("name")
@@ -61,10 +59,10 @@ public class PrefixCommand extends BaseCommand {
 
         prefix.setName(name);
 
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[Prefix Handler]</>&a " + senderName + " updated the '" + prefix.getName() + "' prefix name! &7(&b" + name + "&7)"
-        )).send();
-        new PrefixUpdatePacket(prefix).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getPrefixHandler().pushUpdate(prefix), "save", "the '" + prefix.getName() + "' prefix", "Prefix Error",
+                CC.translate(
+                        "<blend:&3;&b>[Prefix Handler]</>&a " + senderName + " updated the '" + prefix.getName() + "' prefix name! &7(&b" + name + "&7)"
+                ), null);
     }
 
     @Subcommand("displayname")
@@ -75,10 +73,10 @@ public class PrefixCommand extends BaseCommand {
 
         prefix.setDisplayName(displayName);
 
-        new PrefixUpdatePacket(prefix).send();
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[Prefix Handler]</>&a " + senderName + " updated the '" + prefix.getName() + "' prefix display! &7(" + displayName + "&7)"
-        )).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getPrefixHandler().pushUpdate(prefix), "save", "the '" + prefix.getName() + "' prefix", "Prefix Error",
+                CC.translate(
+                        "<blend:&3;&b>[Prefix Handler]</>&a " + senderName + " updated the '" + prefix.getName() + "' prefix display! &7(" + displayName + "&7)"
+                ), null);
     }
 
     @Subcommand("prefix")
@@ -89,10 +87,10 @@ public class PrefixCommand extends BaseCommand {
 
         prefix.setPrefix(prefixString);
 
-        new PrefixUpdatePacket(prefix).send();
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[Prefix Handler]</>&a " + senderName + " updated the '" + prefix.getName() + "' prefix prefix! &7(" + prefixString + "&7)"
-        )).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getPrefixHandler().pushUpdate(prefix), "save", "the '" + prefix.getName() + "' prefix", "Prefix Error",
+                CC.translate(
+                        "<blend:&3;&b>[Prefix Handler]</>&a " + senderName + " updated the '" + prefix.getName() + "' prefix prefix! &7(" + prefixString + "&7)"
+                ), null);
     }
 
     @Subcommand("weight")
@@ -103,10 +101,10 @@ public class PrefixCommand extends BaseCommand {
 
         prefix.setWeight(weight);
 
-        new PrefixUpdatePacket(prefix).send();
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[Prefix Handler]</>&a " + senderName + " updated the '" + prefix.getName() + "' prefix weight! &7(&b" + weight + "&7)"
-        )).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getPrefixHandler().pushUpdate(prefix), "save", "the '" + prefix.getName() + "' prefix", "Prefix Error",
+                CC.translate(
+                        "<blend:&3;&b>[Prefix Handler]</>&a " + senderName + " updated the '" + prefix.getName() + "' prefix weight! &7(&b" + weight + "&7)"
+                ), null);
     }
 
     @Subcommand("scope set")
@@ -118,10 +116,10 @@ public class PrefixCommand extends BaseCommand {
         prefix.getScopes().clear();
         prefix.getScopes().addAll(scope.getScopes());
 
-        new PrefixUpdatePacket(prefix).send();
-        new StaffMessagePacket(CC.translate(
-                "<blend:&3;&b>[Prefix Handler]</>&a " + senderName + " updated the '" + prefix.getName() + "' prefix scopes! &7(&d" + StringUtils.join(scope.getScopes(), ", ") + "&7)"
-        )).send();
+        BackendCommandUtil.announceWhenSaved(sender, CorePlugin.getInstance().getPrefixHandler().pushUpdate(prefix), "save", "the '" + prefix.getName() + "' prefix", "Prefix Error",
+                CC.translate(
+                        "<blend:&3;&b>[Prefix Handler]</>&a " + senderName + " updated the '" + prefix.getName() + "' prefix scopes! &7(&d" + StringUtils.join(scope.getScopes(), ", ") + "&7)"
+                ), null);
     }
 
 }

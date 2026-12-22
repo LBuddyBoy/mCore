@@ -21,6 +21,12 @@ public class KillTagUpdatePacket extends ServerResponsePacket {
 
     @Override
     public void onReceiveExecuteServer() {
+        if (CoreAPI.getInstance().getKillTagHandler().isRemote()) {
+            // This server doesn't own Mongo; let the backend save it and publish the packet.
+            CoreAPI.getInstance().getKillTagHandler().pushUpdate(this.tag);
+            return;
+        }
+
         CoreAPI.getInstance().getKillTagHandler().updateTag(this.tag);
         CoreAPI.getInstance().getKillTagHandler().saveTag(this.tag);
     }

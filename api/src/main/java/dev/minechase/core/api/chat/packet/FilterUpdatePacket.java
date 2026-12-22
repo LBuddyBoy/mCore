@@ -21,6 +21,11 @@ public class FilterUpdatePacket extends ServerResponsePacket {
 
     @Override
     public void onReceiveExecuteServer() {
+        if (CoreAPI.getInstance().getChatHandler().isRemote()) {
+            CoreAPI.getInstance().getChatHandler().pushFilter(this.filter);
+            return;
+        }
+
         CoreAPI.getInstance().getChatHandler().updateFilter(this.filter);
         CoreAPI.getInstance().getChatHandler().saveFilter(this.filter);
     }

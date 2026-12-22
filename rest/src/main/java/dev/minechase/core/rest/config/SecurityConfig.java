@@ -3,6 +3,7 @@ package dev.minechase.core.rest.config;
 import dev.minechase.core.rest.model.Account;
 import dev.minechase.core.rest.service.AccountService;
 import dev.minechase.core.rest.security.EmailPasswordAuthProvider;
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -56,6 +57,9 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Spring builds error responses by forwarding to /error. Without this, every 400/404/409/500
+                        // raised by a controller comes back as an empty 401.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/**", "/actuator/health").permitAll()
                         .anyRequest().authenticated()

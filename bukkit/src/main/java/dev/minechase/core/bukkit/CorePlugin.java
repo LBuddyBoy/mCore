@@ -13,7 +13,12 @@ import dev.minechase.core.api.iphistory.IPHistoryHandler;
 import dev.minechase.core.api.log.LogHandler;
 import dev.minechase.core.api.note.NoteHandler;
 import dev.minechase.core.api.prefix.PrefixHandler;
+import dev.minechase.core.api.backend.ChatBackend;
+import dev.minechase.core.api.backend.DocumentBackend;
 import dev.minechase.core.api.backend.RankBackend;
+import dev.minechase.core.api.prefix.model.Prefix;
+import dev.minechase.core.api.tag.model.KillTag;
+import dev.minechase.core.api.tag.model.Tag;
 import dev.minechase.core.api.rank.RankHandler;
 import dev.minechase.core.api.season.SeasonVaultHandler;
 import dev.minechase.core.api.season.SeasonWrappedHandler;
@@ -24,6 +29,8 @@ import dev.minechase.core.api.sync.WebsiteSyncHandler;
 import dev.minechase.core.api.tag.KillTagHandler;
 import dev.minechase.core.api.tag.TagHandler;
 import dev.minechase.core.client.BackendClient;
+import dev.minechase.core.client.chat.ApiChatBackend;
+import dev.minechase.core.client.document.ApiDocumentBackend;
 import dev.minechase.core.client.rank.ApiRankBackend;
 import dev.minechase.core.bukkit.api.*;
 import dev.minechase.core.bukkit.api.hook.CorePlaceholderHook;
@@ -195,6 +202,10 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
         CommonsPlugin.getInstance().getPlaceholderHandler().registerProvider(new CorePlaceholderHook());
 
         RankBackend rankBackend = null;
+        DocumentBackend<Tag> tagBackend = null;
+        DocumentBackend<KillTag> killTagBackend = null;
+        DocumentBackend<Prefix> prefixBackend = null;
+        ChatBackend chatBackend = null;
 
         if (this.getConfig().getBoolean("backend.enabled", false)) {
             this.backendClient = new BackendClient(
@@ -204,6 +215,10 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
             );
 
             if (this.usesBackendFor("ranks")) rankBackend = new ApiRankBackend(this.backendClient);
+            if (this.usesBackendFor("tags")) tagBackend = new ApiDocumentBackend<>(this.backendClient, ApiDocumentBackend.TAGS, Tag::new, Tag::getId);
+            if (this.usesBackendFor("kill-tags")) killTagBackend = new ApiDocumentBackend<>(this.backendClient, ApiDocumentBackend.KILL_TAGS, KillTag::new, KillTag::getId);
+            if (this.usesBackendFor("prefixes")) prefixBackend = new ApiDocumentBackend<>(this.backendClient, ApiDocumentBackend.PREFIXES, Prefix::new, Prefix::getId);
+            if (this.usesBackendFor("chat")) chatBackend = new ApiChatBackend(this.backendClient);
         }
 
         this.modules.addAll(Arrays.asList(
@@ -227,14 +242,14 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
                 this.logHandler = new LogHandler(),
                 this.ipHistoryHandler = new IPHistoryHandler(),
                 this.permissionHandler = new BukkitPermissionHandler(),
-                this.prefixHandler = new PrefixHandler(),
-                this.tagHandler = new TagHandler(),
-                this.killTagHandler = new KillTagHandler(),
+                this.prefixHandler = new PrefixHandler(prefixBackend),
+                this.tagHandler = new TagHandler(tagBackend),
+                this.killTagHandler = new KillTagHandler(killTagBackend),
                 this.reportHandler = new BukkitReportHandler(),
                 this.noteHandler = new NoteHandler(),
                 this.discordSyncHandler = new DiscordSyncHandler(),
                 this.websiteSyncHandler = new WebsiteSyncHandler(),
-                this.chatHandler = new BukkitChatHandler(),
+                this.chatHandler = new BukkitChatHandler(chatBackend),
                 this.seasonVaultHandler = new SeasonVaultHandler(),
                 this.seasonWrappedHandler = new SeasonWrappedHandler(),
                 this.modModeHandler = new ModModeHandler(),

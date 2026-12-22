@@ -1,0 +1,28 @@
+package dev.minechase.core.client.document;
+
+import retrofit2.Response;
+import retrofit2.http.*;
+
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Backend routes shared by every simple id-keyed set (tags, kill-tags, prefixes...).
+ * {@code kind} is the set's path segment. Bodies are {@link dev.minechase.core.api.backend.BackendJson} strings:
+ * one document, or {@code {"values": [...]}} for the full list.
+ */
+public interface DocumentSetService {
+
+    @GET("api/internal/{kind}")
+    CompletableFuture<Response<String>> findAll(@Path("kind") String kind);
+
+    @GET("api/internal/{kind}/{id}")
+    CompletableFuture<Response<String>> find(@Path("kind") String kind, @Path("id") String id);
+
+    @Headers("Content-Type: application/json")
+    @PUT("api/internal/{kind}/{id}")
+    CompletableFuture<Response<String>> save(@Path("kind") String kind, @Path("id") String id, @Body String value);
+
+    @DELETE("api/internal/{kind}/{id}")
+    CompletableFuture<Response<String>> delete(@Path("kind") String kind, @Path("id") String id);
+
+}
