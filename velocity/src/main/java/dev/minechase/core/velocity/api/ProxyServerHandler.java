@@ -77,6 +77,15 @@ public class ProxyServerHandler extends ServerHandler {
     public void sendPlayerToServer(UUID playerUUID, String serverName) {
         CoreVelocity.getInstance().getProxy().getPlayer(playerUUID).ifPresentOrElse(player -> {
             CoreVelocity.getInstance().getProxy().getServer(serverName).ifPresentOrElse(server -> {
+                boolean alreadyConnected = player.getCurrentServer()
+                        .map(connection -> connection.getServerInfo().equals(server.getServerInfo()))
+                        .orElse(false);
+
+                if (alreadyConnected) {
+                    player.sendMessage(CC.translate("&cYou are already connected to " + server.getServerInfo().getName() + "."));
+                    return;
+                }
+
                 player.createConnectionRequest(server).connect().whenCompleteAsync(((result, throwable) -> {
                     if (result.isSuccessful()) return;
 
