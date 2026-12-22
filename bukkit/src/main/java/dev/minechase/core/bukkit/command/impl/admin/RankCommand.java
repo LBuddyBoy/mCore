@@ -336,7 +336,7 @@ public class RankCommand extends BaseCommand {
     }
 
     /**
-     * Tells every server to recalculate permissions for users with this rank.
+     * Tells every server to recalculate permissions for users with this rank or a rank that inherits it.
      */
     private void refreshPermissions(Rank rank) {
         CorePlugin.getInstance().getUserHandler().fetchUsersAsync().whenCompleteAsync((users, throwable) -> {
@@ -345,7 +345,11 @@ public class RankCommand extends BaseCommand {
                 return;
             }
 
-            users.stream().filter(user -> user.getRank() != null && (user.getRank().equals(rank) || rank.getValidInheritedRanks().contains(rank.getId()))).forEach(user -> {
+            users.stream().filter(user -> {
+                Rank userRank = user.getRank();
+
+                return userRank != null && (userRank.getId().equals(rank.getId()) || userRank.getValidInheritedRanks().contains(rank.getId()));
+            }).forEach(user -> {
                 new PlayerUpdatePermissionPacket(user.getUniqueId()).send();
             });
         });
