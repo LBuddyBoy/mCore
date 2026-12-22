@@ -65,10 +65,10 @@ public class ViewPrefixesMenu extends IPagedMenu {
             boolean active = user.getActivePrefix() != null && user.getActivePrefix().equals(this.prefix);
 
             if (active) {
-                user.getPersistentMetadata().remove(User.ACTIVE_TAG_KEY);
+                user.getPersistentMetadata().remove(User.ACTIVE_PREFIX_KEY);
                 player.sendMessage(CC.translate("<blend:&4;&c>You deactivated the " + prefix.getName() + " prefix.</>"));
             } else {
-                user.getPersistentMetadata().setUUID(User.ACTIVE_TAG_KEY, this.prefix.getId());
+                user.getPersistentMetadata().setUUID(User.ACTIVE_PREFIX_KEY, this.prefix.getId());
                 player.sendMessage(CC.translate("<blend:&2;&a>You activated the " + prefix.getName() + " prefix.</>"));
             }
 
