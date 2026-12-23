@@ -1,7 +1,7 @@
 package dev.minechase.core.api.tag.model;
 
 import dev.lbuddyboy.commons.api.util.Documented;
-import dev.minechase.core.api.api.IScoped;
+import dev.minechase.core.api.api.ScopedModel;
 import dev.minechase.core.api.api.MultiScope;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -14,7 +14,7 @@ import java.util.UUID;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class Tag extends Documented implements IScoped {
+public class Tag extends Documented implements ScopedModel {
 
     private final UUID id;
     private String name, displayName, suffix, materialString;

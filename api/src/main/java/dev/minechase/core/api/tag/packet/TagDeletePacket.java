@@ -1,38 +1,23 @@
 package dev.minechase.core.api.tag.packet;
 
+import dev.lbuddyboy.commons.api.redis.packet.Packet;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.packet.ServerResponsePacket;
 import dev.minechase.core.api.tag.model.Tag;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+/**
+ * Tells every server that a tag was deleted. Sent after Mongo has the change; it only updates caches.
+ */
 @AllArgsConstructor
 @Getter
-public class TagDeletePacket extends ServerResponsePacket {
+public class TagDeletePacket implements Packet {
 
     private final Tag tag;
-    private final String executeServer;
-
-    public TagDeletePacket(Tag tag) {
-        this.tag = tag;
-        this.executeServer = CoreAPI.getInstance().getServerName();
-    }
 
     @Override
-    public void onReceiveExecuteServer() {
-        if (CoreAPI.getInstance().getTagHandler().isRemote()) {
-            // This server doesn't own Mongo; let the backend save it and publish the packet.
-            CoreAPI.getInstance().getTagHandler().pushDelete(this.tag);
-            return;
-        }
-
-        CoreAPI.getInstance().getTagHandler().removeTag(this.tag);
-        CoreAPI.getInstance().getTagHandler().deleteTag(this.tag);
-    }
-
-    @Override
-    public void onReceiveOtherServer() {
-        CoreAPI.getInstance().getTagHandler().removeTag(this.tag);
+    public void receive() {
+        CoreAPI.getInstance().getTagHandler().receiveDelete(this.tag);
     }
 
 }

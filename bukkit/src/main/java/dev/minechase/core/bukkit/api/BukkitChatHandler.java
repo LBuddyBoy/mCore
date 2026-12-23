@@ -1,7 +1,7 @@
 package dev.minechase.core.bukkit.api;
 
 import dev.lbuddyboy.commons.util.CC;
-import dev.minechase.core.api.backend.ChatBackend;
+import dev.minechase.core.api.backend.ChatStore;
 import dev.minechase.core.api.chat.ChatHandler;
 import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.bukkit.CorePlugin;
@@ -15,8 +15,8 @@ public class BukkitChatHandler extends ChatHandler {
         super();
     }
 
-    public BukkitChatHandler(ChatBackend backend) {
-        super(backend);
+    public BukkitChatHandler(ChatStore store) {
+        super(store);
     }
 
     @Override

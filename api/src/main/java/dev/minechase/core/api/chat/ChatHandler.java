@@ -1,25 +1,17 @@
 package dev.minechase.core.api.chat;
 
-import com.mongodb.client.MongoCollection;
-import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.ReplaceOptions;
 import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.chat.model.ChatSettings;
-import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.api.backend.BackendStartup;
-import dev.minechase.core.api.backend.ChatBackend;
-import dev.minechase.core.api.chat.packet.FilterUpdatePacket;
+import dev.minechase.core.api.backend.ChatStore;
+import dev.minechase.core.api.backend.MongoChatStore;
+import dev.minechase.core.api.chat.model.ChatSettings;
 import lombok.AccessLevel;
 import lombok.Getter;
-import org.bson.Document;
-import org.bson.conversions.Bson;
 
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 
 @Getter
@@ -27,47 +19,33 @@ public class ChatHandler implements IModule {
 
     private static final long SETTINGS_TIMEOUT_SECONDS = 15;
 
-    private MongoCollection<Document> filterCollection, chatCollection;
+    private final ChatStore store;
     private List<String> filterList = new ArrayList<>();
     private ChatSettings localSettings;
     /**
-     * Null when this server reads and writes chat data in Mongo itself.
+     * True once the filter and settings have been loaded.
      */
-    private final ChatBackend backend;
+    private volatile boolean loaded;
     /**
-     * Completes (never exceptionally) when this server's newest filter edit is done.
+     * Complete (never exceptionally) when this server's newest filter edit or settings save is done.
      */
     @Getter(AccessLevel.NONE)
-    private CompletableFuture<Void> lastFilterEdit = CompletableFuture.completedFuture(null);
+    private CompletableFuture<Void> lastFilterEdit = CompletableFuture.completedFuture(null),
+            lastSettingsSave = CompletableFuture.completedFuture(null);
 
     public ChatHandler() {
-        this(null);
+        this(new MongoChatStore());
     }
 
-    public ChatHandler(ChatBackend backend) {
-        this.backend = backend;
-    }
-
-    /**
-     * @return true if the chat filter and chat settings go through the backend API instead of Mongo
-     */
-    public boolean isRemote() {
-        return this.backend != null;
+    public ChatHandler(ChatStore store) {
+        this.store = store;
     }
 
     @Override
     public void load() {
-        if (this.isRemote()) {
-            this.filterList = new ArrayList<>(BackendStartup.load("the chat filter", this.backend::fetchFilter));
-            this.localSettings = BackendStartup.load("chat settings", () -> this.backend.fetchSettings(CoreAPI.getInstance().getServerName()));
-            return;
-        }
-
-        this.filterCollection = CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Filter");
-        this.chatCollection = CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Chat");
-
-        this.filterList = this.readFilter();
-        this.loadSettings();
+        this.filterList = new ArrayList<>(BackendStartup.load("the chat filter", this.store.getSource(), this.store::fetchFilter));
+        this.localSettings = BackendStartup.load("chat settings", this.store.getSource(), () -> this.store.fetchSettings(CoreAPI.getInstance().getServerName()));
+        this.loaded = true;
     }
 
     @Override
@@ -75,96 +53,42 @@ public class ChatHandler implements IModule {
 
     }
 
-    private void loadSettings() {
-        this.localSettings = this.getSettings(CoreAPI.getInstance().getServerName());
-    }
+    /**
+     * Slow chat and chat mute already apply locally; saving only keeps them across restarts.
+     */
+    private synchronized void saveSettings() {
+        ChatSettings snapshot = new ChatSettings(this.localSettings.toDocument());
 
-    public void saveSettings(ChatSettings settings) {
-        if (this.isRemote()) {
-            // Slow chat and chat mute already apply locally; saving only keeps them across restarts.
-            this.backend.saveSettings(settings).exceptionally(throwable -> {
-                CoreAPI.getInstance().warning("Couldn't save chat settings for " + settings.getServerName() + " through the backend API: " + throwable.getMessage());
-                return null;
-            });
-            return;
-        }
-
-        Bson filter = Filters.eq("serverName", settings.getServerName());
-
-        this.chatCollection.replaceOne(filter, settings.toDocument(), new ReplaceOptions().upsert(true));
-    }
-
-    public ChatSettings getSettings(String serverName) {
-        if (this.isRemote()) {
-            try {
-                return this.backend.fetchSettings(serverName).get(SETTINGS_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-            } catch (Exception e) {
-                throw new IllegalStateException("Couldn't load chat settings for " + serverName + " from the backend API", e);
-            }
-        }
-
-        ChatSettings settings = null;
-        Document document = this.chatCollection.find(Filters.eq("serverName", serverName)).first();
-
-        if (document == null) {
-            settings = new ChatSettings(serverName);
-            this.saveSettings(settings);
-        } else {
-            settings = new ChatSettings(document);
-        }
-
-        return settings;
+        this.lastSettingsSave = this.lastSettingsSave.thenCompose(ignored -> this.store.saveSettings(snapshot)).exceptionally(throwable -> {
+            CoreAPI.getInstance().warning("Couldn't save chat settings for " + snapshot.getServerName() + " to " + this.store.getSource() + ": " + throwable.getMessage());
+            return null;
+        });
     }
 
     protected void slowChat(int secondsDelay, long duration) {
         this.localSettings.setSlowDelay(secondsDelay);
         this.localSettings.setSlowDuration(duration);
         this.localSettings.setSlowedAt(System.currentTimeMillis());
-        this.saveSettings(this.localSettings);
+        this.saveSettings();
     }
 
     protected void unslowChat() {
         this.localSettings.setSlowDelay(0L);
         this.localSettings.setSlowDuration(0L);
         this.localSettings.setSlowedAt(0L);
-        this.saveSettings(this.localSettings);
+        this.saveSettings();
     }
 
     protected void mute(long duration) {
         this.localSettings.setMuteDuration(duration);
         this.localSettings.setMutedAt(System.currentTimeMillis());
-        this.saveSettings(this.localSettings);
+        this.saveSettings();
     }
 
     protected void unmute() {
         this.localSettings.setMuteDuration(0L);
         this.localSettings.setMutedAt(0L);
-        this.saveSettings(this.localSettings);
-    }
-
-    /**
-     * Reads the filter from Mongo, saving the default words first if there is none yet.
-     * Only for servers that own Mongo (the backend, or a server not using the backend).
-     */
-    public List<String> readFilter() {
-        Document document = this.filterCollection.find(Filters.eq("settings", true)).first();
-
-        if (document == null) {
-            List<String> defaults = new ArrayList<>(Arrays.asList(
-                    "nigger",
-                    "nigga",
-                    "faggot",
-                    "bean",
-                    "beaner",
-                    "gook",
-                    "chink"
-            ));
-
-            this.saveFilter(defaults);
-            return defaults;
-        }
-
-        return new ArrayList<>(document.getList("filter", String.class, new ArrayList<>()));
+        this.saveSettings();
     }
 
     public void updateFilter(List<String> newFilter) {
@@ -197,9 +121,7 @@ public class ChatHandler implements IModule {
      */
     private synchronized CompletableFuture<Boolean> editFilter(Predicate<List<String>> edit) {
         CompletableFuture<Boolean> result = this.lastFilterEdit
-                .thenComposeAsync(ignored -> this.isRemote()
-                        ? this.backend.fetchFilter()
-                        : CompletableFuture.completedFuture(this.readFilter()), CoreAPI.POOL)
+                .thenCompose(ignored -> this.store.fetchFilter())
                 .thenCompose(filter -> {
                     if (edit.test(filter)) return this.pushFilter(filter).thenApply(ignored -> true);
 
@@ -212,32 +134,10 @@ public class ChatHandler implements IModule {
     }
 
     /**
-     * Saves the filter and tells every server. Without a backend this blocks on Mongo, so don't call it on the main thread.
+     * Saves the filter and tells every server.
      */
     public CompletableFuture<Void> pushFilter(List<String> newFilter) {
-        if (!this.isRemote()) {
-            this.saveFilter(newFilter);
-            this.updateFilter(newFilter);
-            // Already saved, so no server needs to execute it.
-            new FilterUpdatePacket(newFilter, null).send();
-            return CompletableFuture.completedFuture(null);
-        }
-
-        return this.backend.saveFilter(newFilter).thenRun(() -> this.updateFilter(newFilter));
+        return this.store.saveFilter(newFilter).thenRun(() -> this.updateFilter(newFilter));
     }
-
-    public void saveFilter(List<String> newFilter) {
-        if (this.isRemote()) {
-            throw new IllegalStateException("This server uses the backend API for chat; use pushFilter instead.");
-        }
-
-        Document document = new Document();
-
-        document.put("settings", true);
-        document.put("filter", newFilter);
-
-        this.filterCollection.replaceOne(Filters.eq("settings", true), document, new ReplaceOptions().upsert(true));
-    }
-
 
 }

@@ -8,18 +8,19 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 /**
- * Keeps a handler's in-memory map in step with the backend API.
+ * Keeps a handler's in-memory map in step with its {@link DocumentStore}.
  * <p>
  * Commands edit the cached object itself and then save the whole thing, so three things need care:
  * <ul>
  *     <li>Saves of the same value go out one at a time, in order, so an older copy can't land last.</li>
- *     <li>The backend publishes a packet for every save, including this server's own. While this server is editing a
- *     value, those packets may be older than the cached object, so the backend is asked for its copy instead.</li>
- *     <li>If a save fails, the cached value goes back to the last copy the backend is known to have.</li>
+ *     <li>Every save sends a packet, which this server also gets for its own saves. While this server is editing a
+ *     value, those packets may be older than the cached object, so the store is asked for its copy instead.</li>
+ *     <li>If a save fails, the cached value goes back to the last copy the store is known to have.</li>
  * </ul>
  */
 public final class BackedCache<T> {
@@ -30,13 +31,14 @@ public final class BackedCache<T> {
     private static final long LATE_PACKET_NANOS = TimeUnit.SECONDS.toNanos(10);
 
     private final String label;
-    private final DocumentBackend<T> backend;
+    private final DocumentStore<T> store;
     private final Map<UUID, T> cache;
     private final Function<T, UUID> idOf;
     private final UnaryOperator<T> copier;
+    private final Consumer<UUID> onUpdate;
 
     /**
-     * Separate copies of what the backend last confirmed, untouched by edits to the cached objects.
+     * Separate copies of what the store last confirmed, untouched by edits to the cached objects.
      */
     private final Map<UUID, T> confirmed = new HashMap<>();
     private final Map<UUID, Writes> writes = new HashMap<>();
@@ -44,32 +46,34 @@ public final class BackedCache<T> {
     /**
      * @param label  plural name for logs, e.g. "tags"
      * @param copier makes an independent copy of a value
+     * @param onUpdate called with a value's id after a saved copy of it reached the cache, except by {@link #load()}
      */
-    public BackedCache(String label, DocumentBackend<T> backend, Map<UUID, T> cache, Function<T, UUID> idOf, UnaryOperator<T> copier) {
+    public BackedCache(String label, DocumentStore<T> store, Map<UUID, T> cache, Function<T, UUID> idOf, UnaryOperator<T> copier, Consumer<UUID> onUpdate) {
         this.label = label;
-        this.backend = backend;
+        this.store = store;
         this.cache = cache;
         this.idOf = idOf;
         this.copier = copier;
+        this.onUpdate = onUpdate;
     }
 
     /**
-     * Fills the cache from the backend. Blocking; only call at startup.
+     * Fills the cache from the store. Blocking; only call at startup.
      *
-     * @throws IllegalStateException if the backend can't be reached (see {@link BackendStartup}), so the plugin doesn't run with an empty cache
+     * @throws IllegalStateException if the store can't be reached (see {@link BackendStartup}), so the server doesn't run with an empty cache
      */
     public void load() {
-        List<T> loaded = BackendStartup.load(this.label, this.backend::fetchAll);
+        List<T> loaded = BackendStartup.load(this.label, this.store.getSource(), this.store::fetchAll);
 
         synchronized (this) {
             loaded.forEach(this::apply);
         }
 
-        CoreAPI.getInstance().info("Loaded " + loaded.size() + " " + this.label + " from the backend API.");
+        CoreAPI.getInstance().info("Loaded " + loaded.size() + " " + this.label + " from " + this.store.getSource() + ".");
     }
 
     /**
-     * Saves through the backend, after any earlier saves of the same value.
+     * Saves to the store, after any earlier saves of the same value.
      * If it fails, the cache goes back to the last confirmed copy. Saves already waiting behind it contain the same
      * failed edit, so they fail too.
      */
@@ -89,7 +93,7 @@ public final class BackedCache<T> {
                     if (state.failures != failuresBefore) return CompletableFuture.<Void>failedFuture(state.lastFailure);
                 }
 
-                return this.backend.save(snapshot);
+                return this.store.save(snapshot);
             }).handle((ignored, throwable) -> {
                 synchronized (this) {
                     if (throwable == null) {
@@ -102,6 +106,7 @@ public final class BackedCache<T> {
                 }
 
                 this.finish(id, state, throwable != null);
+                if (throwable == null) this.notifyUpdated(id);
                 return throwable;
             });
 
@@ -112,7 +117,7 @@ public final class BackedCache<T> {
     }
 
     /**
-     * Deletes through the backend, after any earlier saves of the same value.
+     * Deletes from the store, after any earlier saves of the same value.
      */
     public CompletableFuture<Void> delete(T value) {
         UUID id = this.idOf.apply(value);
@@ -121,7 +126,7 @@ public final class BackedCache<T> {
         synchronized (this) {
             Writes state = this.begin(id);
 
-            outcome = state.last.thenCompose(ignored -> this.backend.delete(id)).handle((ignored, throwable) -> {
+            outcome = state.last.thenCompose(ignored -> this.store.delete(value)).handle((ignored, throwable) -> {
                 if (throwable == null) {
                     synchronized (this) {
                         this.forget(id);
@@ -139,41 +144,45 @@ public final class BackedCache<T> {
     }
 
     /**
-     * Handles an update packet from the backend or another server.
+     * Handles an update packet.
      */
     public void receiveUpdate(T value) {
         UUID id = this.idOf.apply(value);
 
-        this.receive(id, () -> this.apply(value));
+        if (this.receive(id, () -> this.apply(value))) this.notifyUpdated(id);
     }
 
     /**
-     * Handles a delete packet from the backend or another server.
+     * Handles a delete packet.
      */
     public void receiveDelete(UUID id) {
         this.receive(id, () -> this.forget(id));
     }
 
-    private void receive(UUID id, Runnable apply) {
+    /**
+     * @return true if the packet was applied, false if the store is asked for its copy instead
+     */
+    private boolean receive(UUID id, Runnable apply) {
         synchronized (this) {
             Writes state = this.writes.get(id);
 
             if (state == null || (state.pending == 0 && System.nanoTime() - state.finishedAt > LATE_PACKET_NANOS)) {
                 apply.run();
-                return;
+                return true;
             }
 
             if (state.pending > 0) {
                 state.refreshWhenDone = true;
-                return;
+                return false;
             }
         }
 
         this.refresh(id);
+        return false;
     }
 
     /**
-     * Replaces the cached copy with the backend's copy (or drops it if the backend has none),
+     * Replaces the cached copy with the store's copy (or drops it if the store has none),
      * unless this server starts another save before the answer arrives.
      */
     private void refresh(UUID id) {
@@ -186,9 +195,9 @@ public final class BackedCache<T> {
             refresh = ++state.refreshes;
         }
 
-        this.backend.fetch(id).whenComplete((value, throwable) -> {
+        this.store.fetch(id).whenComplete((value, throwable) -> {
             if (throwable != null) {
-                CoreAPI.getInstance().warning("Couldn't reload " + this.label + " entry " + id + " from the backend API: " + throwable.getMessage());
+                CoreAPI.getInstance().warning("Couldn't reload " + this.label + " entry " + id + " from " + this.store.getSource() + ": " + throwable.getMessage());
                 return;
             }
 
@@ -201,7 +210,20 @@ public final class BackedCache<T> {
                     this.apply(value);
                 }
             }
+
+            if (value != null) this.notifyUpdated(id);
         });
+    }
+
+    /**
+     * Never call while holding the lock. Doesn't throw, so a failing listener can't make a finished save look failed.
+     */
+    private void notifyUpdated(UUID id) {
+        try {
+            this.onUpdate.accept(id);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private Writes begin(UUID id) {
@@ -216,7 +238,7 @@ public final class BackedCache<T> {
         synchronized (this) {
             state.pending--;
             state.finishedAt = System.nanoTime();
-            // A failed call may still have reached the backend (e.g. a timeout), so check what it has.
+            // A failed call may still have reached the store (e.g. a timeout), so check what it has.
             if (failed) state.refreshWhenDone = true;
             if (state.pending > 0 || !state.refreshWhenDone) return;
 
