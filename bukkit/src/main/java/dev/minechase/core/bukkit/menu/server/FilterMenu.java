@@ -50,7 +50,8 @@ public class FilterMenu extends IPagedMenu {
     public Map<Integer, IButton> getGlobalButtons(Player player) {
         Map<Integer, IButton> buttons = new HashMap<>();
 
-        buttons.put(1, new BackButton(ServersMenu::new));
+        // /filter edit also opens this menu, for staff who may not have access to /servers.
+        if (player.hasPermission("core.command.servers")) buttons.put(1, new BackButton(ServersMenu::new));
         buttons.put(5, new AddButton());
 
         return buttons;
