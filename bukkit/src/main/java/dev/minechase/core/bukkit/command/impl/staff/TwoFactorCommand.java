@@ -13,6 +13,7 @@ import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.menu.ViewGrantsMenu;
 import dev.minechase.core.bukkit.model.AsyncCorePlayer;
 import dev.minechase.core.bukkit.util.totp.DisclaimerPrompt;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import dev.minechase.core.bukkit.util.totp.TotpUtil;
 import dev.minechase.core.bukkit.util.totp.TwoFactorUtil;
 import org.bukkit.command.CommandSender;
@@ -96,9 +97,8 @@ public class TwoFactorCommand extends BaseCommand {
             user.getPersistentMetadata().remove(CoreConstants.TOTP_SETUP_KEY);
             user.getPersistentMetadata().remove(CoreConstants.TOTP_CODE_KEY);
 
-            user.save(true);
-
-            sender.sendMessage(CC.translate("&aReset " + user.getName() + "'s 2fa data."));
+            BackendCommandUtil.announceWhenSaved(sender, user.saveNow(), "reset", user.getName() + "'s 2FA", "2FA Error", null,
+                    () -> sender.sendMessage(CC.translate("&aReset " + user.getName() + "'s 2fa data.")));
         }, (throwable -> sender.sendMessage(CoreConstants.INVALID_NAME(player))));
     }
 

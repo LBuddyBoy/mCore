@@ -17,13 +17,14 @@ public class BukkitReportHandler extends ReportHandler {
         Tasks.runAsyncTimer(() -> {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 User user = CorePlugin.getInstance().getUserHandler().getUser(player.getUniqueId());
-                if (user.getPendingMessages().isEmpty()) continue;
+                if (user == null || user.getPendingMessages().isEmpty()) continue;
 
                 for (String message : user.getPendingMessages()) {
                     player.sendMessage(CC.translate(message));
                 }
 
                 user.getPendingMessages().clear();
+                user.save();
             }
         }, 20, 20);
     }

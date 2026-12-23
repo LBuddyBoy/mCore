@@ -11,8 +11,9 @@ import dev.minechase.core.api.util.UUIDUtils;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.menu.disguise.DisguiseNameMenu;
 import dev.minechase.core.bukkit.model.AsyncCorePlayer;
-import dev.minechase.core.bukkit.packet.StaffMessagePacket;
-import dev.minechase.core.bukkit.packet.UnDisguisePacket;
+import dev.minechase.core.bukkit.packet.PlayerMessagePacket;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 @CommandAlias("disguise")
@@ -52,8 +53,18 @@ public class DisguiseCommand extends BaseCommand {
                 return;
             }
 
-            new UnDisguisePacket(sender.getUniqueId(), user.getUniqueId()).send();
-            new StaffMessagePacket("&4[Disguise] &4" + UUIDUtils.getName(sender.getUniqueId()) + "&c removed &e" + user.getName() + "'s&c disguise.").send();
+            user.undisguise();
+
+            // The server they are on takes the disguise off when it hears about the save.
+            BackendCommandUtil.announceWhenSaved(sender, user.saveNow(), "remove", user.getName() + "'s disguise", "Disguise Error",
+                    "&4[Disguise] &4" + UUIDUtils.getName(sender.getUniqueId()) + "&c removed &e" + user.getName() + "'s&c disguise.",
+                    () -> {
+                        Player target = Bukkit.getPlayer(user.getUniqueId());
+
+                        if (target != null) CorePlugin.getInstance().getUserHandler().hideDisguise(target);
+
+                        new PlayerMessagePacket("&4" + UUIDUtils.getName(sender.getUniqueId()) + "&c deactivated your disguise.", user.getUniqueId()).send();
+                    });
         }, (throwable -> sender.sendMessage(CC.translate("<blend:&4;&c>No player with the name '" + player.getName() + "' exists.</>"))));
     }
 

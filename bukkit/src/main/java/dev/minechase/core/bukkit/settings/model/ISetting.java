@@ -53,6 +53,7 @@ public interface ISetting {
         Player player = Bukkit.getPlayer(playerUUID);
 
         metadata.setBoolean("settings_" + getId(), toggle);
+        user.save();
 
         if (player != null) {
             if (toggle) {

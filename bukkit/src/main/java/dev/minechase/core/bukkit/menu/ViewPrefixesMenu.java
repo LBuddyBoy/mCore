@@ -72,6 +72,8 @@ public class ViewPrefixesMenu extends IPagedMenu {
                 player.sendMessage(CC.translate("<blend:&2;&a>You activated the " + prefix.getName() + " prefix.</>"));
             }
 
+            // Right away, so it is already there if they switch servers.
+            user.save();
             updateMenu(player, true);
         }
     }

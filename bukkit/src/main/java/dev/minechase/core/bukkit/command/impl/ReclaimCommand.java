@@ -11,7 +11,7 @@ import dev.minechase.core.api.user.model.UserMetadata;
 import dev.minechase.core.api.util.UUIDUtils;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.model.AsyncCorePlayer;
-import dev.minechase.core.bukkit.packet.ReclaimResetPacket;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import dev.minechase.core.bukkit.reclaim.Reclaim;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -63,8 +63,18 @@ public class ReclaimCommand extends BaseCommand {
     @CommandCompletion("@players")
     public void reset(CommandSender sender, @Name("player") AsyncCorePlayer player) {
         player.getUUID().whenCompleteExcept(playerUUID -> {
-            new ReclaimResetPacket(playerUUID, CorePlugin.getInstance().getServerName()).send();
-            sender.sendMessage(CC.blend("[Reclaim Handler] Successfully reset " + UUIDUtils.getName(playerUUID) + "'s reclaim!", "&a", "&7"));
+            CorePlugin.getInstance().getUserHandler().getOrCreateAsync(playerUUID).thenCompose(user -> {
+                user.getPersistentMetadata().remove(CorePlugin.getInstance().getServerName() + "-reclaimed");
+
+                return user.saveNow();
+            }).whenComplete((ignored, throwable) -> {
+                if (throwable != null) {
+                    BackendCommandUtil.reportFailure(sender, "reset", player.getName() + "'s reclaim", "Reclaim Error", throwable);
+                    return;
+                }
+
+                sender.sendMessage(CC.blend("[Reclaim Handler] Successfully reset " + UUIDUtils.getName(playerUUID) + "'s reclaim!", "&a", "&7"));
+            });
         }, (throwable -> sender.sendMessage(CC.translate("<blend:&4;&c>No player with the name '" + player.getName() + "' exists.</>"))));
     }
 

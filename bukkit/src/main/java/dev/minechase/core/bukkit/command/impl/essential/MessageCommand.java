@@ -43,7 +43,7 @@ public class MessageCommand extends BaseCommand {
 
             User senderUser = CorePlugin.getInstance().getUserHandler().getUsers().get(senderPlayer.getUniqueId());
 
-            if (targetUser.getBlockedPlayers().contains(target.getPlayer().getUniqueId())) {
+            if (targetUser.getBlockedPlayers().contains(senderPlayer.getUniqueId())) {
                 sender.sendMessage(CC.translate("&c[Message Error] That player has you blocked."));
                 return;
             }
@@ -84,9 +84,6 @@ public class MessageCommand extends BaseCommand {
 
                 senderUser.getLocalMetadata().setUUID("lastMessaged", targetUser.getUniqueId());
                 targetUser.getLocalMetadata().setUUID("lastMessaged", senderPlayer.getUniqueId());
-
-                targetUser.save();
-                senderUser.save();
 
                 for (Player player : Bukkit.getOnlinePlayers()) {
                     if (!player.hasPermission("core.command.chatspy")) continue;

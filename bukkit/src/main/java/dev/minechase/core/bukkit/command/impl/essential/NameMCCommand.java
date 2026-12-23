@@ -13,6 +13,7 @@ import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.command.impl.admin.GrantsCommand;
 import dev.minechase.core.bukkit.model.AsyncCorePlayer;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import dev.minechase.core.bukkit.util.NameMCUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -72,8 +73,8 @@ public class NameMCCommand extends BaseCommand {
     public void resetnamemc(CommandSender sender, @Name("target") AsyncCorePlayer player) {
         player.getUser().whenCompleteExcept(user -> {
             user.getPersistentMetadata().setBoolean("nameMCLiked", false);
-            user.save();
-            sender.sendMessage(CC.translate("&aSuccessfully reset " + user.getName() + "'s namemc reward status."));
+            BackendCommandUtil.announceWhenSaved(sender, user.saveNow(), "reset", user.getName() + "'s namemc reward status", "Free Rank Error", null,
+                    () -> sender.sendMessage(CC.translate("&aSuccessfully reset " + user.getName() + "'s namemc reward status.")));
         }, (throwable -> sender.sendMessage(CC.translate("<blend:&4;&c>No player with the name '" + player.getName() + "' exists.</>"))));
     }
 

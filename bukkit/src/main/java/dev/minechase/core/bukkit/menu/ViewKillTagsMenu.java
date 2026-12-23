@@ -73,6 +73,8 @@ public class ViewKillTagsMenu extends IPagedMenu {
                 player.sendMessage(CC.translate("<blend:&2;&a>You activated the " + tag.getName() + " kill tag.</>"));
             }
 
+            // Right away, so it is already there if they switch servers.
+            user.save();
             updateMenu(player, true);
         }
     }

@@ -101,6 +101,7 @@ public class Report extends Documented implements ISendable, IRemovable {
                     "&eMessage&7: &c" + this.removedReason,
                     " "
             ), "\n"));
+            user.save();
         });
     }
 
