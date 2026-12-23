@@ -27,9 +27,7 @@ public class InternalPunishmentController extends InternalPlayerDocumentControll
      */
     @GetMapping(params = "ip", produces = MediaType.APPLICATION_JSON_VALUE)
     public String findByIp(@RequestParam String ip) {
-        this.loadedHandler();
-
-        return toJson(this.handler().getStore().fetchByIp(ip).join());
+        return InternalApi.toJson(InternalApi.loaded(this.handler()).getStore().fetchByIp(ip).join());
     }
 
     /**
@@ -37,9 +35,7 @@ public class InternalPunishmentController extends InternalPlayerDocumentControll
      */
     @GetMapping(value = "/not-removed", produces = MediaType.APPLICATION_JSON_VALUE)
     public String findNotRemoved(@RequestParam(required = false) PunishmentType type) {
-        this.loadedHandler();
-
-        return toJson(this.handler().getStore().fetchNotRemoved(type).join());
+        return InternalApi.toJson(InternalApi.loaded(this.handler()).getStore().fetchNotRemoved(type).join());
     }
 
 }

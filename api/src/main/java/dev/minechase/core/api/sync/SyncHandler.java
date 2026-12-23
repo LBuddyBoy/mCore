@@ -3,10 +3,10 @@ package dev.minechase.core.api.sync;
 import com.github.benmanes.caffeine.cache.AsyncLoadingCache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import dev.lbuddyboy.commons.api.util.Documented;
-import dev.lbuddyboy.commons.api.util.IModule;
-import dev.minechase.core.api.backend.SyncStore;
+import dev.minechase.core.api.backend.StoreHandler;
 import dev.minechase.core.api.sync.model.SyncCode;
 import dev.minechase.core.api.sync.model.SyncLink;
+import dev.minechase.core.api.sync.store.SyncStore;
 import org.bson.Document;
 
 import java.util.UUID;
@@ -20,38 +20,18 @@ import java.util.function.Function;
  * {@link SyncStore} decides where links and codes are saved. Links are kept in memory for a while after they are used,
  * and packets only update that memory. Codes are always read from the store.
  */
-public abstract class SyncHandler<T extends Documented & SyncLink> implements IModule {
+public abstract class SyncHandler<T extends Documented & SyncLink> extends StoreHandler<SyncStore<T>> {
 
-    private final SyncStore<T> store;
     private final Function<Document, T> parser;
     private final AsyncLoadingCache<UUID, T> byPlayer;
     private final AsyncLoadingCache<String, T> byAccount;
-    private volatile boolean loaded;
 
     protected SyncHandler(SyncStore<T> store, Function<Document, T> parser) {
-        this.store = store;
+        super(store);
         this.parser = parser;
         // Players without a link aren't kept in memory, and neither are failed lookups.
         this.byPlayer = Caffeine.newBuilder().expireAfterAccess(10, TimeUnit.MINUTES).buildAsync((playerUUID, executor) -> store.fetchByPlayer(playerUUID));
         this.byAccount = Caffeine.newBuilder().expireAfterAccess(10, TimeUnit.MINUTES).buildAsync((accountId, executor) -> store.fetchByAccount(accountId));
-    }
-
-    @Override
-    public void load() {
-        this.store.prepare();
-        this.loaded = true;
-    }
-
-    @Override
-    public void unload() {
-    }
-
-    public SyncStore<T> getStore() {
-        return this.store;
-    }
-
-    public boolean isLoaded() {
-        return this.loaded;
     }
 
     public T parse(Document document) {

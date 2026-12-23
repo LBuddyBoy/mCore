@@ -1,8 +1,8 @@
 package dev.minechase.core.bukkit.api;
 
 import dev.lbuddyboy.commons.util.CC;
-import dev.minechase.core.api.backend.ChatStore;
 import dev.minechase.core.api.chat.ChatHandler;
+import dev.minechase.core.api.chat.store.ChatStore;
 import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.bukkit.CorePlugin;
 import org.bukkit.Bukkit;

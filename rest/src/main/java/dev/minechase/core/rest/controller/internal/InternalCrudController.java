@@ -3,8 +3,7 @@ package dev.minechase.core.rest.controller.internal;
 import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.api.IdentifiedModel;
 import dev.minechase.core.api.backend.BackendJson;
-import dev.minechase.core.api.backend.DocumentHandler;
-import org.bson.Document;
+import dev.minechase.core.api.backend.document.DocumentHandler;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -15,7 +14,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -54,9 +52,7 @@ public abstract class InternalCrudController<T extends Documented & IdentifiedMo
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     public String findAll() {
         // Read Mongo rather than the cache, so changes made there by hand show up.
-        List<Document> values = this.loadedHandler().getStore().fetchAll().join().stream().map(Documented::toDocument).toList();
-
-        return BackendJson.toJson(new Document("values", values));
+        return InternalApi.toJson(this.loadedHandler().getStore().fetchAll().join());
     }
 
     @GetMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -98,11 +94,7 @@ public abstract class InternalCrudController<T extends Documented & IdentifiedMo
     }
 
     private DocumentHandler<T> loadedHandler() {
-        DocumentHandler<T> handler = this.handler();
-
-        if (!handler.isLoaded()) throw InternalApi.starting();
-
-        return handler;
+        return InternalApi.loaded(this.handler());
     }
 
 }

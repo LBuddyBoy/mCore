@@ -1,0 +1,87 @@
+package dev.minechase.core.api.backend.document;
+
+import dev.lbuddyboy.commons.api.util.Documented;
+import dev.minechase.core.api.api.IdentifiedModel;
+import dev.minechase.core.api.backend.StoreHandler;
+import lombok.AccessLevel;
+import lombok.Getter;
+import org.bson.Document;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+
+/**
+ * Handler for a small set of models that every server keeps in memory: ranks, tags, reports and so on.
+ * <p>
+ * {@link DocumentStore} decides where they are saved. Everything else works the same with either store:
+ * the store saves, then a packet goes out, and packets only update caches.
+ */
+@Getter
+public abstract class DocumentHandler<T extends Documented & IdentifiedModel> extends StoreHandler<DocumentStore<T>> {
+
+    @Getter(AccessLevel.PROTECTED)
+    private final Map<UUID, T> values = new ConcurrentHashMap<>();
+    @Getter(AccessLevel.NONE)
+    private final BackedCache<T> cache;
+    @Getter(AccessLevel.NONE)
+    private final Function<Document, T> parser;
+
+    /**
+     * @param label plural name for logs, e.g. "tags"
+     */
+    protected DocumentHandler(String label, DocumentStore<T> store, Function<Document, T> parser) {
+        super(store);
+        this.parser = parser;
+        this.cache = new BackedCache<>(label, store, this.values, T::getId, value -> parser.apply(value.toDocument()), this::onUpdated);
+    }
+
+    @Override
+    protected void loadData() {
+        // Throws if the data can't be loaded, so the server doesn't run without it.
+        this.cache.load();
+    }
+
+    public T parse(Document document) {
+        return this.parser.apply(document);
+    }
+
+    /**
+     * Saves a new or changed value and tells every server. The change shows on this server right away.
+     * If it can't be saved, the future fails and this server goes back to the last saved copy.
+     */
+    public CompletableFuture<Void> pushUpdate(T value) {
+        return this.cache.save(value);
+    }
+
+    /**
+     * Deletes a value everywhere. If it can't be deleted, the future fails and nothing changes.
+     */
+    public CompletableFuture<Void> pushDelete(T value) {
+        return this.cache.delete(value);
+    }
+
+    /**
+     * Handles an update packet. Only updates this server's cache; use {@link #pushUpdate} to save.
+     */
+    public void receiveUpdate(T value) {
+        this.cache.receiveUpdate(value);
+    }
+
+    /**
+     * Handles a delete packet. Only updates this server's cache; use {@link #pushDelete} to delete.
+     */
+    public void receiveDelete(T value) {
+        this.cache.receiveDelete(value.getId());
+    }
+
+    /**
+     * Called after a saved value reached this server's cache, whichever server changed it. Not called while loading.
+     */
+    protected void onUpdated(UUID id) {
+
+    }
+
+}

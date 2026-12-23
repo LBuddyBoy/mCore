@@ -1,12 +1,12 @@
 package dev.minechase.core.api.iphistory;
 
-import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.backend.BackendRetry;
-import dev.minechase.core.api.backend.IPHistoryStore;
-import dev.minechase.core.api.backend.MongoIPHistoryStore;
+import dev.minechase.core.api.backend.StoreHandler;
 import dev.minechase.core.api.iphistory.model.Alt;
 import dev.minechase.core.api.iphistory.model.HistoricalIP;
+import dev.minechase.core.api.iphistory.store.IPHistoryStore;
+import dev.minechase.core.api.iphistory.store.MongoIPHistoryStore;
 import dev.minechase.core.api.log.model.impl.IPChangedLog;
 import lombok.Getter;
 
@@ -18,28 +18,14 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Getter
-public class IPHistoryHandler implements IModule {
-
-    private final IPHistoryStore store;
-    private volatile boolean loaded;
+public class IPHistoryHandler extends StoreHandler<IPHistoryStore> {
 
     public IPHistoryHandler() {
         this(new MongoIPHistoryStore());
     }
 
     public IPHistoryHandler(IPHistoryStore store) {
-        this.store = store;
-    }
-
-    @Override
-    public void load() {
-        this.store.prepare();
-        this.loaded = true;
-    }
-
-    @Override
-    public void unload() {
-
+        super(store);
     }
 
     /**

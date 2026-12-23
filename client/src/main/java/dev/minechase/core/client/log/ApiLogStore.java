@@ -1,13 +1,13 @@
 package dev.minechase.core.client.log;
 
 import dev.minechase.core.api.backend.BackendJson;
-import dev.minechase.core.api.backend.LogStore;
 import dev.minechase.core.api.log.model.CoreLog;
 import dev.minechase.core.api.log.model.CoreLogType;
 import dev.minechase.core.api.log.model.LogQuery;
+import dev.minechase.core.api.log.store.LogStore;
+import dev.minechase.core.client.ApiStore;
 import dev.minechase.core.client.BackendClient;
 import dev.minechase.core.client.BackendException;
-import org.bson.Document;
 
 import java.util.List;
 import java.util.UUID;
@@ -16,17 +16,10 @@ import java.util.concurrent.CompletableFuture;
 /**
  * Reads and saves logs through the backend API.
  */
-public class ApiLogStore implements LogStore {
-
-    private final LogService service;
+public class ApiLogStore extends ApiStore<LogService> implements LogStore {
 
     public ApiLogStore(BackendClient client) {
-        this.service = client.create(LogService.class);
-    }
-
-    @Override
-    public String getSource() {
-        return BackendClient.SOURCE;
+        super(client, LogService.class);
     }
 
     @Override
@@ -35,8 +28,7 @@ public class ApiLogStore implements LogStore {
                 toString(query.target()), toString(query.sender()), query.server(),
                 query.type() == null ? null : query.type().name(),
                 query.before(), toString(query.beforeId()), query.limit()
-        ).thenApply(response -> BackendJson.parse(BackendException.check(response))
-                .getList("values", Document.class).stream().map(CoreLog::fromDocument).toList());
+        ).thenApply(response -> parseList(response, CoreLog::fromDocument));
     }
 
     @Override

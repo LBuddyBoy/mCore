@@ -1,8 +1,8 @@
 package dev.minechase.core.client.player;
 
-import dev.minechase.core.api.backend.PunishmentStore;
 import dev.minechase.core.api.punishment.model.Punishment;
 import dev.minechase.core.api.punishment.model.PunishmentType;
+import dev.minechase.core.api.punishment.store.PunishmentStore;
 import dev.minechase.core.client.BackendClient;
 
 import java.util.List;

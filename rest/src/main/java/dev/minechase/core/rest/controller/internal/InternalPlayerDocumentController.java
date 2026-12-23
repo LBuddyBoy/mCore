@@ -3,8 +3,7 @@ package dev.minechase.core.rest.controller.internal;
 import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.api.PlayerModel;
 import dev.minechase.core.api.backend.BackendJson;
-import dev.minechase.core.api.backend.PlayerDocumentHandler;
-import org.bson.Document;
+import dev.minechase.core.api.backend.player.PlayerDocumentHandler;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -42,7 +40,7 @@ public abstract class InternalPlayerDocumentController<T extends Documented & Pl
     @GetMapping(params = "player", produces = MediaType.APPLICATION_JSON_VALUE)
     public String findByPlayer(@RequestParam UUID player) {
         // Read Mongo rather than the cache, so changes made there by hand show up.
-        return toJson(this.loadedHandler().getStore().fetchAll(player).join());
+        return InternalApi.toJson(this.loadedHandler().getStore().fetchAll(player).join());
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -69,15 +67,7 @@ public abstract class InternalPlayerDocumentController<T extends Documented & Pl
     }
 
     protected PlayerDocumentHandler<T, ?> loadedHandler() {
-        PlayerDocumentHandler<T, ?> handler = this.handler();
-
-        if (!handler.isLoaded()) throw InternalApi.starting();
-
-        return handler;
-    }
-
-    protected static String toJson(List<? extends Documented> values) {
-        return BackendJson.toJson(new Document("values", values.stream().map(Documented::toDocument).toList()));
+        return InternalApi.loaded(this.handler());
     }
 
     private T parse(UUID id, String body) {

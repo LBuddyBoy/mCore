@@ -1,11 +1,11 @@
 package dev.minechase.core.api.chat;
 
-import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.backend.BackendStartup;
-import dev.minechase.core.api.backend.ChatStore;
-import dev.minechase.core.api.backend.MongoChatStore;
+import dev.minechase.core.api.backend.StoreHandler;
 import dev.minechase.core.api.chat.model.ChatSettings;
+import dev.minechase.core.api.chat.store.ChatStore;
+import dev.minechase.core.api.chat.store.MongoChatStore;
 import lombok.AccessLevel;
 import lombok.Getter;
 
@@ -15,17 +15,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 
 @Getter
-public class ChatHandler implements IModule {
+public class ChatHandler extends StoreHandler<ChatStore> {
 
     private static final long SETTINGS_TIMEOUT_SECONDS = 15;
 
-    private final ChatStore store;
     private List<String> filterList = new ArrayList<>();
     private ChatSettings localSettings;
-    /**
-     * True once the filter and settings have been loaded.
-     */
-    private volatile boolean loaded;
     /**
      * Complete (never exceptionally) when this server's newest filter edit or settings save is done.
      */
@@ -38,19 +33,13 @@ public class ChatHandler implements IModule {
     }
 
     public ChatHandler(ChatStore store) {
-        this.store = store;
+        super(store);
     }
 
     @Override
-    public void load() {
+    protected void loadData() {
         this.filterList = new ArrayList<>(BackendStartup.load("the chat filter", this.store.getSource(), this.store::fetchFilter));
         this.localSettings = BackendStartup.load("chat settings", this.store.getSource(), () -> this.store.fetchSettings(CoreAPI.getInstance().getServerName()));
-        this.loaded = true;
-    }
-
-    @Override
-    public void unload() {
-
     }
 
     /**

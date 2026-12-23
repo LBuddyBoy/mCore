@@ -1,7 +1,7 @@
 package dev.minechase.core.rest.controller.internal;
 
-import dev.minechase.core.api.backend.MongoVoteStore;
-import dev.minechase.core.api.backend.VoteStore;
+import dev.minechase.core.api.vote.store.MongoVoteStore;
+import dev.minechase.core.api.vote.store.VoteStore;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;

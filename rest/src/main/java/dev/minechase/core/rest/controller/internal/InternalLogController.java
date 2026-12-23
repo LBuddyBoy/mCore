@@ -1,20 +1,15 @@
 package dev.minechase.core.rest.controller.internal;
 
-import dev.lbuddyboy.commons.api.util.Documented;
-import dev.minechase.core.api.backend.BackendJson;
-import dev.minechase.core.api.backend.LogStore;
-import dev.minechase.core.api.log.LogHandler;
 import dev.minechase.core.api.log.model.CoreLog;
 import dev.minechase.core.api.log.model.CoreLogType;
 import dev.minechase.core.api.log.model.LogQuery;
-import org.bson.Document;
+import dev.minechase.core.api.log.store.LogStore;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -34,10 +29,7 @@ public class InternalLogController {
             @RequestParam(required = false) UUID beforeId,
             @RequestParam(defaultValue = "0") int limit
     ) {
-        List<Document> values = store().find(new LogQuery(target, sender, server, type, before, beforeId, limit)).join()
-                .stream().map(Documented::toDocument).toList();
-
-        return BackendJson.toJson(new Document("values", values));
+        return InternalApi.toJson(store().find(new LogQuery(target, sender, server, type, before, beforeId, limit)).join());
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -71,11 +63,7 @@ public class InternalLogController {
     }
 
     private static LogStore store() {
-        LogHandler handler = InternalApi.core().getLogHandler();
-
-        if (!handler.isLoaded()) throw InternalApi.starting();
-
-        return handler.getStore();
+        return InternalApi.loaded(InternalApi.core().getLogHandler()).getStore();
     }
 
 }

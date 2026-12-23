@@ -4,7 +4,7 @@ import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.api.IExpirable;
 import dev.minechase.core.api.api.IScoped;
 import dev.minechase.core.api.api.ScopedPermission;
-import dev.minechase.core.api.backend.PlayerDocumentStore;
+import dev.minechase.core.api.backend.player.PlayerDocumentStore;
 import dev.minechase.core.api.permission.PermissionHandler;
 import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.api.user.model.User;

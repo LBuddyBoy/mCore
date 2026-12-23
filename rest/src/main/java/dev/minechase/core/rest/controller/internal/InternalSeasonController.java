@@ -1,9 +1,7 @@
 package dev.minechase.core.rest.controller.internal;
 
 import dev.lbuddyboy.commons.api.util.Documented;
-import dev.minechase.core.api.backend.BackendJson;
 import dev.minechase.core.api.season.SeasonHandler;
-import org.bson.Document;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -34,19 +32,19 @@ public abstract class InternalSeasonController<T extends Documented> {
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     public String findAll() {
-        return toJson(this.loadedHandler().getStore().fetchAll().join());
+        return InternalApi.toJson(this.loadedHandler().getStore().fetchAll().join());
     }
 
     @GetMapping(params = "owner", produces = MediaType.APPLICATION_JSON_VALUE)
     public String findByOwner(@RequestParam UUID owner) {
-        return toJson(this.loadedHandler().getStore().fetchByOwner(owner).join());
+        return InternalApi.toJson(this.loadedHandler().getStore().fetchByOwner(owner).join());
     }
 
     @GetMapping(params = "key", produces = MediaType.APPLICATION_JSON_VALUE)
     public String findByKey(@RequestParam String key) {
         T value = this.loadedHandler().getStore().fetchByKey(key).join();
 
-        return toJson(value == null ? List.of() : List.of(value));
+        return InternalApi.toJson(value == null ? List.of() : List.of(value));
     }
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -64,14 +62,7 @@ public abstract class InternalSeasonController<T extends Documented> {
     }
 
     private SeasonHandler<?, T> loadedHandler() {
-        SeasonHandler<?, T> handler = this.handler();
-
-        if (!handler.isLoaded()) throw InternalApi.starting();
-        return handler;
-    }
-
-    private static String toJson(List<? extends Documented> values) {
-        return BackendJson.toJson(new Document("values", values.stream().map(Documented::toDocument).toList()));
+        return InternalApi.loaded(this.handler());
     }
 
 }

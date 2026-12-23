@@ -28,9 +28,7 @@ public class InternalGrantController extends InternalPlayerDocumentController<Gr
      */
     @GetMapping(params = "rank", produces = MediaType.APPLICATION_JSON_VALUE)
     public String findByRank(@RequestParam UUID rank) {
-        this.loadedHandler();
-
-        return toJson(this.handler().getStore().fetchByRank(rank).join());
+        return InternalApi.toJson(InternalApi.loaded(this.handler()).getStore().fetchByRank(rank).join());
     }
 
 }

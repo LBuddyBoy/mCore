@@ -1,9 +1,9 @@
 package dev.minechase.core.api.report;
 
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.backend.DocumentHandler;
-import dev.minechase.core.api.backend.DocumentStore;
-import dev.minechase.core.api.backend.MongoDocumentStore;
+import dev.minechase.core.api.backend.document.DocumentHandler;
+import dev.minechase.core.api.backend.document.DocumentStore;
+import dev.minechase.core.api.backend.document.MongoDocumentStore;
 import dev.minechase.core.api.report.model.Report;
 import dev.minechase.core.api.report.packet.ReportDeletePacket;
 import dev.minechase.core.api.report.packet.ReportUpdatePacket;

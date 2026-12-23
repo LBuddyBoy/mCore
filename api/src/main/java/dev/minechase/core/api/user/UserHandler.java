@@ -3,13 +3,13 @@ package dev.minechase.core.api.user;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import dev.lbuddyboy.commons.api.cache.UUIDCache;
-import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.backend.BackendRetry;
-import dev.minechase.core.api.backend.MongoUserStore;
-import dev.minechase.core.api.backend.UserStore;
+import dev.minechase.core.api.backend.StoreHandler;
 import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.api.user.model.UserChanges;
+import dev.minechase.core.api.user.store.MongoUserStore;
+import dev.minechase.core.api.user.store.UserStore;
 import dev.minechase.core.api.util.UUIDUtils;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 @Getter
-public class UserHandler implements IModule {
+public class UserHandler extends StoreHandler<UserStore> {
 
     private static final long RANKS_TIMEOUT_SECONDS = 5;
     private static final long LOGIN_TIMEOUT_SECONDS = 10;
@@ -34,8 +34,6 @@ public class UserHandler implements IModule {
      * The players on this server.
      */
     private final Map<UUID, User> users = new ConcurrentHashMap<>();
-    private final UserStore store;
-    private volatile boolean loaded;
 
     /**
      * What was saved in the last minute, for players who are still logging in when the packet arrives.
@@ -48,13 +46,7 @@ public class UserHandler implements IModule {
     }
 
     public UserHandler(UserStore store) {
-        this.store = store;
-    }
-
-    @Override
-    public void load() {
-        this.store.prepare();
-        this.loaded = true;
+        super(store);
     }
 
     @Override

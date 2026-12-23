@@ -1,8 +1,8 @@
 package dev.minechase.core.api.tag;
 
-import dev.minechase.core.api.backend.DocumentStore;
-import dev.minechase.core.api.backend.MongoDocumentStore;
-import dev.minechase.core.api.backend.ScopedDocumentHandler;
+import dev.minechase.core.api.backend.document.DocumentStore;
+import dev.minechase.core.api.backend.document.MongoDocumentStore;
+import dev.minechase.core.api.backend.document.ScopedDocumentHandler;
 import dev.minechase.core.api.tag.model.Tag;
 import dev.minechase.core.api.tag.packet.TagDeletePacket;
 import dev.minechase.core.api.tag.packet.TagUpdatePacket;

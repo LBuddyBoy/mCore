@@ -3,12 +3,12 @@ package dev.minechase.core.api.sync;
 import com.google.gson.JsonArray;
 import dev.lbuddyboy.commons.api.APIConstants;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.backend.MongoSyncStore;
-import dev.minechase.core.api.backend.SyncStore;
 import dev.minechase.core.api.sync.model.GlobalChatMessage;
 import dev.minechase.core.api.sync.model.WebsiteSyncInformation;
 import dev.minechase.core.api.sync.packet.website.WebsiteSyncInformationRemovePacket;
 import dev.minechase.core.api.sync.packet.website.WebsiteSyncInformationUpdatePacket;
+import dev.minechase.core.api.sync.store.MongoSyncStore;
+import dev.minechase.core.api.sync.store.SyncStore;
 
 import java.util.UUID;
 
