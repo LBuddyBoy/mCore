@@ -2,7 +2,6 @@ package dev.minechase.core.bukkit.menu;
 
 import dev.lbuddyboy.commons.api.util.StringUtils;
 import dev.lbuddyboy.commons.menu.IButton;
-import dev.lbuddyboy.commons.menu.paged.IPagedMenu;
 import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.ConversationBuilder;
 import dev.lbuddyboy.commons.util.ItemFactory;
@@ -22,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-public class ViewNotesMenu extends IPagedMenu {
+public class ViewNotesMenu extends RefreshingPagedMenu {
 
     private final UUID targetUUID;
     private final List<Note> notes;
