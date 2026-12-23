@@ -36,6 +36,7 @@ import dev.minechase.core.api.tag.TagHandler;
 import dev.minechase.core.client.BackendClient;
 import dev.minechase.core.client.chat.ApiChatStore;
 import dev.minechase.core.client.document.ApiDocumentStore;
+import dev.minechase.core.client.log.ApiLogStore;
 import dev.minechase.core.bukkit.api.*;
 import dev.minechase.core.bukkit.api.hook.CorePlaceholderHook;
 import dev.minechase.core.bukkit.listener.*;
@@ -247,7 +248,7 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
                 this.punishmentHandler = new BukkitPunishmentHandler(),
                 this.serverHandler = new BukkitServerHandler(),
                 this.settingsHandler = new SettingsHandler(),
-                this.logHandler = new LogHandler(),
+                this.logHandler = this.usesBackendFor("logs") ? new LogHandler(new ApiLogStore(this.backendClient)) : new LogHandler(),
                 this.ipHistoryHandler = new IPHistoryHandler(),
                 this.permissionHandler = new BukkitPermissionHandler(),
                 this.prefixHandler = this.usesBackendFor("prefixes") ? new PrefixHandler(this.backendStore("prefixes", Prefix::new)) : new PrefixHandler(),

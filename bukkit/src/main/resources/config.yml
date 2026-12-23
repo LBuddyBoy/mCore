@@ -21,6 +21,7 @@ backend:
     prefixes: mongo
     # Chat filter plus this server's slow-chat / chat-mute settings.
     chat: mongo
+    logs: mongo
 discordChatChannelId: ""
 
 seasonVault:

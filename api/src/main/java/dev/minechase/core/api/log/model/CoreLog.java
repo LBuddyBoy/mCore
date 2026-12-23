@@ -34,6 +34,13 @@ public abstract class CoreLog extends Documented {
         this.loggedAt = document.getLong("loggedAt");
     }
 
+    /**
+     * @return the log as the class that matches its type
+     */
+    public static CoreLog fromDocument(Document document) {
+        return CoreLogType.valueOf(document.getString("type")).getCreationConsumer().apply(document);
+    }
+
     public abstract String getDisplayMaterial();
 
     @Override

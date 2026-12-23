@@ -3,34 +3,49 @@ package dev.minechase.core.bukkit.menu;
 import dev.lbuddyboy.commons.menu.IButton;
 import dev.lbuddyboy.commons.menu.paged.IPagedMenu;
 import dev.lbuddyboy.commons.util.ItemFactory;
+import dev.lbuddyboy.commons.util.Tasks;
 import dev.minechase.core.api.log.model.CoreLog;
 import dev.minechase.core.api.log.model.CoreLogType;
+import dev.minechase.core.api.log.model.LogQuery;
+import dev.minechase.core.bukkit.CorePlugin;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import lombok.AllArgsConstructor;
-import lombok.RequiredArgsConstructor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.*;
 
-@AllArgsConstructor
-@RequiredArgsConstructor
+/**
+ * Shows the newest logs first and loads older ones in batches.
+ */
 public class ViewLogsMenu extends IPagedMenu {
 
+    private LogQuery query;
     private final List<CoreLog> logs;
-    private CoreLogType filterType;
+    private boolean moreLogs, loading;
+
+    /**
+     * @param query the query the logs were loaded with
+     */
+    public ViewLogsMenu(LogQuery query, List<CoreLog> logs) {
+        this.query = query;
+        this.logs = new ArrayList<>(logs);
+        this.moreLogs = logs.size() >= query.limit();
+    }
 
     @Override
     public String getPageTitle(Player player) {
-        return "Viewing " + this.getLogs().size() + " logs &7(" + (this.filterType == null ? "All" : this.filterType.name()) + ")";
+        return "Viewing " + this.logs.size() + (this.moreLogs ? "+" : "") + " logs &7(" + (this.query.type() == null ? "All" : this.query.type().name()) + ")";
     }
 
     @Override
     public List<IButton> getPageButtons(Player player) {
         List<IButton> buttons = new ArrayList<>();
 
-        for (CoreLog log : this.getLogs()) {
+        for (CoreLog log : this.logs) {
             buttons.add(new LogButton(log));
         }
 
@@ -41,17 +56,48 @@ public class ViewLogsMenu extends IPagedMenu {
     public Map<Integer, IButton> getGlobalButtons(Player player) {
         return new HashMap<>(){{
             put(5, new FilterButton());
+            if (moreLogs) put(6, new LoadMoreButton());
         }};
     }
 
-    public List<CoreLog> getLogs() {
-        return this.filterType == null ? this.logs : this.logs.stream().filter(log -> log.getType() == this.filterType).toList();
+    /**
+     * Loads logs in the background, then shows them if the player still has this menu open.
+     *
+     * @param next    what to load
+     * @param replace true to replace the logs shown, false to add to them
+     */
+    private void load(Player player, LogQuery next, boolean replace) {
+        if (this.loading) return;
+
+        this.loading = true;
+        Inventory inventory = player.getOpenInventory().getTopInventory();
+
+        CorePlugin.getInstance().getLogHandler().findLogs(next).whenComplete((found, throwable) -> Tasks.run(() -> {
+            this.loading = false;
+
+            if (throwable != null) {
+                BackendCommandUtil.reportFailure(player, "load", "the logs", "Log Error", throwable);
+                return;
+            }
+
+            if (replace) {
+                this.query = next;
+                this.logs.clear();
+                this.page = 1;
+            }
+
+            this.logs.addAll(found);
+            this.moreLogs = found.size() >= next.limit();
+            this.pagedButtons.clear();
+
+            if (player.isOnline() && player.getOpenInventory().getTopInventory().equals(inventory)) this.updateMenu(player, true);
+        }));
     }
 
     public boolean isActive(String s) {
-        if (s.equalsIgnoreCase("All") && this.filterType == null) return true;
+        if (s.equalsIgnoreCase("All") && this.query.type() == null) return true;
 
-        return this.filterType != null && s.equalsIgnoreCase(this.filterType.name());
+        return this.query.type() != null && s.equalsIgnoreCase(this.query.type().name());
     }
 
     public class FilterButton extends IButton {
@@ -82,24 +128,29 @@ public class ViewLogsMenu extends IPagedMenu {
 
         @Override
         public void action(Player player, ClickType clickType, int slot) {
-            int ordinal = filterType == null ? -1 : filterType.ordinal();
+            CoreLogType[] types = CoreLogType.values();
+            int next = query.type() == null ? 0 : query.type().ordinal() + 1;
 
-            ordinal++;
+            // After the last type comes "All" again. A new filter starts from the newest log.
+            load(player, query.withType(next < types.length ? types[next] : null).withBefore(null).withBeforeId(null), true);
+        }
+    }
 
-            if (ordinal >= CoreLogType.values().length) {
-                filterType = null;
-            } else {
-                for (CoreLogType type : CoreLogType.values()) {
-                    if (type.ordinal() != ordinal) continue;
+    public class LoadMoreButton extends IButton {
 
-                    filterType = type;
-                    break;
-                }
-            }
+        @Override
+        public ItemStack getItem(Player player) {
+            return new ItemFactory(Material.HOPPER)
+                    .displayName("<blend:&6;&e>Load Older Logs</>")
+                    .lore(List.of("&7Adds the next " + query.limit() + " logs to the last page."))
+                    .build();
+        }
 
-            page = 1;
+        @Override
+        public void action(Player player, ClickType clickType, int slot) {
+            if (logs.isEmpty()) return;
 
-            updateMenu(player, true);
+            load(player, query.after(logs.get(logs.size() - 1)), false);
         }
     }
 

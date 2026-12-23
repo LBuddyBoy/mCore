@@ -67,7 +67,12 @@ public final class BackendStartup {
         }
     }
 
-    private static boolean isTemporary(Throwable failure) {
+    /**
+     * @return true if trying again later may work, e.g. because the backend is restarting
+     */
+    public static boolean isTemporary(Throwable throwable) {
+        Throwable failure = unwrap(throwable);
+
         return failure instanceof IOException || failure instanceof TimeoutException
                 || (failure instanceof TemporaryFailure temporary && temporary.isTemporary());
     }
