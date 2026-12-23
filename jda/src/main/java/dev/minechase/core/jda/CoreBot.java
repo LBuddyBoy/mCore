@@ -57,6 +57,7 @@ public class CoreBot implements ICoreAPI {
     @Getter
     private static CoreBot instance;
 
+    private final BotConfig config;
     private final JDA jda;
     private final List<IModule> modules;
 
@@ -83,19 +84,20 @@ public class CoreBot implements ICoreAPI {
     private final SeasonVaultHandler seasonVaultHandler;
     private final SeasonWrappedHandler seasonWrappedHandler;
 
-    public CoreBot() {
+    public CoreBot(BotConfig config) {
         instance = this;
+        this.config = config;
         this.modules = new ArrayList<>();
         this.dataDirectory = new File(System.getProperty("user.dir"));
 
         try {
-            this.jda = JDABuilder.createDefault("")
+            this.jda = JDABuilder.createDefault(config.getString("discord.token"))
                     .enableIntents(GatewayIntent.GUILD_MEMBERS, GatewayIntent.MESSAGE_CONTENT, GatewayIntent.GUILD_MESSAGES)
                     .disableCache(CacheFlag.MEMBER_OVERRIDES, CacheFlag.VOICE_STATE)
                     .setBulkDeleteSplittingEnabled(false)
                     .setCompression(Compression.NONE)
                     .addEventListeners(new CommandEvent(), new SyncListener())
-                    .setActivity(Activity.of(Activity.ActivityType.WATCHING, "play.steelpvp.com"))
+                    .setActivity(Activity.of(Activity.ActivityType.WATCHING, config.getString("discord.status")))
                     .setStatus(OnlineStatus.ONLINE) // Set the bot's status
                     .build();
 
@@ -104,25 +106,25 @@ public class CoreBot implements ICoreAPI {
             CoreAPI.start(this);
 
             CommonsAPI.start(new SimpleCommonsAPI(new RedisHandler(
-                    "Commons|Global",
-                    0,
-                    0,
-                    "23.139.82.64",
-                    6379,
-                    "f4gqewC38SZ6LG"
+                    config.getString("redis.channel"),
+                    config.getInt("redis.channel-id"),
+                    config.getInt("redis.backend-channel-id"),
+                    config.getString("redis.host"),
+                    config.getInt("redis.port"),
+                    config.getString("redis.password")
             ), new UUIDCache()));
 
             this.modules.addAll(Arrays.asList(
                     this.commandHandler = new CommandHandler(),
                     this.mongoHandler = new MongoHandler(
-                            "localhost",
-                            27017,
-                            false,
-                            "",
-                            "",
-                            "",
-                            "mCore",
-                            ""
+                            config.getString("mongo.host"),
+                            config.getInt("mongo.port"),
+                            config.getBoolean("mongo.auth.enabled"),
+                            config.getString("mongo.auth.username"),
+                            config.getString("mongo.auth.password"),
+                            config.getString("mongo.auth.database"),
+                            config.getString("mongo.database"),
+                            config.getString("mongo.uri")
                     ),
                     this.userHandler = new UserHandler(),
                     this.rankHandler = new RankHandler(),
@@ -157,7 +159,7 @@ public class CoreBot implements ICoreAPI {
     }
 
     public Guild getGuild() {
-        return CoreBot.getInstance().getJda().getGuildById("1462080343522803908");
+        return CoreBot.getInstance().getJda().getGuildById(this.config.getString("discord.guild-id"));
     }
 
     public InputStream getResourceAsStream(String name) {
