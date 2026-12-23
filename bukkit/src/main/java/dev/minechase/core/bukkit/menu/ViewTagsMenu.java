@@ -61,6 +61,9 @@ public class ViewTagsMenu extends IPagedMenu {
 
         @Override
         public void action(Player player, ClickType clickType, int slot) {
+            // Every click saves, so they have to open the menu again for the next one.
+            player.closeInventory();
+
             User user = CorePlugin.getInstance().getUserHandler().getUser(player.getUniqueId());
             boolean active = user.getActiveTag() != null && user.getActiveTag().equals(this.tag);
 
@@ -74,7 +77,6 @@ public class ViewTagsMenu extends IPagedMenu {
 
             // Right away, so it is already there if they switch servers.
             user.save();
-            updateMenu(player, true);
         }
     }
 

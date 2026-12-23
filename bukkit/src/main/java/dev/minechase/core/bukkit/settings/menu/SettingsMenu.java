@@ -60,8 +60,10 @@ public class SettingsMenu extends IPagedMenu {
 
         @Override
         public void action(Player player, ClickType clickType, int slot) {
+            // Every click saves, so they have to open the menu again for the next one.
+            player.closeInventory();
+
             this.setting.toggle(player.getUniqueId());
-            updateMenu(player, true);
         }
     }
 
