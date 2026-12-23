@@ -137,10 +137,17 @@ public class User {
         }
 
         String displayName = rank.getPrefix() + this.getEditedName() + rank.getSuffix();
-        String tag = this.getActiveTag() == null ? "" : this.getActiveTag().getSuffix();
-        String prefix = this.getActivePrefix() == null ? "" : this.getActivePrefix().getPrefix();
+        String tag = this.getActiveTag() == null || this.isHiddenByDisguise(DISGUISE_TAG_KEY) ? "" : this.getActiveTag().getSuffix();
+        String prefix = this.getActivePrefix() == null || this.isHiddenByDisguise(DISGUISE_PREFIX_KEY) ? "" : this.getActivePrefix().getPrefix();
 
         return prefix + displayName + tag;
+    }
+
+    /**
+     * @param settingKey the setting that shows it while disguised, on unless they turned it off
+     */
+    private boolean isHiddenByDisguise(String settingKey) {
+        return this.isDisguised() && !this.persistentMetadata.getBooleanOrDefault(settingKey, true);
     }
 
     public void undisguise() {
@@ -399,6 +406,11 @@ public class User {
     public static final String ACTIVE_TAG_KEY = "active_tag";
     public static final String ACTIVE_KILL_TAG_KEY = "active_kill_tag";
     public static final String ACTIVE_PREFIX_KEY = "active_prefix";
+    /**
+     * Saved by the settings menu, so these have to be "settings_" and the id of the setting.
+     */
+    public static final String DISGUISE_TAG_KEY = "settings_disguise_tag";
+    public static final String DISGUISE_PREFIX_KEY = "settings_disguise_prefix";
     public static final String HEAD_TEXTURE_KEY = "head_texture";
     public static final String HEAD_SIGNATURE_KEY = "head_signature";
     public static final TypeToken<UserMetadata> METADATA = new TypeToken<>() {

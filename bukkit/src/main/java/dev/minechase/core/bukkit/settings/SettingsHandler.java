@@ -25,6 +25,8 @@ public class SettingsHandler implements IModule {
         this.registerSetting(new StaffChatSetting());
         this.registerSetting(new AdminChatSetting());
         this.registerSetting(new ChatSpySetting());
+        this.registerSetting(new DisguiseTagSetting());
+        this.registerSetting(new DisguisePrefixSetting());
     }
 
     @Override
