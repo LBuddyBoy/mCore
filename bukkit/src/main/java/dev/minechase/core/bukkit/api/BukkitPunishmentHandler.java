@@ -73,11 +73,16 @@ public class BukkitPunishmentHandler extends PunishmentHandler {
         PunishmentType type = punishment.getType();
         UUID targetUUID = punishment.getTargetUUID();
         String reason = punishment.getReason();
-        String text = CommandUtil.getSenderName(sender) + "&a" + (type == PunishmentType.KICK || type == PunishmentType.WARN ? "" : " permanently") + " " + type.getPlural() + " " + user.getColoredName() + "&a for '" + reason + "'";
+        String action = (type == PunishmentType.KICK || type == PunishmentType.WARN ? "" : "permanently ") + type.getPlural();
+        String ending = "&a for '" + reason + "'";
 
         if (!punishment.isPermanent()) {
-            text = CommandUtil.getSenderName(sender) + "&a temporarily " + type.getPlural() + " " + user.getColoredName() + "&a for " + TimeUtils.formatIntoDetailedString(punishment.getDuration()) + " for '" + reason + "'";
+            action = "temporarily " + type.getPlural();
+            ending = "&a for " + TimeUtils.formatIntoDetailedString(punishment.getDuration()) + " for '" + reason + "'";
         }
+
+        String text = CommandUtil.getSenderName(sender) + "&a " + action + " " + user.getColoredName() + ending;
+        String publicText = user.getColoredName() + "&a was " + action + " by a staff member" + ending;
 
         if (punishment.isSentSilent()) text += " &8[S]";
 
@@ -105,7 +110,7 @@ public class BukkitPunishmentHandler extends PunishmentHandler {
             });
         }
 
-        this.broadcast(text, punishment.isSentSilent());
+        this.broadcast(publicText, text, punishment.isSentSilent());
     }
 
     /**
@@ -154,11 +159,12 @@ public class BukkitPunishmentHandler extends PunishmentHandler {
         PunishmentType type = punishment.getType();
         String reason = punishment.getRemovedReason();
         String text = CommandUtil.getSenderName(sender) + "&a un" + type.getPlural() + " " + user.getColoredName() + "&a for '" + reason + "'";
+        String publicText = user.getColoredName() + "&a was un" + type.getPlural() + " by a staff member for '" + reason + "'";
 
         if (punishment.isRemovedSilent()) text += " &8[S]";
 
         new PunishmentRemoveLog(text, punishment).createLog();
-        this.broadcast(text, punishment.isRemovedSilent());
+        this.broadcast(publicText, text, punishment.isRemovedSilent());
 
         if (type == PunishmentType.MUTE || type == PunishmentType.WARN) {
             new PlayerMessagePacket(
@@ -194,11 +200,15 @@ public class BukkitPunishmentHandler extends PunishmentHandler {
         });
     }
 
-    private void broadcast(String text, boolean silent) {
+    /**
+     * @param publicText for players without core.staff, who don't get to see which staff member it was
+     * @param text       for staff and console
+     */
+    private void broadcast(String publicText, String text, boolean silent) {
         if (silent) {
             new StaffMessagePacket(CC.translate(text)).send();
         } else {
-            new GlobalMessagePacket(CC.translate(text)).send();
+            new GlobalMessagePacket(CC.translate(publicText), CC.translate(text)).send();
         }
     }
 
