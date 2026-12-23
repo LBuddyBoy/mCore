@@ -10,10 +10,10 @@ import dev.lbuddyboy.commons.api.CommonsAPI;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.server.model.CoreServer;
 import dev.minechase.core.api.server.model.QueuePlayer;
-import dev.minechase.core.api.server.packet.ServerUpdatePacket;
 import dev.minechase.core.bukkit.CoreConstants;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.api.BukkitServerHandler;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import dev.minechase.core.velocity.packet.PlayerSendToServerPacket;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -73,15 +73,18 @@ public class QueueCommand extends BaseCommand {
             return;
         }
 
-        server.setQueuePaused(!server.isQueuePaused());
+        boolean paused = !server.isQueuePaused();
 
-        new ServerUpdatePacket(server).send();
+        CorePlugin.getInstance().getServerHandler().pushQueuePaused(server, paused).whenComplete((ignored, throwable) -> {
+            if (throwable != null) {
+                BackendCommandUtil.reportFailure(sender, paused ? "pause" : "unpause", "that queue", "Queue Error", throwable);
+                return;
+            }
 
-        if (server.isQueuePaused()) {
-            sender.sendMessage(CC.translate("<blend:&3;&b>Successfully paused " + server.getName() + "'s queue!</>"));
-        } else {
-            sender.sendMessage(CC.translate("<blend:&2;&a>Successfully unpaused " + server.getName() + "'s queue!</>"));
-        }
+            sender.sendMessage(CC.translate(paused
+                    ? "<blend:&3;&b>Successfully paused " + server.getName() + "'s queue!</>"
+                    : "<blend:&2;&a>Successfully unpaused " + server.getName() + "'s queue!</>"));
+        });
     }
 
     @CommandAlias("leavequeue|leaveq")

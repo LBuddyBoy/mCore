@@ -3,7 +3,6 @@ package dev.minechase.core.velocity.instance.impl;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import dev.minechase.core.api.server.model.CoreServer;
-import dev.minechase.core.api.server.packet.ServerDeletePacket;
 import dev.minechase.core.velocity.CoreVelocity;
 import dev.minechase.core.velocity.instance.model.InstanceType;
 import dev.minechase.core.velocity.util.CC;
@@ -191,7 +190,10 @@ public class SkyblockInstance implements InstanceType {
             throw new RuntimeException("Failed to delete instance " + name, e);
         }
 
-        new ServerDeletePacket(server).sendDelayed();
+        CoreVelocity.getInstance().getServerHandler().pushDelete(server).exceptionally(throwable -> {
+            CoreVelocity.getInstance().warning("Couldn't delete " + name + " from the server list: " + throwable);
+            return null;
+        });
         CoreVelocity.getInstance().info("Deleted instance and unregistered backend: " + name);
     }
 

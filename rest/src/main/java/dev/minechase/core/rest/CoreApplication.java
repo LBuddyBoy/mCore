@@ -26,7 +26,6 @@ import dev.minechase.core.api.sync.WebsiteSyncHandler;
 import dev.minechase.core.api.sync.model.SyncCode;
 import dev.minechase.core.api.tag.TagHandler;
 import dev.minechase.core.api.user.UserHandler;
-import dev.minechase.core.rest.api.SpringServerHandler;
 import dev.minechase.core.rest.api.SpringSyncHandler;
 import dev.minechase.core.rest.config.AppConfig;
 import dev.minechase.core.rest.config.RedisConfig;

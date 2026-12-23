@@ -11,7 +11,6 @@ import dev.lbuddyboy.commons.api.CommonsAPI;
 import dev.lbuddyboy.commons.api.cache.UUIDCache;
 import dev.minechase.core.api.log.model.impl.NewUserLog;
 import dev.minechase.core.api.server.model.QueuePlayer;
-import dev.minechase.core.api.server.packet.QueuePlayerUpdatePacket;
 import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.api.util.HashUtil;
 import dev.minechase.core.velocity.CoreConstants;
@@ -62,7 +61,7 @@ public class UserListener {
 
         if (queuePlayer != null) {
             queuePlayer.setOfflineAt(0L);
-            new QueuePlayerUpdatePacket(queuePlayer).send();
+            CoreVelocity.getInstance().getServerHandler().pushQueuePlayer(queuePlayer);
         }
 
         if (!player.hasPermission("core.staff")) return;
@@ -146,7 +145,7 @@ public class UserListener {
 
         if (queuePlayer != null) {
             queuePlayer.setOfflineAt(System.currentTimeMillis() + 60_000L);
-            new QueuePlayerUpdatePacket(queuePlayer).send();
+            CoreVelocity.getInstance().getServerHandler().pushQueuePlayer(queuePlayer);
         }
 
         if (!player.hasPermission("core.staff")) return;

@@ -1,33 +1,22 @@
 package dev.minechase.core.api.server.packet;
 
+import dev.lbuddyboy.commons.api.redis.packet.Packet;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.packet.ServerResponsePacket;
 import dev.minechase.core.api.server.model.CoreServer;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 
+/**
+ * Tells every server that a server's details were saved. Sent after the store has the change; it only updates caches.
+ */
+@AllArgsConstructor
 @Getter
-public class ServerUpdatePacket extends ServerResponsePacket {
+public class ServerUpdatePacket implements Packet {
 
     private final CoreServer server;
-    private final String executeServer;
-
-    public ServerUpdatePacket(CoreServer server) {
-        this.server = server;
-        this.executeServer = CoreAPI.getInstance().getServerName();
-    }
 
     @Override
-    public void onReceiveExecuteServer() {
-        if (CoreAPI.getInstance().getServerHandler() == null) return;
-
-        CoreAPI.getInstance().getServerHandler().updateServer(this.server);
-        CoreAPI.getInstance().getServerHandler().saveServer(this.server, true);
-    }
-
-    @Override
-    public void onReceiveOtherServer() {
+    public void receive() {
         if (CoreAPI.getInstance().getServerHandler() == null) return;
 
         CoreAPI.getInstance().getServerHandler().updateServer(this.server);

@@ -21,16 +21,15 @@ import dev.minechase.core.api.report.ReportHandler;
 import dev.minechase.core.api.season.SeasonVaultHandler;
 import dev.minechase.core.api.season.SeasonWrappedHandler;
 import dev.minechase.core.api.server.ServerHandler;
+import dev.minechase.core.api.server.TimedServerHandler;
 import dev.minechase.core.api.server.model.CoreServer;
 import dev.minechase.core.api.server.model.ServerType;
-import dev.minechase.core.api.server.packet.ServerUpdatePacket;
 import dev.minechase.core.api.sync.DiscordSyncHandler;
 import dev.minechase.core.api.sync.WebsiteSyncHandler;
 import dev.minechase.core.api.tag.KillTagHandler;
 import dev.minechase.core.api.tag.TagHandler;
 import dev.minechase.core.api.user.UserHandler;
 import dev.minechase.core.jda.api.JDAGrantHandler;
-import dev.minechase.core.jda.api.JDAServerHandler;
 import dev.minechase.core.jda.api.JDADiscordSyncHandler;
 import dev.minechase.core.jda.command.CommandEvent;
 import dev.minechase.core.jda.command.CommandHandler;
@@ -129,7 +128,7 @@ public class CoreBot implements ICoreAPI {
                     this.rankHandler = new RankHandler(),
                     this.grantHandler = new JDAGrantHandler(),
                     this.punishmentHandler = new PunishmentHandler(),
-                    this.serverHandler = new JDAServerHandler(),
+                    this.serverHandler = new TimedServerHandler(),
                     this.logHandler = new LogHandler(),
                     this.ipHistoryHandler = new IPHistoryHandler(),
                     this.permissionHandler = new PermissionHandler(),
@@ -193,7 +192,7 @@ public class CoreBot implements ICoreAPI {
         localServer.setGroups(this.getLocalServerGroups());
         localServer.setPlayers(new ArrayList<>());
 
-        new ServerUpdatePacket(localServer).send();
+        this.getServerHandler().publishLocalServer();
     }
 
     @Override

@@ -14,6 +14,7 @@ backend:
   url: "http://localhost:8080"
   # Must match one of app.internal.api-keys in the backend's application.yml.
   api-key: ""
+  # Once every system here is on "api", this server doesn't connect to Mongo anymore.
   sources:
     ranks: mongo
     tags: mongo
@@ -40,6 +41,8 @@ backend:
     seasons: mongo
     # Votes per IP address.
     votes: mongo
+    # The server list: names, groups, whitelist, paused queues. Who is online and who is queued goes over Redis.
+    servers: mongo
 discordChatChannelId: ""
 
 seasonVault:
