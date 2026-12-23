@@ -5,6 +5,7 @@ import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.ConversationBuilder;
 import dev.lbuddyboy.commons.util.Tasks;
 import dev.minechase.core.api.rank.model.Rank;
+import dev.minechase.core.api.util.CoreDuration;
 import dev.minechase.core.api.util.UUIDUtils;
 import dev.minechase.core.bukkit.model.AsyncCorePlayer;
 import org.bukkit.command.CommandSender;
@@ -45,9 +46,16 @@ public class CoreConstants {
         return new ConversationBuilder(player)
                 .stringPrompt("&aPlease type how long you'd like to grant this rank to " + UUIDUtils.getName(targetUUID) + ". Type 'cancel' to stop this process.", (context, response) -> {
                     if (!response.equalsIgnoreCase("cancel")) {
-                        TimeDuration duration = new TimeDuration(response);
+                        TimeDuration duration;
 
-                        if (duration.transform() <= 0 && !response.equalsIgnoreCase("perm")) {
+                        try {
+                            duration = new CoreDuration(response);
+                        } catch (IllegalArgumentException exception) {
+                            player.sendMessage(CC.translate("&c" + exception.getMessage()));
+                            return Prompt.END_OF_CONVERSATION;
+                        }
+
+                        if (duration.transform() <= 0) {
                             player.sendMessage(CC.translate("&cInvalid duration... &7(You tried: " + response + ")"));
                             return Prompt.END_OF_CONVERSATION;
                         }
