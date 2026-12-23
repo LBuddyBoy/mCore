@@ -39,6 +39,13 @@
             <groupId>dev.lbuddyboy.commons</groupId>
             <artifactId>commons-api</artifactId>
             <version>1.1</version>
+            <exclusions>
+                <!-- Old all-in-one driver. It shadows the one Spring Data uses, and every repository read fails. -->
+                <exclusion>
+                    <groupId>org.mongodb</groupId>
+                    <artifactId>mongo-java-driver</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>dev.minechase.core</groupId>
