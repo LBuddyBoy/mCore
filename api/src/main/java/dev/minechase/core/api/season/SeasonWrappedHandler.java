@@ -1,29 +1,21 @@
 package dev.minechase.core.api.season;
 
-import dev.lbuddyboy.commons.api.cache.AbstractMapCacheModule;
-import dev.minechase.core.api.CoreAPI;
+import dev.minechase.core.api.backend.MongoSeasonStore;
+import dev.minechase.core.api.backend.SeasonStore;
 import dev.minechase.core.api.season.model.SeasonWrapped;
-import lombok.Getter;
+import dev.minechase.core.api.season.packet.SeasonWrappedUpdatePacket;
 import org.bson.Document;
 
 import java.util.UUID;
 
-@Getter
-public class SeasonWrappedHandler extends AbstractMapCacheModule<UUID, UUID, SeasonWrapped> {
+public class SeasonWrappedHandler extends SeasonHandler<UUID, SeasonWrapped> {
 
     public SeasonWrappedHandler() {
-        super(UUID.class, UUID.class);
+        this(new MongoSeasonStore<>("SeasonWrapped", "id", SeasonWrapped::new, SeasonWrappedUpdatePacket::saved));
     }
 
-    @Override
-    public void load() {
-        this.mongoClient = CoreAPI.getInstance().getMongoHandler().getClient();
-        super.load();
-    }
-
-    @Override
-    public String getDatabaseName() {
-        return CoreAPI.getInstance().getMongoHandler().getDatabaseName();
+    public SeasonWrappedHandler(SeasonStore<SeasonWrapped> store) {
+        super(UUID.class, store);
     }
 
     @Override
@@ -32,18 +24,8 @@ public class SeasonWrappedHandler extends AbstractMapCacheModule<UUID, UUID, Sea
     }
 
     @Override
-    public String getKFieldName() {
-        return "ownerUUID";
-    }
-
-    @Override
     public String getMapKeyFieldName() {
         return "id";
-    }
-
-    @Override
-    public UUID constructMapKey(Document document) {
-        return UUID.fromString(document.getString("id"));
     }
 
     @Override

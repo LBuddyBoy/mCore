@@ -24,7 +24,6 @@ import dev.minechase.core.api.server.packet.ServerUpdatePacket;
 import dev.minechase.core.api.sync.DiscordSyncHandler;
 import dev.minechase.core.api.sync.WebsiteSyncHandler;
 import dev.minechase.core.api.sync.model.SyncCode;
-import dev.minechase.core.api.sync.packet.website.WebsiteSyncCodeUpdatePacket;
 import dev.minechase.core.api.tag.TagHandler;
 import dev.minechase.core.api.user.UserHandler;
 import dev.minechase.core.rest.api.SpringServerHandler;

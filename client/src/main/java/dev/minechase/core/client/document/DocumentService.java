@@ -6,7 +6,7 @@ import retrofit2.http.*;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Backend routes for ranks, tags, kill tags and prefixes, which all work the same way.
+ * Backend routes for ranks, tags, kill tags, prefixes and reports, which all work the same way.
  * {@code kind} is the system's part of the URL, e.g. "kill-tags". Bodies are {@link dev.minechase.core.api.backend.BackendJson} strings:
  * one document, or {@code {"values": [...]}} for the full list.
  */

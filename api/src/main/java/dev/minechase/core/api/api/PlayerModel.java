@@ -5,9 +5,7 @@ import java.util.UUID;
 /**
  * Something given to one player that can run out or be removed, e.g. a grant. Once removed, it stays removed.
  */
-public interface PlayerModel extends ISendable, IExpirable, IRemovable {
-
-    UUID getId();
+public interface PlayerModel extends IdentifiedModel, ISendable, IExpirable, IRemovable {
 
     void remove(UUID removedBy, String removedReason);
 

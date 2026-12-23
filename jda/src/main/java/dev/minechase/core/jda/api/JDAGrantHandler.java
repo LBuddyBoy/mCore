@@ -3,6 +3,7 @@ package dev.minechase.core.jda.api;
 import dev.minechase.core.api.grant.GrantHandler;
 import dev.minechase.core.api.grant.model.Grant;
 import dev.minechase.core.api.rank.model.Rank;
+import dev.minechase.core.api.sync.model.SyncInformation;
 import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.jda.CoreBot;
 import net.dv8tion.jda.api.entities.Role;
@@ -68,22 +69,30 @@ public class JDAGrantHandler extends GrantHandler {
                     return;
                 }
 
-                Rank rank = grant.getRank();
-
-                if (rank == null || rank.getDiscordRoleId() == null || rank.getDiscordRoleId().isEmpty()) {
-                    System.out.println("Tried updating " + user.getName() + "'s discord roles, but their rank doesn't have an id");
-                    return;
-                }
-
-                Role role = CoreBot.getInstance().getGuild().getRoleById(rank.getDiscordRoleId());
-
-                if (role == null) {
-                    System.out.println("Tried updating " + user.getName() + "'s discord roles, but that role doesn't exist.");
-                    return;
-                }
-
-                CoreBot.getInstance().getGuild().removeRoleFromMember(UserSnowflake.fromId(information.getDiscordMemberId()), role).queue();
+                this.removeRole(user, grant, information);
             }));
         }));
     }
+
+    /**
+     * Takes away the Discord role of a grant's rank.
+     */
+    public void removeRole(User user, Grant grant, SyncInformation information) {
+        Rank rank = grant.getRank();
+
+        if (rank == null || rank.getDiscordRoleId() == null || rank.getDiscordRoleId().isEmpty()) {
+            System.out.println("Tried updating " + user.getName() + "'s discord roles, but their rank doesn't have an id");
+            return;
+        }
+
+        Role role = CoreBot.getInstance().getGuild().getRoleById(rank.getDiscordRoleId());
+
+        if (role == null) {
+            System.out.println("Tried updating " + user.getName() + "'s discord roles, but that role doesn't exist.");
+            return;
+        }
+
+        CoreBot.getInstance().getGuild().removeRoleFromMember(UserSnowflake.fromId(information.getDiscordMemberId()), role).queue();
+    }
+
 }

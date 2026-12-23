@@ -1,6 +1,6 @@
 package dev.minechase.core.jda.command.impl;
 
-import dev.minechase.core.api.sync.packet.discord.DiscordSyncInformationRemovePacket;
+import dev.minechase.core.api.sync.model.SyncInformation;
 import dev.minechase.core.bukkit.packet.PlayerMessagePacket;
 import dev.minechase.core.jda.CoreBot;
 import dev.minechase.core.jda.command.Command;
@@ -41,28 +41,45 @@ public class SyncResetCommand extends Command {
             User user = mentioned.getAsUser();
 
             CoreBot.getInstance().getDiscordSyncHandler().getSyncInformation(user.getId()).whenCompleteAsync((information, throwable) -> {
+                if (throwable != null) {
+                    throwable.printStackTrace();
+                    event.getHook().sendMessage("Couldn't check if that user is synced. Try again later.").setEphemeral(true).queue();
+                    return;
+                }
+
                 if (information == null) {
                     event.getHook().sendMessage("That user is not synced.").setEphemeral(true).queue();
                     return;
                 }
 
-                event.getHook().sendMessage("You reset " + user.getAsMention() + "'s sync information.").setEphemeral(true).queue();
-
-                new DiscordSyncInformationRemovePacket(information).send();
-
-                CoreBot.getInstance().getUserHandler().getOrCreateAsync(information.getPlayerUUID()).whenCompleteAsync((coreUser, throwable1) -> {
-                    if (throwable1 != null) {
-                        throwable1.printStackTrace();
-                        return;
-                    }
-
-                    CoreBot.getInstance().getGrantHandler().onGrantRemoved(coreUser.getActiveGrant());
-                });
-
-                new PlayerMessagePacket(Arrays.asList(
-                        "&cYour account is no longer synced with " + user.getEffectiveName()
-                ), information.getPlayerUUID()).send();
+                this.reset(event, user, information);
             });
         }
     }
+
+    private void reset(SlashCommandInteractionEvent event, User user, SyncInformation information) {
+        CoreBot.getInstance().getDiscordSyncHandler().pushUnlink(information).whenCompleteAsync((ignored, throwable) -> {
+            if (throwable != null) {
+                throwable.printStackTrace();
+                event.getHook().sendMessage("Couldn't reset " + user.getAsMention() + "'s sync information. Try again later.").setEphemeral(true).queue();
+                return;
+            }
+
+            event.getHook().sendMessage("You reset " + user.getAsMention() + "'s sync information.").setEphemeral(true).queue();
+
+            CoreBot.getInstance().getUserHandler().getOrCreateAsync(information.getPlayerUUID()).whenCompleteAsync((coreUser, throwable1) -> {
+                if (throwable1 != null) {
+                    throwable1.printStackTrace();
+                    return;
+                }
+
+                CoreBot.getInstance().getGrantHandler().removeRole(coreUser, coreUser.getActiveGrant(), information);
+            });
+
+            new PlayerMessagePacket(Arrays.asList(
+                    "&cYour account is no longer synced with " + user.getEffectiveName()
+            ), information.getPlayerUUID()).send();
+        });
+    }
+
 }

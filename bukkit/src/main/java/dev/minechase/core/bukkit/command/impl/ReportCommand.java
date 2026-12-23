@@ -5,15 +5,13 @@ import co.aikar.commands.annotation.*;
 import dev.lbuddyboy.commons.api.util.TimeUtils;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.report.model.Report;
-import dev.minechase.core.api.report.packet.ReportUpdatePacket;
 import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.bukkit.CoreConstants;
 import dev.minechase.core.bukkit.CorePlugin;
-import dev.minechase.core.bukkit.menu.ViewGrantsMenu;
 import dev.minechase.core.bukkit.menu.ViewReportsMenu;
 import dev.minechase.core.bukkit.model.AsyncCorePlayer;
 import dev.minechase.core.bukkit.packet.ReportCreatePacket;
-import dev.minechase.core.bukkit.packet.StaffMessagePacket;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -41,12 +39,7 @@ public class ReportCommand extends BaseCommand {
         player.getUUID().whenCompleteAsyncExcept(targetUUID -> {
             Report report = new Report(sender.getUniqueId(), CorePlugin.getInstance().getServerName(), reason, targetUUID);
 
-            new ReportUpdatePacket(report).send();
-            new ReportCreatePacket(report).send();
-            user.getPersistentMetadata().setLong("report_cooldown", System.currentTimeMillis() + 60_000L);
-            user.save();
-
-            sender.sendMessage(CC.translate("<blend:&2;&a>Successfully reported " + player.getName() + "!</>"));
+            this.send(sender, user, report, "Successfully reported " + player.getName() + "!");
         }, (throwable -> sender.sendMessage(CoreConstants.INVALID_NAME(player))));
     }
 
@@ -63,12 +56,29 @@ public class ReportCommand extends BaseCommand {
 
         Report report = new Report(sender.getUniqueId(), CorePlugin.getInstance().getServerName(), reason);
 
-        new ReportUpdatePacket(report).send();
-        new ReportCreatePacket(report).send();
-        user.getPersistentMetadata().setLong("request_cooldown", System.currentTimeMillis() + 60_000L);
-        user.save();
+        this.send(sender, user, report, "Successfully requested for help! Our staff will assist you shortly.");
+    }
 
-        sender.sendMessage(CC.translate("<blend:&2;&a>Successfully requested for help! Our staff will assist you shortly.</>"));
+    /**
+     * Saves a report, then shows it to staff.
+     */
+    private void send(Player sender, User user, Report report, String success) {
+        String cooldownKey = report.getType() + "_cooldown";
+
+        // Right away, so it can't be sent twice while it saves.
+        user.getPersistentMetadata().setLong(cooldownKey, System.currentTimeMillis() + 60_000L);
+
+        CorePlugin.getInstance().getReportHandler().pushUpdate(report).whenComplete((ignored, throwable) -> {
+            if (throwable != null) {
+                user.getPersistentMetadata().setLong(cooldownKey, 0L);
+                BackendCommandUtil.reportFailure(sender, "send", "your " + report.getType(), "Report Error", throwable);
+                return;
+            }
+
+            new ReportCreatePacket(report).send();
+            user.save();
+            sender.sendMessage(CC.translate("<blend:&2;&a>" + success + "</>"));
+        });
     }
 
     @CommandAlias("reportgo")

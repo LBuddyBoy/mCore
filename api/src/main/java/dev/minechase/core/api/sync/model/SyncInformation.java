@@ -8,7 +8,7 @@ import org.bson.Document;
 import java.util.UUID;
 
 @Getter
-public class SyncInformation extends Documented {
+public class SyncInformation extends Documented implements SyncLink {
 
     private final UUID playerUUID;
     private final String discordMemberId;
@@ -24,6 +24,11 @@ public class SyncInformation extends Documented {
         this.playerUUID = this.deserializeUUID(document.getString("playerUUID"));
         this.discordMemberId = document.getString("discordMemberId");
         this.syncedAt = document.getLong("syncedAt");
+    }
+
+    @Override
+    public String getAccountId() {
+        return this.discordMemberId;
     }
 
     @Override

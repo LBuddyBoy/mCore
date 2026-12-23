@@ -12,7 +12,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
 /**
- * Handler for models that belong to one player: grants, permissions and punishments. Loaded when a player is looked up, and kept
+ * Handler for models that belong to one player: grants, permissions, punishments and notes. Loaded when a player is looked up, and kept
  * in memory for as long as they are used.
  * <p>
  * {@link PlayerDocumentStore} decides where they are saved. Everything else works the same with either store:

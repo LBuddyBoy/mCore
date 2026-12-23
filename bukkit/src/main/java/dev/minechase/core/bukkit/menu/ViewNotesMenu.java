@@ -8,9 +8,9 @@ import dev.lbuddyboy.commons.util.ConversationBuilder;
 import dev.lbuddyboy.commons.util.ItemFactory;
 import dev.lbuddyboy.commons.util.Tasks;
 import dev.minechase.core.api.note.model.Note;
-import dev.minechase.core.api.note.packet.NoteUpdatePacket;
 import dev.minechase.core.api.util.UUIDUtils;
 import dev.minechase.core.bukkit.CorePlugin;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import dev.minechase.core.bukkit.util.HeadUtil;
 import lombok.AllArgsConstructor;
 import org.bukkit.conversations.Prompt;
@@ -92,19 +92,20 @@ public class ViewNotesMenu extends IPagedMenu {
             player.closeInventory();
             player.beginConversation(new ConversationBuilder(player).stringPrompt("&aType 'cancel' to cancel this process, otherwise type the reason of removal.", (ctx, response) -> {
 
-                if (!response.equalsIgnoreCase("cancel")) {
-                    this.note.setRemovedBy(player.getUniqueId());
-                    this.note.setRemovedAt(System.currentTimeMillis());
-                    this.note.setRemovedReason(response);
-                    this.note.setRemovedOn(CorePlugin.getInstance().getServerName());
-
-                    new NoteUpdatePacket(this.note).send();
-//                    new NoteRemoveLog(this.note).createLog();
-                } else {
+                if (response.equalsIgnoreCase("cancel")) {
                     ctx.getForWhom().sendRawMessage(CC.translate("&cProcess cancelled."));
+                    Tasks.run(() -> openMenu(player));
+                    return Prompt.END_OF_CONVERSATION;
                 }
 
-                Tasks.run(() -> openMenu(player));
+                CorePlugin.getInstance().getNoteHandler().pushRemove(this.note, player.getUniqueId(), response).whenComplete((removed, throwable) -> {
+                    if (throwable != null) BackendCommandUtil.reportFailure(player, "remove", "that note", "Note Error", throwable);
+
+                    Tasks.run(() -> {
+                        if (removed != null) notes.replaceAll(other -> other.getId().equals(removed.getId()) ? removed : other);
+                        openMenu(player);
+                    });
+                });
 
                 return Prompt.END_OF_CONVERSATION;
             }).echo(false).build());

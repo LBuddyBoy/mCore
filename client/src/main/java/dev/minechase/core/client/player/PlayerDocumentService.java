@@ -6,7 +6,7 @@ import retrofit2.http.*;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Backend routes for grants, permissions and punishments. {@code kind} is the system's part of the URL, e.g. "grants".
+ * Backend routes for grants, permissions, punishments and notes. {@code kind} is the system's part of the URL, e.g. "grants".
  * Bodies are {@link dev.minechase.core.api.backend.BackendJson} strings: one document, or {@code {"values": [...]}} for lists.
  */
 public interface PlayerDocumentService {

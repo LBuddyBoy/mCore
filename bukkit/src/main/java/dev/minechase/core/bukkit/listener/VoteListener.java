@@ -1,25 +1,22 @@
 package dev.minechase.core.bukkit.listener;
 
-import com.mongodb.client.MongoCollection;
-import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.ReplaceOptions;
 import com.vexsoftware.votifier.model.Vote;
 import com.vexsoftware.votifier.model.VotifierEvent;
 import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.ItemUtils;
-import dev.minechase.core.api.CoreAPI;
+import dev.minechase.core.api.backend.VoteStore;
 import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.bukkit.CorePlugin;
-import org.bson.Document;
-import org.bson.conversions.Bson;
+import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 
-import java.util.concurrent.CompletableFuture;
-
+@RequiredArgsConstructor
 public class VoteListener implements Listener {
+
+    private final VoteStore voteStore;
 
     @EventHandler
     public void onVote(VotifierEvent event) {
@@ -42,23 +39,10 @@ public class VoteListener implements Listener {
             user.save(true);
         }
 
-        CompletableFuture.runAsync(() -> {
-            MongoCollection<Document> collection = CorePlugin.getInstance().getMongoHandler().getDatabase().getCollection("VoteStats");
-            Bson bson = Filters.eq("address", address);
-            Document document = collection.find(bson).first();
-
-            if (document == null) {
-                document = new Document();
-                document.put("address", address);
-                document.put("votes", 1);
-            } else {
-                int previous = document.getInteger("votes");
-
-                document.put("votes", (previous + 1));
-            }
-
-            collection.replaceOne(bson, document, new ReplaceOptions().upsert(true));
-        }, CoreAPI.POOL);
+        this.voteStore.addVote(address).exceptionally(throwable -> {
+            CorePlugin.getInstance().warning("Couldn't count a vote from " + username + ": " + throwable);
+            return null;
+        });
     }
 
 }

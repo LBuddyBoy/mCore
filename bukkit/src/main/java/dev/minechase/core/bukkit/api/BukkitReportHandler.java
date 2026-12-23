@@ -2,13 +2,22 @@ package dev.minechase.core.bukkit.api;
 
 import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.Tasks;
+import dev.minechase.core.api.backend.DocumentStore;
 import dev.minechase.core.api.report.ReportHandler;
+import dev.minechase.core.api.report.model.Report;
 import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.bukkit.CorePlugin;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 public class BukkitReportHandler extends ReportHandler {
+
+    public BukkitReportHandler() {
+    }
+
+    public BukkitReportHandler(DocumentStore<Report> store) {
+        super(store);
+    }
 
     @Override
     public void load() {

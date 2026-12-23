@@ -1,32 +1,23 @@
 package dev.minechase.core.api.sync.packet.discord;
 
+import dev.lbuddyboy.commons.api.redis.packet.Packet;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.packet.ServerResponsePacket;
 import dev.minechase.core.api.sync.model.SyncInformation;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+/**
+ * Tells every server that a player was linked to a Discord account. Sent after Mongo has the change; it only updates caches.
+ */
 @AllArgsConstructor
 @Getter
-public class DiscordSyncInformationUpdatePacket extends ServerResponsePacket {
+public class DiscordSyncInformationUpdatePacket implements Packet {
 
     private final SyncInformation information;
-    private final String executeServer;
-
-    public DiscordSyncInformationUpdatePacket(SyncInformation information) {
-        this.information = information;
-        this.executeServer = CoreAPI.getInstance().getServerName();
-    }
 
     @Override
-    public void onReceiveExecuteServer() {
-        CoreAPI.getInstance().getDiscordSyncHandler().updateInfo(this.information);
-        CoreAPI.getInstance().getDiscordSyncHandler().saveInfo(this.information, true);
-    }
-
-    @Override
-    public void onReceiveOtherServer() {
-        CoreAPI.getInstance().getDiscordSyncHandler().updateInfo(this.information);
+    public void receive() {
+        CoreAPI.getInstance().getDiscordSyncHandler().receiveLink(this.information);
     }
 
 }

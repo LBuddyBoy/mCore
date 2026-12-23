@@ -1,7 +1,7 @@
 package dev.minechase.core.client.document;
 
 import dev.lbuddyboy.commons.api.util.Documented;
-import dev.minechase.core.api.api.ScopedModel;
+import dev.minechase.core.api.api.IdentifiedModel;
 import dev.minechase.core.api.backend.BackendJson;
 import dev.minechase.core.api.backend.DocumentStore;
 import dev.minechase.core.client.BackendClient;
@@ -18,7 +18,7 @@ import java.util.function.Function;
  *
  * <pre>new ApiDocumentStore&lt;&gt;(client, "tags", Tag::new)</pre>
  */
-public class ApiDocumentStore<T extends Documented & ScopedModel> implements DocumentStore<T> {
+public class ApiDocumentStore<T extends Documented & IdentifiedModel> implements DocumentStore<T> {
 
     private final DocumentService service;
     private final String kind;

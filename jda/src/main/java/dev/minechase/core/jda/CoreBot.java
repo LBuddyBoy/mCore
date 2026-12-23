@@ -10,7 +10,6 @@ import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.ICoreAPI;
 import dev.minechase.core.api.chat.ChatHandler;
-import dev.minechase.core.api.grant.GrantHandler;
 import dev.minechase.core.api.iphistory.IPHistoryHandler;
 import dev.minechase.core.api.log.LogHandler;
 import dev.minechase.core.api.note.NoteHandler;
@@ -68,7 +67,7 @@ public class CoreBot implements ICoreAPI {
     private final MongoHandler mongoHandler;
     private final UserHandler userHandler;
     private final PunishmentHandler punishmentHandler;
-    private final GrantHandler grantHandler;
+    private final JDAGrantHandler grantHandler;
     private final RankHandler rankHandler;
     private final ServerHandler serverHandler;
     private final LogHandler logHandler;

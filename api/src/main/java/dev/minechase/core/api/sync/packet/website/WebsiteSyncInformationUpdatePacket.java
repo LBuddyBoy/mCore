@@ -1,33 +1,23 @@
 package dev.minechase.core.api.sync.packet.website;
 
+import dev.lbuddyboy.commons.api.redis.packet.Packet;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.packet.ServerResponsePacket;
-import dev.minechase.core.api.sync.model.SyncInformation;
 import dev.minechase.core.api.sync.model.WebsiteSyncInformation;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+/**
+ * Tells every server that a player was linked to a website account. Sent after Mongo has the change; it only updates caches.
+ */
 @AllArgsConstructor
 @Getter
-public class WebsiteSyncInformationUpdatePacket extends ServerResponsePacket {
+public class WebsiteSyncInformationUpdatePacket implements Packet {
 
     private final WebsiteSyncInformation information;
-    private final String executeServer;
-
-    public WebsiteSyncInformationUpdatePacket(WebsiteSyncInformation information) {
-        this.information = information;
-        this.executeServer = CoreAPI.getInstance().getServerName();
-    }
 
     @Override
-    public void onReceiveExecuteServer() {
-        CoreAPI.getInstance().getWebsiteSyncHandler().updateInfo(this.information);
-        CoreAPI.getInstance().getWebsiteSyncHandler().saveInfo(this.information, true);
-    }
-
-    @Override
-    public void onReceiveOtherServer() {
-        CoreAPI.getInstance().getWebsiteSyncHandler().updateInfo(this.information);
+    public void receive() {
+        CoreAPI.getInstance().getWebsiteSyncHandler().receiveLink(this.information);
     }
 
 }

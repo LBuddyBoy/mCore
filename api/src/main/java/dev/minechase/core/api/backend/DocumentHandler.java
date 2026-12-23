@@ -2,8 +2,7 @@ package dev.minechase.core.api.backend;
 
 import dev.lbuddyboy.commons.api.util.Documented;
 import dev.lbuddyboy.commons.api.util.IModule;
-import dev.minechase.core.api.api.IScoped;
-import dev.minechase.core.api.api.ScopedModel;
+import dev.minechase.core.api.api.IdentifiedModel;
 import lombok.AccessLevel;
 import lombok.Getter;
 import org.bson.Document;
@@ -13,16 +12,15 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
- * Handler for a small set of models that every server keeps in memory: ranks, tags, kill tags and prefixes.
+ * Handler for a small set of models that every server keeps in memory: ranks, tags, reports and so on.
  * <p>
  * {@link DocumentStore} decides where they are saved. Everything else works the same with either store:
  * the store saves, then a packet goes out, and packets only update caches.
  */
 @Getter
-public abstract class DocumentHandler<T extends Documented & ScopedModel> implements IModule {
+public abstract class DocumentHandler<T extends Documented & IdentifiedModel> implements IModule {
 
     private final DocumentStore<T> store;
     /**
@@ -96,18 +94,6 @@ public abstract class DocumentHandler<T extends Documented & ScopedModel> implem
      */
     protected void onUpdated(UUID id) {
 
-    }
-
-    protected T findByName(String name) {
-        return this.values.values().stream().filter(value -> value.getName().equalsIgnoreCase(name)).findFirst().orElse(null);
-    }
-
-    protected T findLocalByName(String name) {
-        return this.values.values().stream().filter(IScoped::isValidLocal).filter(value -> value.getName().equalsIgnoreCase(name)).findFirst().orElse(null);
-    }
-
-    protected Map<UUID, T> findLocal() {
-        return this.values.values().stream().filter(IScoped::isValidLocal).collect(Collectors.toMap(ScopedModel::getId, value -> value));
     }
 
 }

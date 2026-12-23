@@ -9,15 +9,15 @@ import dev.lbuddyboy.commons.util.ConversationBuilder;
 import dev.lbuddyboy.commons.util.ItemFactory;
 import dev.lbuddyboy.commons.util.Tasks;
 import dev.minechase.core.api.report.model.Report;
-import dev.minechase.core.api.report.packet.ReportDeletePacket;
-import dev.minechase.core.api.report.packet.ReportUpdatePacket;
 import dev.minechase.core.bukkit.CorePlugin;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import dev.minechase.core.bukkit.util.HeadUtil;
 import lombok.AllArgsConstructor;
 import org.bukkit.Material;
 import org.bukkit.conversations.Prompt;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
@@ -120,23 +120,41 @@ public class ViewReportsMenu extends IPagedMenu {
         @Override
         public void action(Player player, ClickType clickType, int slot) {
             if (this.report.isRemoved()) {
-                new ReportDeletePacket(this.report).send();
-                updateMenu(player, true);
+                Inventory inventory = player.getOpenInventory().getTopInventory();
+
+                CorePlugin.getInstance().getReportHandler().pushDelete(this.report).whenComplete((ignored, throwable) -> {
+                    if (throwable != null) BackendCommandUtil.reportFailure(player, "delete", "that report", "Report Error", throwable);
+
+                    Tasks.run(() -> {
+                        // updateMenu changes whatever is open, which may be something else by now.
+                        if (player.getOpenInventory().getTopInventory().equals(inventory)) updateMenu(player, true);
+                    });
+                });
                 return;
             }
 
             player.closeInventory();
             player.beginConversation(new ConversationBuilder(player).stringPrompt("&aType 'cancel' to cancel this process, otherwise type the message you'd like to provide to the player.", (ctx, response) -> {
 
-                if (!response.equalsIgnoreCase("cancel")) {
-                    this.report.remove(player.getUniqueId(), response);
-
-                    new ReportUpdatePacket(this.report).send();
-                } else {
+                if (response.equalsIgnoreCase("cancel")) {
                     ctx.getForWhom().sendRawMessage(CC.translate("&cProcess cancelled."));
+                    Tasks.run(() -> openMenu(player));
+                    return Prompt.END_OF_CONVERSATION;
                 }
 
-                Tasks.run(() -> openMenu(player));
+                Report current = CorePlugin.getInstance().getReportHandler().getReports().get(this.report.getId());
+
+                if (current == null || current.isRemoved()) {
+                    ctx.getForWhom().sendRawMessage(CC.translate("&cSomeone else already resolved that " + this.report.getType() + "."));
+                    Tasks.run(() -> openMenu(player));
+                    return Prompt.END_OF_CONVERSATION;
+                }
+
+                CorePlugin.getInstance().getReportHandler().pushResolve(current, player.getUniqueId(), response).whenComplete((ignored, throwable) -> {
+                    if (throwable != null) BackendCommandUtil.reportFailure(player, "resolve", "that " + this.report.getType(), "Report Error", throwable);
+
+                    Tasks.run(() -> openMenu(player));
+                });
 
                 return Prompt.END_OF_CONVERSATION;
             }).echo(false).build());

@@ -1,39 +1,24 @@
 package dev.minechase.core.api.season;
 
-import dev.lbuddyboy.commons.api.cache.AbstractMapCacheModule;
-import dev.minechase.core.api.CoreAPI;
+import dev.minechase.core.api.backend.MongoSeasonStore;
+import dev.minechase.core.api.backend.SeasonStore;
 import dev.minechase.core.api.season.model.SeasonVault;
-import lombok.Getter;
+import dev.minechase.core.api.season.packet.SeasonVaultUpdatePacket;
 import org.bson.Document;
 
-import java.util.UUID;
-
-@Getter
-public class SeasonVaultHandler extends AbstractMapCacheModule<UUID, String, SeasonVault> {
+public class SeasonVaultHandler extends SeasonHandler<String, SeasonVault> {
 
     public SeasonVaultHandler() {
-        super(UUID.class, String.class);
+        this(new MongoSeasonStore<>("SeasonVaults", "serverName", SeasonVault::new, SeasonVaultUpdatePacket::saved));
     }
 
-    @Override
-    public void load() {
-        this.mongoClient = CoreAPI.getInstance().getMongoHandler().getClient();
-        super.load();
-    }
-
-    @Override
-    public String getDatabaseName() {
-        return CoreAPI.getInstance().getMongoHandler().getDatabaseName();
+    public SeasonVaultHandler(SeasonStore<SeasonVault> store) {
+        super(String.class, store);
     }
 
     @Override
     public String getCollectionName() {
         return "SeasonVaults";
-    }
-
-    @Override
-    public String getKFieldName() {
-        return "ownerUUID";
     }
 
     @Override
