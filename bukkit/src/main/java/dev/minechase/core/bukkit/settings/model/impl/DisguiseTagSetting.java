@@ -15,6 +15,11 @@ public class DisguiseTagSetting implements ISetting {
     }
 
     @Override
+    public boolean getDefault() {
+        return false;
+    }
+
+    @Override
     public String getDisplayName() {
         return "Disguise Tag";
     }

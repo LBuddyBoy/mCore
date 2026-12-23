@@ -144,10 +144,10 @@ public class User {
     }
 
     /**
-     * @param settingKey the setting that shows it while disguised, on unless they turned it off
+     * @param settingKey the setting that shows it while disguised, off unless they turned it on
      */
     private boolean isHiddenByDisguise(String settingKey) {
-        return this.isDisguised() && !this.persistentMetadata.getBooleanOrDefault(settingKey, true);
+        return this.isDisguised() && !this.persistentMetadata.getBooleanOrDefault(settingKey, false);
     }
 
     public void undisguise() {

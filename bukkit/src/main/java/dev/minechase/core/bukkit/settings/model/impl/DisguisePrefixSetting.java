@@ -15,6 +15,11 @@ public class DisguisePrefixSetting implements ISetting {
     }
 
     @Override
+    public boolean getDefault() {
+        return false;
+    }
+
+    @Override
     public String getDisplayName() {
         return "Disguise Prefix";
     }
