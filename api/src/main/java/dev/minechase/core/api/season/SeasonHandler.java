@@ -4,6 +4,7 @@ import dev.lbuddyboy.commons.api.cache.AbstractMapCacheModule;
 import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.backend.SeasonStore;
+import dev.minechase.core.api.backend.StoreBacked;
 import org.bson.Document;
 
 import java.util.List;
@@ -19,7 +20,7 @@ import java.util.concurrent.Executor;
  *
  * @param <U> what tells one player's values apart
  */
-public abstract class SeasonHandler<U, T extends Documented> extends AbstractMapCacheModule<UUID, U, T> {
+public abstract class SeasonHandler<U, T extends Documented> extends AbstractMapCacheModule<UUID, U, T> implements StoreBacked<SeasonStore<T>> {
 
     private final SeasonStore<T> store;
     private volatile boolean loaded;
@@ -49,10 +50,12 @@ public abstract class SeasonHandler<U, T extends Documented> extends AbstractMap
         return "ownerUUID";
     }
 
+    @Override
     public SeasonStore<T> getStore() {
         return this.store;
     }
 
+    @Override
     public boolean isLoaded() {
         return this.loaded;
     }

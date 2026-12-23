@@ -9,17 +9,7 @@ import java.util.concurrent.CompletableFuture;
  * <p>
  * A save or delete finishes once the data is stored and the packet telling every server about it is on its way.
  */
-public interface DocumentStore<T> {
-
-    /**
-     * @return the store's name for logs, e.g. "Mongo"
-     */
-    String getSource();
-
-    /**
-     * @return true if this server owns the data, so it is the one to create defaults and clean up after deletes
-     */
-    boolean ownsData();
+public interface DocumentStore<T> extends BackendStore {
 
     CompletableFuture<List<T>> fetchAll();
 

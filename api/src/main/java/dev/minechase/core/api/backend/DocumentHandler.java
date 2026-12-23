@@ -1,7 +1,6 @@
 package dev.minechase.core.api.backend;
 
 import dev.lbuddyboy.commons.api.util.Documented;
-import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.api.IdentifiedModel;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -20,13 +19,7 @@ import java.util.function.Function;
  * the store saves, then a packet goes out, and packets only update caches.
  */
 @Getter
-public abstract class DocumentHandler<T extends Documented & IdentifiedModel> implements IModule {
-
-    private final DocumentStore<T> store;
-    /**
-     * True once everything has been loaded.
-     */
-    private volatile boolean loaded;
+public abstract class DocumentHandler<T extends Documented & IdentifiedModel> extends StoreHandler<DocumentStore<T>> {
 
     @Getter(AccessLevel.PROTECTED)
     private final Map<UUID, T> values = new ConcurrentHashMap<>();
@@ -39,21 +32,15 @@ public abstract class DocumentHandler<T extends Documented & IdentifiedModel> im
      * @param label plural name for logs, e.g. "tags"
      */
     protected DocumentHandler(String label, DocumentStore<T> store, Function<Document, T> parser) {
-        this.store = store;
+        super(store);
         this.parser = parser;
         this.cache = new BackedCache<>(label, store, this.values, T::getId, value -> parser.apply(value.toDocument()), this::onUpdated);
     }
 
     @Override
-    public void load() {
+    protected void loadData() {
         // Throws if the data can't be loaded, so the server doesn't run without it.
         this.cache.load();
-        this.loaded = true;
-    }
-
-    @Override
-    public void unload() {
-
     }
 
     public T parse(Document document) {

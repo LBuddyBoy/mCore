@@ -11,19 +11,7 @@ import java.util.concurrent.CompletableFuture;
 /**
  * Where logs are kept: Mongo or the backend API. Servers don't cache logs, so saving one sends no packet.
  */
-public interface LogStore {
-
-    /**
-     * @return the store's name for logs, e.g. "Mongo"
-     */
-    String getSource();
-
-    /**
-     * Called once at startup.
-     */
-    default void prepare() {
-
-    }
+public interface LogStore extends BackendStore {
 
     /**
      * @return the newest matching logs. Fewer than the query's limit means there are no more.

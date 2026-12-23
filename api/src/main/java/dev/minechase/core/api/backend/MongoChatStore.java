@@ -1,8 +1,6 @@
 package dev.minechase.core.api.backend;
 
-import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.ReplaceOptions;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.chat.model.ChatSettings;
 import dev.minechase.core.api.chat.packet.FilterUpdatePacket;
@@ -16,11 +14,10 @@ import java.util.concurrent.CompletableFuture;
 /**
  * Keeps the chat filter and chat settings in Mongo.
  */
-public class MongoChatStore implements ChatStore {
+public class MongoChatStore extends MongoStore implements ChatStore {
 
-    @Override
-    public String getSource() {
-        return "Mongo";
+    public MongoChatStore() {
+        super("Chat");
     }
 
     @Override
@@ -49,14 +46,14 @@ public class MongoChatStore implements ChatStore {
     public CompletableFuture<Void> saveFilter(List<String> filter) {
         return CompletableFuture.runAsync(() -> {
             this.writeFilter(filter);
-            MongoPublisher.send(new FilterUpdatePacket(filter));
+            publish(new FilterUpdatePacket(filter));
         }, CoreAPI.POOL);
     }
 
     @Override
     public CompletableFuture<ChatSettings> fetchSettings(String serverName) {
         return CompletableFuture.supplyAsync(() -> {
-            Document document = this.collection("Chat").find(Filters.eq("serverName", serverName)).first();
+            Document document = this.collection().find(Filters.eq("serverName", serverName)).first();
 
             if (document != null) return new ChatSettings(document);
 
@@ -75,15 +72,11 @@ public class MongoChatStore implements ChatStore {
     private void writeFilter(List<String> filter) {
         Document document = new Document("settings", true).append("filter", filter);
 
-        this.collection("Filter").replaceOne(Filters.eq("settings", true), document, new ReplaceOptions().upsert(true));
+        upsert(this.collection("Filter"), Filters.eq("settings", true), document);
     }
 
     private void writeSettings(ChatSettings settings) {
-        this.collection("Chat").replaceOne(Filters.eq("serverName", settings.getServerName()), settings.toDocument(), new ReplaceOptions().upsert(true));
-    }
-
-    private MongoCollection<Document> collection(String name) {
-        return CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection(name);
+        upsert(this.collection(), Filters.eq("serverName", settings.getServerName()), settings.toDocument());
     }
 
 }

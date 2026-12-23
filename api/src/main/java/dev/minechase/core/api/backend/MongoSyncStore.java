@@ -2,7 +2,6 @@ package dev.minechase.core.api.backend;
 
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.ReplaceOptions;
 import com.mongodb.client.model.UpdateOptions;
 import dev.lbuddyboy.commons.api.redis.packet.Packet;
 import dev.lbuddyboy.commons.api.util.Documented;
@@ -20,11 +19,11 @@ import java.util.function.Function;
 /**
  * Keeps links and codes in Mongo collections. Saves first, then sends the packet.
  */
-public class MongoSyncStore<T extends Documented & SyncLink> implements SyncStore<T> {
+public class MongoSyncStore<T extends Documented & SyncLink> extends MongoStore implements SyncStore<T> {
 
     private static final int CODE_ATTEMPTS = 100;
 
-    private final String linkCollection, codeCollection, accountField;
+    private final String codeCollection, accountField;
     private final Function<Document, T> parser;
     private final Function<T, Packet> updatePacket, deletePacket;
 
@@ -33,7 +32,7 @@ public class MongoSyncStore<T extends Documented & SyncLink> implements SyncStor
      */
     public MongoSyncStore(String linkCollection, String codeCollection, String accountField, Function<Document, T> parser,
                           Function<T, Packet> updatePacket, Function<T, Packet> deletePacket) {
-        this.linkCollection = linkCollection;
+        super(linkCollection);
         this.codeCollection = codeCollection;
         this.accountField = accountField;
         this.parser = parser;
@@ -42,39 +41,34 @@ public class MongoSyncStore<T extends Documented & SyncLink> implements SyncStor
     }
 
     @Override
-    public String getSource() {
-        return "Mongo";
-    }
-
-    @Override
     public void prepare() {
-        this.collection(this.linkCollection).createIndex(new Document("playerUUID", 1));
-        this.collection(this.linkCollection).createIndex(new Document(this.accountField, 1));
+        this.collection().createIndex(new Document("playerUUID", 1));
+        this.collection().createIndex(new Document(this.accountField, 1));
     }
 
     @Override
     public CompletableFuture<T> fetchByPlayer(UUID playerUUID) {
-        return this.findLink(byPlayer(playerUUID));
+        return this.findFirst(byPlayer(playerUUID), this.parser);
     }
 
     @Override
     public CompletableFuture<T> fetchByAccount(String accountId) {
-        return this.findLink(Filters.eq(this.accountField, accountId));
+        return this.findFirst(Filters.eq(this.accountField, accountId), this.parser);
     }
 
     @Override
     public CompletableFuture<Void> save(T link) {
         return CompletableFuture.runAsync(() -> {
-            this.collection(this.linkCollection).replaceOne(byPlayer(link.getPlayerUUID()), link.toDocument(), new ReplaceOptions().upsert(true));
-            MongoPublisher.send(this.updatePacket.apply(link));
+            upsert(this.collection(), byPlayer(link.getPlayerUUID()), link.toDocument());
+            publish(this.updatePacket.apply(link));
         }, CoreAPI.POOL);
     }
 
     @Override
     public CompletableFuture<Void> delete(T link) {
         return CompletableFuture.runAsync(() -> {
-            this.collection(this.linkCollection).deleteOne(byPlayer(link.getPlayerUUID()));
-            MongoPublisher.send(this.deletePacket.apply(link));
+            this.collection().deleteOne(byPlayer(link.getPlayerUUID()));
+            publish(this.deletePacket.apply(link));
         }, CoreAPI.POOL);
     }
 
@@ -104,11 +98,7 @@ public class MongoSyncStore<T extends Documented & SyncLink> implements SyncStor
 
     @Override
     public CompletableFuture<SyncCode> fetchCode(int code) {
-        return CompletableFuture.supplyAsync(() -> {
-            Document document = this.collection(this.codeCollection).find(Filters.eq("code", code)).first();
-
-            return document == null ? null : new SyncCode(document);
-        }, CoreAPI.POOL);
+        return this.findFirst(this.codeCollection, Filters.eq("code", code), SyncCode::new);
     }
 
     @Override
@@ -118,20 +108,8 @@ public class MongoSyncStore<T extends Documented & SyncLink> implements SyncStor
         ).getDeletedCount() > 0, CoreAPI.POOL);
     }
 
-    private CompletableFuture<T> findLink(Bson filter) {
-        return CompletableFuture.supplyAsync(() -> {
-            Document document = this.collection(this.linkCollection).find(filter).first();
-
-            return document == null ? null : this.parser.apply(document);
-        }, CoreAPI.POOL);
-    }
-
     private static Bson byPlayer(UUID playerUUID) {
         return Filters.eq("playerUUID", playerUUID.toString());
-    }
-
-    private MongoCollection<Document> collection(String name) {
-        return CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection(name);
     }
 
 }

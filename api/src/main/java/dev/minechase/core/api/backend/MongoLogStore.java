@@ -1,9 +1,7 @@
 package dev.minechase.core.api.backend;
 
-import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoCursor;
 import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.ReplaceOptions;
 import com.mongodb.client.model.Sorts;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.log.model.CoreLog;
@@ -21,16 +19,15 @@ import java.util.regex.Pattern;
 /**
  * Keeps logs in Mongo.
  */
-public class MongoLogStore implements LogStore {
+public class MongoLogStore extends MongoStore implements LogStore {
 
     /**
      * Every field that can hold a player's UUID. All but actorUUID are JSON text.
      */
     private static final List<String> PLAYER_FIELDS = List.of("actorUUID", "punishment", "grant", "permission", "historicalIp");
 
-    @Override
-    public String getSource() {
-        return "Mongo";
+    public MongoLogStore() {
+        super("Logs");
     }
 
     /**
@@ -66,7 +63,7 @@ public class MongoLogStore implements LogStore {
 
     @Override
     public CompletableFuture<Void> save(CoreLog log) {
-        return CompletableFuture.runAsync(() -> this.collection().replaceOne(Filters.eq("id", log.getId().toString()), log.toDocument(), new ReplaceOptions().upsert(true)), CoreAPI.POOL);
+        return CompletableFuture.runAsync(() -> upsert(this.collection(), Filters.eq("id", log.getId().toString()), log.toDocument()), CoreAPI.POOL);
     }
 
     @Override
@@ -105,10 +102,6 @@ public class MongoLogStore implements LogStore {
         Pattern pattern = Pattern.compile(player.toString());
 
         return Filters.or(PLAYER_FIELDS.stream().map(field -> Filters.regex(field, pattern)).toList());
-    }
-
-    private MongoCollection<Document> collection() {
-        return CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Logs");
     }
 
 }

@@ -9,19 +9,7 @@ import java.util.concurrent.CompletableFuture;
  * <p>
  * A save finishes once the data is stored and the packets telling every server about it are on their way.
  */
-public interface PlayerDocumentStore<T> {
-
-    /**
-     * @return the store's name for logs, e.g. "Mongo"
-     */
-    String getSource();
-
-    /**
-     * Called once at startup.
-     */
-    default void prepare() {
-
-    }
+public interface PlayerDocumentStore<T> extends BackendStore {
 
     /**
      * @return everything the player was ever given, including what has run out or was removed

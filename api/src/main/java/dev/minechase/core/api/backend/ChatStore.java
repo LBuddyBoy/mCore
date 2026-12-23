@@ -8,12 +8,7 @@ import java.util.concurrent.CompletableFuture;
 /**
  * Where the chat filter and each server's chat settings (slow chat, chat mute) are kept: Mongo or the backend API.
  */
-public interface ChatStore {
-
-    /**
-     * @return the store's name for logs, e.g. "Mongo"
-     */
-    String getSource();
+public interface ChatStore extends BackendStore {
 
     /**
      * Saves the default words first if there is no filter yet.

@@ -1,6 +1,5 @@
 package dev.minechase.core.api.backend;
 
-import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.FindOneAndUpdateOptions;
 import com.mongodb.client.model.Projections;
@@ -20,23 +19,21 @@ import java.util.concurrent.CompletableFuture;
 /**
  * Keeps IP history in Mongo.
  */
-public class MongoIPHistoryStore implements IPHistoryStore {
+public class MongoIPHistoryStore extends MongoStore implements IPHistoryStore {
 
-    @Override
-    public String getSource() {
-        return "Mongo";
+    public MongoIPHistoryStore() {
+        super("IPHistory");
     }
 
     @Override
     public void prepare() {
-        this.collection("IPHistory").createIndex(new Document("playerUUID", 1));
-        this.collection("IPHistory").createIndex(new Document("id", 1));
+        this.collection().createIndex(new Document("playerUUID", 1));
+        this.collection().createIndex(new Document("id", 1));
     }
 
     @Override
     public CompletableFuture<List<HistoricalIP>> fetchAll(UUID playerUUID) {
-        return CompletableFuture.supplyAsync(() -> this.collection("IPHistory").find(Filters.eq("playerUUID", playerUUID.toString()))
-                .map(HistoricalIP::new).into(new ArrayList<>()), CoreAPI.POOL);
+        return this.find(Filters.eq("playerUUID", playerUUID.toString()), HistoricalIP::new);
     }
 
     @Override
@@ -49,7 +46,7 @@ public class MongoIPHistoryStore implements IPHistoryStore {
                 Updates.setOnInsert("id", UUID.randomUUID().toString())
         );
 
-        return CompletableFuture.supplyAsync(() -> new HistoricalIP(this.collection("IPHistory").findOneAndUpdate(
+        return CompletableFuture.supplyAsync(() -> new HistoricalIP(this.collection().findOneAndUpdate(
                 Filters.and(Filters.eq("playerUUID", playerUUID.toString()), Filters.eq("ipAddress", ipAddress)),
                 update,
                 new FindOneAndUpdateOptions().upsert(true).returnDocument(ReturnDocument.AFTER)
@@ -63,10 +60,6 @@ public class MongoIPHistoryStore implements IPHistoryStore {
                 .projection(Projections.include("uniqueId", "name"))
                 .map(document -> new Alt(UUID.fromString(document.getString("uniqueId")), document.getString("name")))
                 .into(new ArrayList<>()), CoreAPI.POOL);
-    }
-
-    private MongoCollection<Document> collection(String name) {
-        return CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection(name);
     }
 
 }

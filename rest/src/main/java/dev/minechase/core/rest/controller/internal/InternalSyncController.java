@@ -103,8 +103,7 @@ public class InternalSyncController {
             default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND, "There is no sync service with that name.");
         };
 
-        if (!handler.isLoaded()) throw InternalApi.starting();
-        return handler;
+        return InternalApi.loaded(handler);
     }
 
 }

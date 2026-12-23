@@ -9,18 +9,7 @@ import java.util.concurrent.CompletableFuture;
  * Where the links between players and one other service (Discord or the website), and the codes used to make them,
  * are read from and saved to: Mongo or the backend API.
  */
-public interface SyncStore<T> {
-
-    /**
-     * @return the store's name for logs, e.g. "Mongo"
-     */
-    String getSource();
-
-    /**
-     * Called once at startup.
-     */
-    default void prepare() {
-    }
+public interface SyncStore<T> extends BackendStore {
 
     /**
      * @return the player's link, or null if they have none. Fails if that can't be checked.

@@ -11,19 +11,7 @@ import java.util.concurrent.CompletableFuture;
  * Where the IPs players joined from are kept: Mongo or the backend API. Only read when staff ask, so servers don't
  * cache them and saving sends no packet.
  */
-public interface IPHistoryStore {
-
-    /**
-     * @return the store's name for logs, e.g. "Mongo"
-     */
-    String getSource();
-
-    /**
-     * Called once at startup.
-     */
-    default void prepare() {
-
-    }
+public interface IPHistoryStore extends BackendStore {
 
     CompletableFuture<List<HistoricalIP>> fetchAll(UUID playerUUID);
 

@@ -2,7 +2,6 @@ package dev.minechase.core.rest.controller.internal;
 
 import dev.minechase.core.api.backend.BackendJson;
 import dev.minechase.core.api.backend.UserStore;
-import dev.minechase.core.api.user.UserHandler;
 import dev.minechase.core.api.user.model.UserChanges;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -42,11 +41,7 @@ public class InternalUserController {
     }
 
     private static UserStore store() {
-        UserHandler handler = InternalApi.core().getUserHandler();
-
-        if (!handler.isLoaded()) throw InternalApi.starting();
-
-        return handler.getStore();
+        return InternalApi.loaded(InternalApi.core().getUserHandler()).getStore();
     }
 
 }

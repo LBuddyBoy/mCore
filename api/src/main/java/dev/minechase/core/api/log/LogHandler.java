@@ -1,10 +1,10 @@
 package dev.minechase.core.api.log;
 
-import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.backend.BackendRetry;
 import dev.minechase.core.api.backend.LogStore;
 import dev.minechase.core.api.backend.MongoLogStore;
+import dev.minechase.core.api.backend.StoreHandler;
 import dev.minechase.core.api.log.model.CoreLog;
 import dev.minechase.core.api.log.model.CoreLogType;
 import dev.minechase.core.api.log.model.LogQuery;
@@ -14,28 +14,14 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 @Getter
-public class LogHandler implements IModule {
-
-    private final LogStore store;
-    private volatile boolean loaded;
+public class LogHandler extends StoreHandler<LogStore> {
 
     public LogHandler() {
         this(new MongoLogStore());
     }
 
     public LogHandler(LogStore store) {
-        this.store = store;
-    }
-
-    @Override
-    public void load() {
-        this.store.prepare();
-        this.loaded = true;
-    }
-
-    @Override
-    public void unload() {
-
+        super(store);
     }
 
     /**

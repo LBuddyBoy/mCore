@@ -11,19 +11,7 @@ import java.util.concurrent.CompletableFuture;
  * Where users are kept: Mongo or the backend API. Works with documents, because the servers that already have the
  * player in memory only take over what changed.
  */
-public interface UserStore {
-
-    /**
-     * @return the store's name for logs, e.g. "Mongo"
-     */
-    String getSource();
-
-    /**
-     * Called once at startup.
-     */
-    default void prepare() {
-
-    }
+public interface UserStore extends BackendStore {
 
     /**
      * @param name only used to create the user if they don't exist yet

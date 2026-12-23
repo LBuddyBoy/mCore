@@ -1,7 +1,6 @@
 package dev.minechase.core.api.backend;
 
 import dev.lbuddyboy.commons.api.util.Documented;
-import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.api.PlayerModel;
 import org.bson.Document;
@@ -18,41 +17,20 @@ import java.util.function.Function;
  * {@link PlayerDocumentStore} decides where they are saved. Everything else works the same with either store:
  * the store saves, then a packet goes out, and packets only update caches.
  */
-public abstract class PlayerDocumentHandler<T extends Documented & PlayerModel, S extends PlayerDocumentStore<T>> implements IModule {
+public abstract class PlayerDocumentHandler<T extends Documented & PlayerModel, S extends PlayerDocumentStore<T>> extends StoreHandler<S> {
 
     private final String label;
-    private final S store;
     private final Function<Document, T> parser;
     private final PlayerModelCache<UUID, T> cache;
-    private volatile boolean loaded;
 
     /**
      * @param label plural name for logs, e.g. "grants"
      */
     protected PlayerDocumentHandler(String label, S store, Function<Document, T> parser) {
+        super(store);
         this.label = label;
-        this.store = store;
         this.parser = parser;
         this.cache = new PlayerModelCache<>(store::fetchAll);
-    }
-
-    @Override
-    public void load() {
-        this.store.prepare();
-        this.loaded = true;
-    }
-
-    @Override
-    public void unload() {
-
-    }
-
-    public S getStore() {
-        return this.store;
-    }
-
-    public boolean isLoaded() {
-        return this.loaded;
     }
 
     public T parse(Document document) {

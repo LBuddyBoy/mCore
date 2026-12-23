@@ -61,11 +61,7 @@ public class InternalChatController {
     }
 
     private static ChatHandler chat() {
-        ChatHandler chat = InternalApi.core().getChatHandler();
-
-        if (!chat.isLoaded()) throw InternalApi.starting();
-
-        return chat;
+        return InternalApi.loaded(InternalApi.core().getChatHandler());
     }
 
 }

@@ -1,6 +1,5 @@
 package dev.minechase.core.api.backend;
 
-import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.FindOneAndUpdateOptions;
 import com.mongodb.client.model.IndexOptions;
@@ -19,13 +18,12 @@ import java.util.concurrent.CompletableFuture;
 /**
  * Keeps users in Mongo.
  */
-public class MongoUserStore implements UserStore {
+public class MongoUserStore extends MongoStore implements UserStore {
 
     private static final int ATTEMPTS = 50;
 
-    @Override
-    public String getSource() {
-        return "Mongo";
+    public MongoUserStore() {
+        super("Users");
     }
 
     @Override
@@ -45,7 +43,7 @@ public class MongoUserStore implements UserStore {
         return CompletableFuture.supplyAsync(() -> {
             Document saved = this.apply(playerUUID, name, changes);
 
-            MongoPublisher.send(new UserUpdatePacket(saved));
+            publish(new UserUpdatePacket(saved));
             return saved;
         }, CoreAPI.POOL);
     }
@@ -95,10 +93,6 @@ public class MongoUserStore implements UserStore {
 
     private static Bson byId(UUID playerUUID) {
         return Filters.eq("uniqueId", playerUUID.toString());
-    }
-
-    private MongoCollection<Document> collection() {
-        return CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Users");
     }
 
 }

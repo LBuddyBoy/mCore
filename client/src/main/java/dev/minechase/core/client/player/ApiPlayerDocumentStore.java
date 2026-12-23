@@ -4,6 +4,7 @@ import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.api.PlayerModel;
 import dev.minechase.core.api.backend.BackendJson;
 import dev.minechase.core.api.backend.PlayerDocumentStore;
+import dev.minechase.core.client.ApiStore;
 import dev.minechase.core.client.BackendClient;
 import dev.minechase.core.client.BackendException;
 import org.bson.Document;
@@ -19,9 +20,8 @@ import java.util.function.Function;
  *
  * <pre>new ApiPlayerDocumentStore&lt;&gt;(client, "permissions", ScopedPermission::new)</pre>
  */
-public class ApiPlayerDocumentStore<T extends Documented & PlayerModel> implements PlayerDocumentStore<T> {
+public class ApiPlayerDocumentStore<T extends Documented & PlayerModel> extends ApiStore<PlayerDocumentService> implements PlayerDocumentStore<T> {
 
-    protected final PlayerDocumentService service;
     private final String kind;
     private final Function<Document, T> parser;
 
@@ -29,14 +29,9 @@ public class ApiPlayerDocumentStore<T extends Documented & PlayerModel> implemen
      * @param kind the system's part of the URL, e.g. "permissions"
      */
     public ApiPlayerDocumentStore(BackendClient client, String kind, Function<Document, T> parser) {
-        this.service = client.create(PlayerDocumentService.class);
+        super(client, PlayerDocumentService.class);
         this.kind = kind;
         this.parser = parser;
-    }
-
-    @Override
-    public String getSource() {
-        return BackendClient.SOURCE;
     }
 
     @Override
@@ -57,7 +52,7 @@ public class ApiPlayerDocumentStore<T extends Documented & PlayerModel> implemen
     }
 
     protected List<T> parseList(Response<String> response) {
-        return BackendJson.parse(BackendException.check(response)).getList("values", Document.class).stream().map(this.parser).toList();
+        return parseList(response, this.parser);
     }
 
 }

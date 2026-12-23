@@ -1,9 +1,7 @@
 package dev.minechase.core.rest.controller.internal;
 
-import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.backend.BackendJson;
 import dev.minechase.core.api.backend.IPHistoryStore;
-import dev.minechase.core.api.iphistory.IPHistoryHandler;
 import org.bson.Document;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,7 +11,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -25,7 +22,7 @@ public class InternalIPHistoryController {
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     public String findAll(@PathVariable UUID player) {
-        return toJson(store().fetchAll(player).join().stream().map(Documented::toDocument).toList());
+        return InternalApi.toJson(store().fetchAll(player).join());
     }
 
     /**
@@ -41,20 +38,12 @@ public class InternalIPHistoryController {
      */
     @GetMapping(value = "/alts", produces = MediaType.APPLICATION_JSON_VALUE)
     public String findAlts(@PathVariable UUID player, @RequestParam String ip) {
-        return toJson(store().fetchAlts(player, ip).join().stream()
+        return InternalApi.listToJson(store().fetchAlts(player, ip).join().stream()
                 .map(alt -> new Document("uniqueId", alt.uniqueId().toString()).append("name", alt.name())).toList());
     }
 
-    private static String toJson(List<Document> values) {
-        return BackendJson.toJson(new Document("values", values));
-    }
-
     private static IPHistoryStore store() {
-        IPHistoryHandler handler = InternalApi.core().getIpHistoryHandler();
-
-        if (!handler.isLoaded()) throw InternalApi.starting();
-
-        return handler.getStore();
+        return InternalApi.loaded(InternalApi.core().getIpHistoryHandler()).getStore();
     }
 
 }

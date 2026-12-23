@@ -1,12 +1,15 @@
 package dev.minechase.core.rest.controller.internal;
 
+import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.ICoreAPI;
 import dev.minechase.core.api.backend.BackendJson;
+import dev.minechase.core.api.backend.StoreBacked;
 import org.bson.Document;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -21,6 +24,26 @@ final class InternalApi {
         if (!CoreAPI.initiated || CoreAPI.getInstance() == null) throw starting();
 
         return CoreAPI.getInstance();
+    }
+
+    /**
+     * @return the handler, if it has loaded. Otherwise servers are told to try again later.
+     */
+    static <H extends StoreBacked<?>> H loaded(H handler) {
+        if (!handler.isLoaded()) throw starting();
+
+        return handler;
+    }
+
+    static String toJson(List<? extends Documented> values) {
+        return listToJson(values.stream().map(Documented::toDocument).toList());
+    }
+
+    /**
+     * The format of every list: {@code {"values": [...]}}.
+     */
+    static String listToJson(List<Document> values) {
+        return BackendJson.toJson(new Document("values", values));
     }
 
     static ResponseStatusException starting() {

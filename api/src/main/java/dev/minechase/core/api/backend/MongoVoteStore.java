@@ -7,12 +7,15 @@ import dev.minechase.core.api.CoreAPI;
 
 import java.util.concurrent.CompletableFuture;
 
-public class MongoVoteStore implements VoteStore {
+public class MongoVoteStore extends MongoStore implements VoteStore {
+
+    public MongoVoteStore() {
+        super("VoteStats");
+    }
 
     @Override
     public CompletableFuture<Void> addVote(String address) {
-        return CompletableFuture.runAsync(() -> CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("VoteStats")
-                .updateOne(Filters.eq("address", address), Updates.inc("votes", 1), new UpdateOptions().upsert(true)), CoreAPI.POOL);
+        return CompletableFuture.runAsync(() -> this.collection().updateOne(Filters.eq("address", address), Updates.inc("votes", 1), new UpdateOptions().upsert(true)), CoreAPI.POOL);
     }
 
 }

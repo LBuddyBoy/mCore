@@ -8,17 +8,7 @@ import java.util.concurrent.CompletableFuture;
  * Where season vaults or season wrapped are read from and saved to: Mongo or the backend API.
  * Each value belongs to a player and has a key: the server for a vault, the id for a wrapped.
  */
-public interface SeasonStore<T> {
-
-    /**
-     * @return the store's name for logs, e.g. "Mongo"
-     */
-    String getSource();
-
-    /**
-     * @return true if this server owns the data, so it is the one to create the indexes
-     */
-    boolean ownsData();
+public interface SeasonStore<T> extends BackendStore {
 
     CompletableFuture<List<T>> fetchAll();
 
