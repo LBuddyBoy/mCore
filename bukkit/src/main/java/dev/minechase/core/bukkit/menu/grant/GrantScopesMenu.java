@@ -4,7 +4,7 @@ import dev.lbuddyboy.commons.menu.IButton;
 import dev.lbuddyboy.commons.menu.paged.IPagedMenu;
 import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.ItemFactory;
-import dev.minechase.core.api.CoreAPI;
+import dev.minechase.core.api.server.ServerGroups;
 import dev.minechase.core.api.util.UUIDUtils;
 import dev.minechase.core.bukkit.CoreConstants;
 import lombok.AllArgsConstructor;
@@ -36,7 +36,7 @@ public class GrantScopesMenu extends IPagedMenu {
     public List<IButton> getPageButtons(Player player) {
         List<IButton> buttons = new ArrayList<>();
 
-        for (String scope : CoreAPI.getInstance().getLocalServerGroups()) {
+        for (String scope : ServerGroups.getAvailable()) {
             buttons.add(new ScopeButton(scope));
         }
 

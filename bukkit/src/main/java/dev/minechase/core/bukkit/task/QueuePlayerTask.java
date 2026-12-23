@@ -50,7 +50,8 @@ public class QueuePlayerTask extends BukkitRunnable {
 
         if (players.isEmpty()) return;
         if (server.isOffline() || server.isQueuePaused() || server.isWhitelisted()) {
-            players.stream().filter(player -> player.getOfflineAt() < System.currentTimeMillis()).forEach(player -> {
+            // Hold the queue, dropping only players whose time to reconnect ran out.
+            players.stream().filter(player -> player.isOffline() && player.getOfflineAt() < System.currentTimeMillis()).forEach(player -> {
                 CorePlugin.getInstance().getServerHandler().removeFromQueue(player.getPlayerUUID());
             });
             return;

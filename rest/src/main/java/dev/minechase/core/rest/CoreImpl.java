@@ -24,6 +24,7 @@ import dev.minechase.core.api.season.SeasonVaultHandler;
 import dev.minechase.core.api.season.SeasonWrappedHandler;
 import dev.minechase.core.api.server.ServerHandler;
 import dev.minechase.core.api.server.model.CoreServer;
+import dev.minechase.core.api.server.model.ServerType;
 import dev.minechase.core.api.server.packet.ServerUpdatePacket;
 import dev.minechase.core.api.sync.DiscordSyncHandler;
 import dev.minechase.core.api.sync.WebsiteSyncHandler;
@@ -136,6 +137,7 @@ public class CoreImpl implements ICoreAPI, IModule {
     public void updateLocalServer() {
         CoreServer localServer = this.getServerHandler().getLocalServer();
 
+        localServer.setServerType(ServerType.SPRING);
         localServer.setHost("localhost");
         localServer.setPort(-1);
         localServer.setPlayerCount(0);
@@ -175,6 +177,7 @@ public class CoreImpl implements ICoreAPI, IModule {
 
     @Override
     public void unload() {
-
+        // Marks the website offline, so its uptime doesn't keep counting while it's stopped.
+        if (this.serverHandler.getServersCollection() != null) this.serverHandler.unload();
     }
 }

@@ -22,7 +22,11 @@ public class CoreServer extends Documented {
     private String host;
     private int port, playerCount, maxPlayers, seasonVaultSize;
     private long startedAt, stoppedAt;
-    private boolean whitelisted, queuePaused, usingSeasonVault;
+    private boolean whitelisted, queuePaused, usingSeasonVault, chatMuted;
+    /**
+     * Seconds between messages while slow chat is on, or 0 when it is off.
+     */
+    private long slowChatDelay;
     private List<String> groups = new ArrayList<>();
     private List<UUID> players = new ArrayList<>();
     private ServerType serverType;
@@ -40,6 +44,8 @@ public class CoreServer extends Documented {
         this.whitelisted = document.getBoolean("whitelisted");
         this.queuePaused = document.getBoolean("queuePaused");
         this.usingSeasonVault = document.getBoolean("usingSeasonVault", false);
+        this.chatMuted = document.getBoolean("chatMuted", false);
+        this.slowChatDelay = document.get("slowChatDelay", 0L);
         this.players.addAll(document.getList("players", String.class, new ArrayList<>()).stream().map(UUID::fromString).toList());
         this.groups.addAll(document.getList("groups", String.class, new ArrayList<>()));
         this.serverType = ServerType.valueOf(document.getString("serverType"));
@@ -60,6 +66,8 @@ public class CoreServer extends Documented {
                 .append("groups", this.groups)
                 .append("seasonVaultSize", this.seasonVaultSize)
                 .append("usingSeasonVault", this.usingSeasonVault)
+                .append("chatMuted", this.chatMuted)
+                .append("slowChatDelay", this.slowChatDelay)
                 .append("serverType", this.serverType.name())
                 .append("players", this.players.stream().map(UUID::toString).toList());
     }
@@ -102,7 +110,22 @@ public class CoreServer extends Documented {
     }
 
     public boolean isHub() {
-        return this.name.toLowerCase().startsWith("hub-");
+        return isHubName(this.name);
+    }
+
+    public static boolean isHubName(String name) {
+        return name.toLowerCase().startsWith("hub-");
+    }
+
+    public boolean isChatSlowed() {
+        return this.slowChatDelay > 0;
+    }
+
+    /**
+     * @return the last time this server was marked online or offline
+     */
+    public long getLastStatusChange() {
+        return Math.max(this.startedAt, this.stoppedAt);
     }
 
     public ServerStatus getStatus() {

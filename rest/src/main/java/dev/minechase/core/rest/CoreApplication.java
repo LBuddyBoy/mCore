@@ -33,6 +33,7 @@ import dev.minechase.core.rest.config.AppConfig;
 import dev.minechase.core.rest.config.RedisConfig;
 import dev.minechase.core.rest.service.AccountService;
 import dev.minechase.core.rest.service.MailService;
+import jakarta.annotation.PreDestroy;
 import lombok.Getter;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
@@ -56,6 +57,11 @@ public class CoreApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(CoreApplication.class, args);
+    }
+
+    @PreDestroy
+    void stopCore() {
+        if (CoreImpl.getInstance() != null) CoreImpl.getInstance().unload();
     }
 
     @Bean

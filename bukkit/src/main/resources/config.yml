@@ -27,9 +27,10 @@ seasonVault:
   enabled: false
   slots: 1
 
-serverGroups:
-  - 'GLOBAL'
-  - 'HUBS'
+# Decides which grants, permissions, tags and prefixes work on this server. Not case-sensitive, shown in uppercase.
+# Leave empty to use GLOBAL plus HUBS (if the server name starts with "hub-") or GAME.
+# Can also be changed in game with /servers.
+serverGroups: []
 
 rebootEvery: "24h"
 

@@ -5,11 +5,11 @@ import co.aikar.commands.BukkitCommandExecutionContext;
 import co.aikar.commands.InvalidCommandArgument;
 import dev.lbuddyboy.commons.util.command.CommonCommandContext;
 import dev.minechase.core.api.api.MultiScope;
+import dev.minechase.core.api.server.ServerGroups;
 import dev.minechase.core.bukkit.model.AsyncCorePlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import java.util.Arrays;
 import java.util.Collection;
 
 public class MultiScopeContext extends CommonCommandContext<MultiScope> {
@@ -27,6 +27,6 @@ public class MultiScopeContext extends CommonCommandContext<MultiScope> {
 
     @Override
     public Collection<String> getCompletions(BukkitCommandCompletionContext context) throws InvalidCommandArgument {
-        return Arrays.asList("Example #1: GLOBAL", "Example #2: skyblock,factions,etc");
+        return ServerGroups.getAvailable();
     }
 }
