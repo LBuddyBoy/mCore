@@ -5,7 +5,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Where one kind of per-player model (grants, permissions) is read from and saved to: Mongo or the backend API.
+ * Where one kind of per-player model (grants, permissions, punishments) is read from and saved to: Mongo or the backend API.
  * <p>
  * A save finishes once the data is stored and the packets telling every server about it are on their way.
  */

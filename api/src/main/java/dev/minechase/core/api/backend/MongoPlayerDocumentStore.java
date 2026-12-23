@@ -74,7 +74,7 @@ public class MongoPlayerDocumentStore<T extends Documented & PlayerModel> implem
         this.packets.apply(value).forEach(MongoPublisher::send);
     }
 
-    private MongoCollection<Document> collection() {
+    protected MongoCollection<Document> collection() {
         return CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection(this.collectionName);
     }
 

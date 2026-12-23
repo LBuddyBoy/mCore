@@ -4,9 +4,7 @@ import co.aikar.commands.BaseCommand;
 import co.aikar.commands.annotation.*;
 import dev.lbuddyboy.commons.api.util.TimeDuration;
 import dev.lbuddyboy.commons.util.CC;
-import dev.minechase.core.api.punishment.model.Punishment;
 import dev.minechase.core.api.punishment.model.PunishmentType;
-import dev.minechase.core.api.punishment.packet.PunishmentUpdatePacket;
 import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.packet.StaffMessagePacket;
@@ -39,29 +37,13 @@ public class AdminCommand extends BaseCommand {
             return;
         }
 
-        long startedAt = System.currentTimeMillis();
+        long since = System.currentTimeMillis() - duration.transform();
 
         sender.sendMessage(CC.translate("&aExecuting staff rollback..."));
 
-        CorePlugin.getInstance().getPunishmentHandler().fetchAllPunishments().whenCompleteAsync(((punishments, throwable) -> {
-            if (throwable != null) {
-                throwable.printStackTrace();
-                return;
-            }
-
-            punishments = punishments
-                    .stream()
-                    .filter(punishment -> punishment.isActive() && punishment.getType() == type && (punishment.getSenderUUID() != null && punishment.getSenderUUID().equals(senderUUID)) && (System.currentTimeMillis() - punishment.getSentAt() <= duration.transform()))
-                    .toList();
-
-            for (Punishment punishment : punishments) {
-                punishment.remove(null, "Staff Rollback");
-
-                new PunishmentUpdatePacket(punishment).send();
-            }
-
-            sender.sendMessage(CC.translate("&aFinished rolling back " + punishments.size() + " punishments in " + (System.currentTimeMillis() - startedAt) + " ms"));
-        }));
+        CorePlugin.getInstance().getPunishmentHandler().unpunishAll(sender, type,
+                punishment -> senderUUID.equals(punishment.getSenderUUID()) && punishment.getSentAt() >= since,
+                "Staff Rollback", "punishments");
     }
 
 

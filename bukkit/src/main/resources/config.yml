@@ -25,6 +25,9 @@ backend:
     grants: mongo
     # Permissions given to one player with /pgrant. Permissions of a rank are part of ranks.
     permissions: mongo
+    punishments: mongo
+    # The IPs players joined from, and finding alts by IP.
+    ip-history: mongo
 discordChatChannelId: ""
 
 seasonVault:

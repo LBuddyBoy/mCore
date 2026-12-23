@@ -5,9 +5,9 @@ import co.aikar.commands.annotation.*;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.bukkit.CoreConstants;
 import dev.minechase.core.bukkit.CorePlugin;
-import dev.minechase.core.bukkit.menu.ViewGrantsMenu;
 import dev.minechase.core.bukkit.menu.iphistory.ViewIPHistoryMenu;
 import dev.minechase.core.bukkit.model.AsyncCorePlayer;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import org.bukkit.entity.Player;
 
 @CommandAlias("iphistory")
@@ -22,8 +22,7 @@ public class IPHistoryCommand extends BaseCommand {
 
             CorePlugin.getInstance().getIpHistoryHandler().getHistoricalIps(uuid).whenCompleteAsync((ips, throwable) -> {
                 if (throwable != null) {
-                    throwable.printStackTrace();
-                    sender.sendMessage(CC.translate("&cError loading " + player.getName() + "'s ip history, check console for more info..."));
+                    BackendCommandUtil.reportFailure(sender, "load", player.getName() + "'s IP history", "IP History Error", throwable);
                     return;
                 }
 

@@ -13,6 +13,7 @@ import dev.minechase.core.api.util.FilterUtil;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.settings.model.impl.ChatSpySetting;
 import dev.minechase.core.bukkit.settings.model.impl.PrivateMessageSetting;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -64,7 +65,7 @@ public class MessageCommand extends BaseCommand {
 
             CorePlugin.getInstance().getPunishmentHandler().getActivePunishmentsByType(senderUser.getUniqueId(), PunishmentType.MUTE).whenCompleteAsync((punishments, throwable) -> {
                 if (throwable != null) {
-                    throwable.printStackTrace();
+                    BackendCommandUtil.reportFailure(sender, "check", "whether you are muted", "Message Error", throwable);
                     return;
                 }
 

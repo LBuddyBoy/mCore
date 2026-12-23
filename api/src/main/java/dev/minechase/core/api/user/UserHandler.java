@@ -143,15 +143,4 @@ public class UserHandler implements IModule {
         this.collection.replaceOne(Filters.eq("uniqueId", uuid.toString()), document, new ReplaceOptions().upsert(true));
     }
 
-    /**
-     * Loads every known user, without working out their ranks.
-     */
-    public CompletableFuture<List<User>> fetchUsersAsync() {
-        return CompletableFuture.supplyAsync(() -> UUIDCache.getUuidToNames().entrySet().stream().map(entry -> loadUser(entry.getKey(), entry.getValue())).toList());
-    }
-
-    public CompletableFuture<List<User>> fetchAlts(User user) {
-        return this.fetchUsersAsync().thenApplyAsync(users -> users.stream().filter(other -> !other.getUniqueId().equals(user.getUniqueId()) && user.getCurrentIpAddress() != null && other.getCurrentIpAddress() != null && other.getCurrentIpAddress().equals(user.getCurrentIpAddress())).toList());
-    }
-
 }

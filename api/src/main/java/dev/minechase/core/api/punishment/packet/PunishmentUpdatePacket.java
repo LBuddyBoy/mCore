@@ -1,32 +1,23 @@
 package dev.minechase.core.api.punishment.packet;
 
+import dev.lbuddyboy.commons.api.redis.packet.Packet;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.packet.ServerResponsePacket;
 import dev.minechase.core.api.punishment.model.Punishment;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+/**
+ * Tells every server that a punishment was saved. Sent after Mongo has the change; it only updates caches.
+ */
 @AllArgsConstructor
 @Getter
-public class PunishmentUpdatePacket extends ServerResponsePacket {
+public class PunishmentUpdatePacket implements Packet {
 
     private final Punishment punishment;
-    private final String executeServer;
-
-    public PunishmentUpdatePacket(Punishment punishment) {
-        this.punishment = punishment;
-        this.executeServer = CoreAPI.getInstance().getServerName();
-    }
 
     @Override
-    public void onReceiveExecuteServer() {
-        CoreAPI.getInstance().getPunishmentHandler().updatePunishment(this.punishment);
-        CoreAPI.getInstance().getPunishmentHandler().savePunishment(this.punishment, true);
-    }
-
-    @Override
-    public void onReceiveOtherServer() {
-        CoreAPI.getInstance().getPunishmentHandler().updatePunishment(this.punishment);
+    public void receive() {
+        CoreAPI.getInstance().getPunishmentHandler().receiveUpdate(this.punishment);
     }
 
 }

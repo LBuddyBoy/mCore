@@ -111,7 +111,7 @@ public class ViewPunishmentsMenu extends IPagedMenu {
             player.closeInventory();
             player.beginConversation(new ConversationBuilder(player).stringPrompt("&aType 'cancel' to cancel this process, otherwise type the reason of removal.", (ctx, response) -> {
                 if (!response.equalsIgnoreCase("cancel")) {
-                    CorePlugin.getInstance().getPunishmentHandler().unpunish(player, this.punishment.getType(), punishment.getTargetUUID(), response, true);
+                    CorePlugin.getInstance().getPunishmentHandler().unpunish(player, this.punishment, response, true);
                 } else {
                     ctx.getForWhom().sendRawMessage(CC.translate("&cProcess cancelled."));
                 }
