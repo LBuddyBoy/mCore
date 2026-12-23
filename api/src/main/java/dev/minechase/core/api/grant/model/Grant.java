@@ -17,7 +17,7 @@ import java.util.UUID;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class Grant extends Documented implements IScoped, IRemovable, ISendable, IExpirable, Informable {
+public class Grant extends Documented implements PlayerModel, IScoped, Informable {
 
     public static Grant DEFAULT_GRANT(UUID targetUUID) {
         return new Grant(
@@ -75,6 +75,7 @@ public class Grant extends Documented implements IScoped, IRemovable, ISendable,
         this.removedAt = document.getLong("removedAt");
     }
 
+    @Override
     public void remove(UUID removedBy, String removedReason) {
         this.removedBy = removedBy;
         this.removedReason = removedReason;

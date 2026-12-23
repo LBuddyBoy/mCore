@@ -7,17 +7,16 @@ import dev.lbuddyboy.commons.util.Tasks;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.api.MultiScope;
 import dev.minechase.core.api.api.ScopedPermission;
+import dev.minechase.core.api.backend.GrantStore;
 import dev.minechase.core.api.grant.GrantHandler;
 import dev.minechase.core.api.grant.model.Grant;
-import dev.minechase.core.api.grant.packet.GrantRemovePacket;
-import dev.minechase.core.api.grant.packet.GrantUpdatePacket;
 import dev.minechase.core.api.log.model.impl.grant.GrantCreationLog;
 import dev.minechase.core.api.log.model.impl.permission.PermissionCreationLog;
-import dev.minechase.core.api.permission.packet.PermissionUpdatePacket;
 import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.packet.PlayerMessagePacket;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import dev.minechase.core.bukkit.util.CommandUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -25,8 +24,17 @@ import org.bukkit.entity.Player;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 public class BukkitGrantHandler extends GrantHandler {
+
+    public BukkitGrantHandler() {
+        super();
+    }
+
+    public BukkitGrantHandler(GrantStore store) {
+        super(store);
+    }
 
     @Override
     public void load() {
@@ -37,6 +45,8 @@ public class BukkitGrantHandler extends GrantHandler {
                 User user = CorePlugin.getInstance().getUserHandler().getUser(player.getUniqueId());
 
                 user.updateActiveGrant();
+                // Looking them up is what notices that one has run out.
+                CorePlugin.getInstance().getPermissionHandler().getPermissions(player.getUniqueId());
             }
         }, 20 * 60, 20 * 60);
     }
@@ -54,15 +64,15 @@ public class BukkitGrantHandler extends GrantHandler {
                 new MultiScope(scopesString)
         );
 
-        new GrantUpdatePacket(grant).send();
-        new GrantCreationLog(grant).createLog();
-        new PlayerMessagePacket(
-                CC.translate("&aYou were granted the " + rank.getDisplayName() + "&a rank for &e" + (grant.isPermanent() ? "Forever" : TimeUtils.formatIntoDetailedString(duration))),
-                targetUUID
-        ).send();
+        BackendCommandUtil.announceWhenSaved(sender, this.pushUpdate(grant), "grant", "the '" + rank.getName() + "' rank to " + grant.getTargetName(), "Grant Error", null, () -> {
+            new GrantCreationLog(grant).createLog();
+            new PlayerMessagePacket(
+                    CC.translate("&aYou were granted the " + rank.getDisplayName() + "&a rank for &e" + (grant.isPermanent() ? "Forever" : TimeUtils.formatIntoDetailedString(duration))),
+                    targetUUID
+            ).send();
 
-        sender.sendMessage(CC.translate("&aSuccessfully granted " + grant.getTargetName() + " the &f" + rank.getName() + "&a rank for &e" + grant.getDurationString() + "."));
-
+            sender.sendMessage(CC.translate("&aSuccessfully granted " + grant.getTargetName() + " the &f" + rank.getName() + "&a rank for &e" + grant.getDurationString() + "."));
+        });
     }
 
     public void grantPermission(CommandSender sender, UUID targetUUID, String permissionNode, List<String> scopes, long duration, String reason) {
@@ -78,14 +88,17 @@ public class BukkitGrantHandler extends GrantHandler {
                 new MultiScope(scopesString)
         );
 
-        new PermissionUpdatePacket(permission).send();
-        new PermissionCreationLog(permission).createLog();
-        new PlayerMessagePacket(
-                CC.translate("&aYou were granted the &e" + permission.getPermissionNode() + "&a rank for &e" + (permission.isPermanent() ? "Forever" : TimeUtils.formatIntoDetailedString(duration))),
-                targetUUID
-        ).send();
+        CompletableFuture<Void> save = CorePlugin.getInstance().getPermissionHandler().pushUpdate(permission);
 
-        sender.sendMessage(CC.translate("&aSuccessfully granted " + permission.getTargetName() + " the &f" + permission.getPermissionNode() + "&a rank for &e" + permission.getDurationString() + "."));
+        BackendCommandUtil.announceWhenSaved(sender, save, "grant", "the '" + permissionNode + "' permission to " + permission.getTargetName(), "Grant Error", null, () -> {
+            new PermissionCreationLog(permission).createLog();
+            new PlayerMessagePacket(
+                    CC.translate("&aYou were granted the &e" + permission.getPermissionNode() + "&a permission for &e" + (permission.isPermanent() ? "Forever" : TimeUtils.formatIntoDetailedString(duration))),
+                    targetUUID
+            ).send();
+
+            sender.sendMessage(CC.translate("&aSuccessfully granted " + permission.getTargetName() + " the &f" + permission.getPermissionNode() + "&a permission for &e" + permission.getDurationString() + "."));
+        });
     }
 
     @Override

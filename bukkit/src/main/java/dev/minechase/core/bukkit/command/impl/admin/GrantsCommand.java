@@ -6,8 +6,6 @@ import dev.lbuddyboy.commons.api.util.TimeDuration;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.api.MultiScope;
 import dev.minechase.core.api.grant.model.Grant;
-import dev.minechase.core.api.grant.packet.GrantRemovePacket;
-import dev.minechase.core.api.grant.packet.GrantUpdatePacket;
 import dev.minechase.core.api.log.model.impl.grant.GrantRemoveLog;
 import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.bukkit.CoreConstants;
@@ -16,8 +14,11 @@ import dev.minechase.core.bukkit.menu.ViewGrantsMenu;
 import dev.minechase.core.bukkit.menu.ViewPermissionsMenu;
 import dev.minechase.core.bukkit.menu.grant.GrantRankMenu;
 import dev.minechase.core.bukkit.model.AsyncCorePlayer;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+
+import java.util.UUID;
 
 public class GrantsCommand extends BaseCommand {
 
@@ -29,6 +30,11 @@ public class GrantsCommand extends BaseCommand {
             sender.sendMessage(CC.translate("&aLoading " + player.getName() + "'s rank grants, this may take a few seconds..."));
 
             CorePlugin.getInstance().getGrantHandler().getSortedGrants(uuid).whenCompleteAsync(((grants, throwable) -> {
+                if (throwable != null) {
+                    BackendCommandUtil.reportFailure(sender, "load", player.getName() + "'s grants", "Grant Error", throwable);
+                    return;
+                }
+
                 new ViewGrantsMenu(uuid, grants).openMenu(sender);
             }));
 
@@ -44,6 +50,11 @@ public class GrantsCommand extends BaseCommand {
             sender.sendMessage(CC.translate("&aLoading " + player.getName() + "'s permission grants, this may take a few seconds..."));
 
             CorePlugin.getInstance().getPermissionHandler().getPermissions(uuid).whenCompleteAsync(((permissions, throwable) -> {
+                if (throwable != null) {
+                    BackendCommandUtil.reportFailure(sender, "load", player.getName() + "'s permissions", "Grant Error", throwable);
+                    return;
+                }
+
                 new ViewPermissionsMenu(uuid, permissions.values().stream().toList()).openMenu(sender);
             }));
 
@@ -79,15 +90,24 @@ public class GrantsCommand extends BaseCommand {
             sender.sendMessage(CC.translate("&aDeleting " + player.getName() + "'s " + rank.getName() + " rank grants, this may take a few seconds..."));
 
             CorePlugin.getInstance().getGrantHandler().getSortedGrants(uuid).whenCompleteAsync(((grants, throwable) -> {
-                for (Grant grant : grants) {
-                    grant.setRemovedBy(sender instanceof Player senderPlayer ? senderPlayer.getUniqueId() : null);
-                    grant.setRemovedAt(System.currentTimeMillis());
-                    grant.setRemovedReason(reason);
-                    grant.setRemovedOn(CorePlugin.getInstance().getServerName());
+                if (throwable != null) {
+                    BackendCommandUtil.reportFailure(sender, "load", player.getName() + "'s grants", "Grant Error", throwable);
+                    return;
+                }
 
-                    new GrantUpdatePacket(grant).send();
-                    new GrantRemovePacket(grant).send();
-                    new GrantRemoveLog(grant).createLog();
+                UUID removedBy = sender instanceof Player senderPlayer ? senderPlayer.getUniqueId() : null;
+
+                for (Grant grant : grants) {
+                    if (grant.isRemoved() || !grant.getRankId().equals(rank.getId())) continue;
+
+                    CorePlugin.getInstance().getGrantHandler().pushRemove(grant, removedBy, reason).whenComplete((removed, failure) -> {
+                        if (failure != null) {
+                            BackendCommandUtil.reportFailure(sender, "remove", player.getName() + "'s '" + rank.getName() + "' grant", "Grant Error", failure);
+                            return;
+                        }
+
+                        new GrantRemoveLog(removed).createLog();
+                    });
                 }
             }));
 

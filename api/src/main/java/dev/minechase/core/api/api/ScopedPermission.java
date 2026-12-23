@@ -3,6 +3,7 @@ package dev.minechase.core.api.api;
 import dev.lbuddyboy.commons.api.util.Documented;
 import dev.lbuddyboy.commons.api.util.StringUtils;
 import dev.lbuddyboy.commons.api.util.TimeUtils;
+import dev.minechase.core.api.CoreAPI;
 import lombok.Getter;
 import lombok.Setter;
 import org.bson.Document;
@@ -11,7 +12,7 @@ import java.util.*;
 
 @Getter
 @Setter
-public class ScopedPermission extends Documented implements IScoped, ISendable, IExpirable, IRemovable, Informable {
+public class ScopedPermission extends Documented implements PlayerModel, IScoped, Informable {
 
     private final UUID id, senderUUID, targetUUID;
     private final String permissionNode;
@@ -67,11 +68,22 @@ public class ScopedPermission extends Documented implements IScoped, ISendable, 
     }
 
     @Override
+    public void remove(UUID removedBy, String removedReason) {
+        this.removedBy = removedBy;
+        this.removedReason = removedReason;
+        this.removedAt = System.currentTimeMillis();
+        this.removedOn = CoreAPI.getInstance().getServerName();
+    }
+
+    @Override
     public Document toDocument() {
         return new Document()
                 .append("id", this.id.toString())
+                .append("senderUUID", this.serializeUUID(this.senderUUID))
                 .append("targetUUID", this.serializeUUID(this.targetUUID))
                 .append("permissionNode", this.permissionNode)
+                .append("server", this.server)
+                .append("reason", this.reason)
                 .append("sentAt", this.sentAt)
                 .append("duration", this.duration)
                 .append("scopes", this.scopes)

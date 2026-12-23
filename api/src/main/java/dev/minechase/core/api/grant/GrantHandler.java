@@ -1,125 +1,30 @@
 package dev.minechase.core.api.grant;
 
-import com.github.benmanes.caffeine.cache.AsyncLoadingCache;
-import com.github.benmanes.caffeine.cache.Caffeine;
-import com.mongodb.client.MongoCollection;
-import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.ReplaceOptions;
-import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.grant.cache.GrantCacheLoader;
+import dev.minechase.core.api.backend.GrantStore;
+import dev.minechase.core.api.backend.MongoGrantStore;
+import dev.minechase.core.api.backend.PlayerDocumentHandler;
 import dev.minechase.core.api.grant.comparator.GrantComparator;
 import dev.minechase.core.api.grant.model.Grant;
-import dev.minechase.core.api.grant.packet.GrantRemovePacket;
-import dev.minechase.core.api.grant.packet.GrantUpdatePacket;
 import dev.minechase.core.api.user.model.User;
-import dev.minechase.core.api.util.ExpiryClaim;
-import lombok.Getter;
-import org.bson.Document;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 
-@Getter
-public class GrantHandler implements IModule {
+public class GrantHandler extends PlayerDocumentHandler<Grant, GrantStore> {
 
-    private MongoCollection<Document> collection;
-    private AsyncLoadingCache<UUID, List<Grant>> grants;
-
-    @Override
-    public void load() {
-        this.grants = Caffeine.newBuilder()
-                .expireAfterAccess(10, TimeUnit.MINUTES)
-                .refreshAfterWrite(5, TimeUnit.MINUTES)
-                .executor(CoreAPI.POOL)
-                .buildAsync(new GrantCacheLoader());
-
-        this.collection = CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Grants");
-        this.collection.createIndex(new Document("targetUUID", 1));
-        this.collection.createIndex(new Document("id", 1));
+    public GrantHandler() {
+        this(new MongoGrantStore());
     }
 
-    @Override
-    public void unload() {
-
-    }
-
-    public CompletableFuture<List<Grant>> fetchAllGrants() {
-        return CompletableFuture.supplyAsync(() -> this.collection.find().map(Grant::new).into(new ArrayList<>()), CoreAPI.POOL);
-    }
-
-    public void updateGrant(Grant grant) {
-        UUID targetUUID = grant.getTargetUUID();
-        CompletableFuture<List<Grant>> future = this.grants.getIfPresent(targetUUID);
-
-        if (future == null) {
-            // Not needed on this server; they are read from the database when they are.
-            if (CoreAPI.getInstance().getUserHandler().getUser(targetUUID) == null) return;
-
-            future = this.grants.get(targetUUID);
-        }
-
-        future.whenCompleteAsync((grants, throwable) -> {
-            if (throwable != null) {
-                throwable.printStackTrace();
-                return;
-            }
-
-            // The database may not have this change yet, so apply it to what was loaded.
-            grants.removeIf(p -> p.getId().equals(grant.getId()));
-            grants.add(grant);
-
-            this.grants.put(targetUUID, CompletableFuture.completedFuture(grants));
-
-            updateActiveGrant(targetUUID);
-        });
-    }
-
-    public void updateActiveGrant(UUID playerUUID) {
-        User user = CoreAPI.getInstance().getUserHandler().getUser(playerUUID);
-
-        if (user == null) return;
-
-        user.updateActiveGrant();
-    }
-
-    public List<Grant> updateGrantExpiry(List<Grant> grants) {
-        for (Grant grant : grants) {
-            if (grant.isRemoved()) continue;
-            if (!grant.isExpired()) continue;
-
-            grant.remove(null, "Expired");
-
-            CoreAPI.POOL.execute(() -> {
-                if (!ExpiryClaim.claim(this.collection, grant)) return;
-
-                new GrantUpdatePacket(grant).send();
-                new GrantRemovePacket(grant).send();
-            });
-        }
-
-        return grants;
-    }
-
-    public void saveGrant(Grant grant, boolean async) {
-        if (async) {
-            CompletableFuture.runAsync(() -> saveGrant(grant, false), CoreAPI.POOL);
-            return;
-        }
-
-        this.collection.replaceOne(Filters.eq("id", grant.getId().toString()), grant.toDocument(), new ReplaceOptions().upsert(true));
+    public GrantHandler(GrantStore store) {
+        super("grants", store, Grant::new);
     }
 
     public CompletableFuture<List<Grant>> getGrants(UUID targetUUID) {
-        CompletableFuture<List<Grant>> grantsIfPresent = this.grants.getIfPresent(targetUUID);
-
-        if (grantsIfPresent != null) return grantsIfPresent.thenApplyAsync(this::updateGrantExpiry);
-
-        return this.grants.get(targetUUID).thenApplyAsync(this::updateGrantExpiry);
+        return this.find(targetUUID);
     }
 
     public CompletableFuture<List<Grant>> getSortedGrants(UUID targetUUID) {
@@ -133,12 +38,49 @@ public class GrantHandler implements IModule {
     }
 
     /**
+     * Removes every player's grants of a rank, one at a time.
+     */
+    public CompletableFuture<Void> removeGrantsOf(UUID rankId, String reason) {
+        return this.getStore().fetchByRank(rankId).thenCompose(grants -> {
+            CompletableFuture<Void> last = CompletableFuture.completedFuture(null);
+
+            for (Grant grant : grants) {
+                last = last.thenCompose(ignored -> this.pushRemove(grant, null, reason)).handle((ignored, throwable) -> {
+                    if (throwable != null) {
+                        CoreAPI.getInstance().warning("Couldn't remove grant " + grant.getId() + " of " + grant.getTargetUUID() + " (" + reason + "): " + throwable);
+                    }
+
+                    return null;
+                });
+            }
+
+            return last;
+        });
+    }
+
+    @Override
+    protected void onUpdated(UUID playerUUID) {
+        this.updateActiveGrant(playerUUID);
+    }
+
+    public void updateActiveGrant(UUID playerUUID) {
+        User user = CoreAPI.getInstance().getUserHandler().getUser(playerUUID);
+
+        if (user == null) return;
+
+        user.updateActiveGrant();
+    }
+
+    /**
      * Called when the rank shown on this server changes, including right after the user is loaded.
      */
     public void onRankChange(User user, Grant previousGrant, Grant newGrant) {
 
     }
 
+    /**
+     * Called on every server when a grant is removed or runs out.
+     */
     public void onGrantRemoved(Grant grant) {
 
     }

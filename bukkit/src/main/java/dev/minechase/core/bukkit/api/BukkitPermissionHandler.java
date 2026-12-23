@@ -4,6 +4,7 @@ import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.api.IExpirable;
 import dev.minechase.core.api.api.IScoped;
 import dev.minechase.core.api.api.ScopedPermission;
+import dev.minechase.core.api.backend.PlayerDocumentStore;
 import dev.minechase.core.api.permission.PermissionHandler;
 import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.api.user.model.User;
@@ -15,13 +16,35 @@ import org.bukkit.permissions.PermissionAttachment;
 import org.bukkit.permissions.PermissionAttachmentInfo;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 public class BukkitPermissionHandler extends PermissionHandler {
 
+    private static final long RETRY_SECONDS = 30;
+
+    public BukkitPermissionHandler() {
+        super();
+    }
+
+    public BukkitPermissionHandler(PlayerDocumentStore<ScopedPermission> store) {
+        super(store);
+    }
+
     @Override
     public void updatePermissions(UUID playerUUID) {
-        this.getPermissions(playerUUID).whenCompleteAsync((permissionMap, throwable) -> {
+        this.getPermissions(playerUUID).exceptionally(throwable -> {
+            // Still give the player what their ranks have, and add their own permissions once they load.
+            CoreAPI.getInstance().warning("Couldn't load the permissions of " + UUIDUtils.getName(playerUUID) + " from " + this.getStore().getSource()
+                    + ". Trying again in " + RETRY_SECONDS + " seconds. (" + throwable + ")");
+            CompletableFuture.delayedExecutor(RETRY_SECONDS, TimeUnit.SECONDS, CoreAPI.POOL).execute(() -> {
+                if (Bukkit.getPlayer(playerUUID) != null) this.updatePermissions(playerUUID);
+            });
+
+            return Map.of();
+        }).whenCompleteAsync((permissionMap, throwable) -> {
             if (throwable != null) {
                 throwable.printStackTrace();
                 return;

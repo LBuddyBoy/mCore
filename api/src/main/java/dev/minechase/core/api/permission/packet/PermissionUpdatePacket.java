@@ -1,34 +1,23 @@
 package dev.minechase.core.api.permission.packet;
 
+import dev.lbuddyboy.commons.api.redis.packet.Packet;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.api.ScopedPermission;
-import dev.minechase.core.api.packet.ServerResponsePacket;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+/**
+ * Tells every server that a player's permission was saved. Sent after Mongo has the change; it only updates caches.
+ */
 @AllArgsConstructor
 @Getter
-public class PermissionUpdatePacket extends ServerResponsePacket {
+public class PermissionUpdatePacket implements Packet {
 
     private final ScopedPermission permission;
-    private final String executeServer;
-
-    public PermissionUpdatePacket(ScopedPermission permission) {
-        this.permission = permission;
-        this.executeServer = CoreAPI.getInstance().getServerName();
-    }
 
     @Override
-    public void onReceiveExecuteServer() {
-        CoreAPI.getInstance().getPermissionHandler().update(this.permission);
-        CoreAPI.getInstance().getPermissionHandler().updatePermissions(this.permission.getTargetUUID());
-        CoreAPI.getInstance().getPermissionHandler().save(this.permission, true);
-    }
-
-    @Override
-    public void onReceiveOtherServer() {
-        CoreAPI.getInstance().getPermissionHandler().update(this.permission);
-        CoreAPI.getInstance().getPermissionHandler().updatePermissions(this.permission.getTargetUUID());
+    public void receive() {
+        CoreAPI.getInstance().getPermissionHandler().receiveUpdate(this.permission);
     }
 
 }
