@@ -8,12 +8,10 @@ import dev.lbuddyboy.commons.util.ConversationBuilder;
 import dev.lbuddyboy.commons.util.ItemFactory;
 import dev.lbuddyboy.commons.util.Tasks;
 import dev.minechase.core.api.api.ScopedPermission;
-import dev.minechase.core.api.grant.packet.GrantUpdatePacket;
-import dev.minechase.core.api.log.model.impl.grant.GrantRemoveLog;
 import dev.minechase.core.api.log.model.impl.permission.PermissionRemoveLog;
-import dev.minechase.core.api.permission.packet.PermissionUpdatePacket;
 import dev.minechase.core.api.util.UUIDUtils;
 import dev.minechase.core.bukkit.CorePlugin;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import dev.minechase.core.bukkit.util.HeadUtil;
 import lombok.AllArgsConstructor;
 import org.bukkit.conversations.Prompt;
@@ -32,7 +30,7 @@ public class ViewPermissionsMenu extends IPagedMenu {
 
     public ViewPermissionsMenu(UUID targetUUID, List<ScopedPermission> permissions) {
         this.targetUUID = targetUUID;
-        this.permissions = permissions;
+        this.permissions = new ArrayList<>(permissions);
     }
 
     @Override
@@ -98,19 +96,24 @@ public class ViewPermissionsMenu extends IPagedMenu {
             player.closeInventory();
             player.beginConversation(new ConversationBuilder(player).stringPrompt("&aType 'cancel' to cancel this process, otherwise type the reason of removal.", (ctx, response) -> {
 
-                if (!response.equalsIgnoreCase("cancel")) {
-                    this.permission.setRemovedBy(player.getUniqueId());
-                    this.permission.setRemovedAt(System.currentTimeMillis());
-                    this.permission.setRemovedReason(response);
-                    this.permission.setRemovedOn(CorePlugin.getInstance().getServerName());
-
-                    new PermissionUpdatePacket(this.permission).send();
-                    new PermissionRemoveLog(this.permission).createLog();
-                } else {
+                if (response.equalsIgnoreCase("cancel")) {
                     ctx.getForWhom().sendRawMessage(CC.translate("&cProcess cancelled."));
+                    Tasks.run(() -> openMenu(player));
+                    return Prompt.END_OF_CONVERSATION;
                 }
 
-                Tasks.run(() -> openMenu(player));
+                CorePlugin.getInstance().getPermissionHandler().pushRemove(this.permission, player.getUniqueId(), response).whenComplete((removed, throwable) -> {
+                    if (throwable != null) {
+                        BackendCommandUtil.reportFailure(player, "remove", "that permission", "Grant Error", throwable);
+                    } else {
+                        new PermissionRemoveLog(removed).createLog();
+                    }
+
+                    Tasks.run(() -> {
+                        if (removed != null) permissions.replaceAll(other -> other.getId().equals(removed.getId()) ? removed : other);
+                        openMenu(player);
+                    });
+                });
 
                 return Prompt.END_OF_CONVERSATION;
             }).echo(false).build());

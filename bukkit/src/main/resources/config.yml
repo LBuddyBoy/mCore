@@ -22,6 +22,9 @@ backend:
     # Chat filter plus this server's slow-chat / chat-mute settings.
     chat: mongo
     logs: mongo
+    grants: mongo
+    # Permissions given to one player with /pgrant. Permissions of a rank are part of ranks.
+    permissions: mongo
 discordChatChannelId: ""
 
 seasonVault:

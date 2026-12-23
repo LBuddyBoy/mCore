@@ -1,32 +1,23 @@
 package dev.minechase.core.api.grant.packet;
 
+import dev.lbuddyboy.commons.api.redis.packet.Packet;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.grant.model.Grant;
-import dev.minechase.core.api.packet.ServerResponsePacket;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+/**
+ * Tells every server that a grant was saved. Sent after Mongo has the change; it only updates caches.
+ */
 @AllArgsConstructor
 @Getter
-public class GrantUpdatePacket extends ServerResponsePacket {
+public class GrantUpdatePacket implements Packet {
 
     private final Grant grant;
-    private final String executeServer;
-
-    public GrantUpdatePacket(Grant grant) {
-        this.grant = grant;
-        this.executeServer = CoreAPI.getInstance().getServerName();
-    }
 
     @Override
-    public void onReceiveExecuteServer() {
-        CoreAPI.getInstance().getGrantHandler().updateGrant(this.grant);
-        CoreAPI.getInstance().getGrantHandler().saveGrant(this.grant, true);
-    }
-
-    @Override
-    public void onReceiveOtherServer() {
-        CoreAPI.getInstance().getGrantHandler().updateGrant(this.grant);
+    public void receive() {
+        CoreAPI.getInstance().getGrantHandler().receiveUpdate(this.grant);
     }
 
 }

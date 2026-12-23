@@ -6,7 +6,6 @@ import dev.minechase.core.api.api.ScopedPermission;
 import dev.minechase.core.api.backend.DocumentHandler;
 import dev.minechase.core.api.backend.DocumentStore;
 import dev.minechase.core.api.backend.MongoDocumentStore;
-import dev.minechase.core.api.grant.packet.GrantUpdatePacket;
 import dev.minechase.core.api.permission.PermissionHandler;
 import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.api.rank.packet.RankDeletePacket;
@@ -116,27 +115,13 @@ public class RankHandler extends DocumentHandler<Rank> {
     }
 
     /**
-     * Marks removed every grant of a deleted rank. Run by the server that deleted the rank from Mongo.
-     * Only looks at that rank: a rank this server just doesn't know about yet must keep its grants.
+     * Run by the server that deleted the rank from Mongo. Only looks at that rank: a rank this server just doesn't know
+     * about yet must keep its grants.
      */
     private void removeGrantsOf(Rank rank) {
-        CoreAPI.getInstance().getGrantHandler().fetchAllGrants().whenCompleteAsync((grants, throwable) -> {
-            if (throwable != null) {
-                throwable.printStackTrace();
-                return;
-            }
-
-            grants.forEach(grant -> {
-                if (!rank.getId().equals(grant.getRankId())) return;
-                if (grant.isRemoved()) return;
-
-                grant.setRemovedAt(System.currentTimeMillis());
-                grant.setRemovedReason("Rank Deleted");
-                grant.setRemovedBy(null);
-                grant.setRemovedOn(CoreAPI.getInstance().getServerName());
-
-                new GrantUpdatePacket(grant).send();
-            });
+        CoreAPI.getInstance().getGrantHandler().removeGrantsOf(rank.getId(), "Rank Deleted").exceptionally(throwable -> {
+            CoreAPI.getInstance().warning("Couldn't remove the grants of the deleted '" + rank.getName() + "' rank: " + throwable);
+            return null;
         });
     }
 

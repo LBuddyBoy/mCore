@@ -17,6 +17,7 @@ import dev.minechase.core.api.log.LogHandler;
 import dev.minechase.core.api.note.NoteHandler;
 import dev.minechase.core.api.prefix.PrefixHandler;
 import dev.minechase.core.api.api.ScopedModel;
+import dev.minechase.core.api.api.ScopedPermission;
 import dev.minechase.core.api.prefix.model.Prefix;
 import dev.minechase.core.api.tag.model.KillTag;
 import dev.minechase.core.api.tag.model.Tag;
@@ -37,6 +38,8 @@ import dev.minechase.core.client.BackendClient;
 import dev.minechase.core.client.chat.ApiChatStore;
 import dev.minechase.core.client.document.ApiDocumentStore;
 import dev.minechase.core.client.log.ApiLogStore;
+import dev.minechase.core.client.player.ApiGrantStore;
+import dev.minechase.core.client.player.ApiPlayerDocumentStore;
 import dev.minechase.core.bukkit.api.*;
 import dev.minechase.core.bukkit.api.hook.CorePlaceholderHook;
 import dev.minechase.core.bukkit.listener.*;
@@ -244,13 +247,13 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
                 ),
                 this.userHandler = new BukkitUserHandler(),
                 this.rankHandler = this.usesBackendFor("ranks") ? new RankHandler(this.backendStore("ranks", Rank::new)) : new RankHandler(),
-                this.grantHandler = new BukkitGrantHandler(),
+                this.grantHandler = this.usesBackendFor("grants") ? new BukkitGrantHandler(new ApiGrantStore(this.backendClient)) : new BukkitGrantHandler(),
                 this.punishmentHandler = new BukkitPunishmentHandler(),
                 this.serverHandler = new BukkitServerHandler(),
                 this.settingsHandler = new SettingsHandler(),
                 this.logHandler = this.usesBackendFor("logs") ? new LogHandler(new ApiLogStore(this.backendClient)) : new LogHandler(),
                 this.ipHistoryHandler = new IPHistoryHandler(),
-                this.permissionHandler = new BukkitPermissionHandler(),
+                this.permissionHandler = this.usesBackendFor("permissions") ? new BukkitPermissionHandler(new ApiPlayerDocumentStore<>(this.backendClient, "permissions", ScopedPermission::new)) : new BukkitPermissionHandler(),
                 this.prefixHandler = this.usesBackendFor("prefixes") ? new PrefixHandler(this.backendStore("prefixes", Prefix::new)) : new PrefixHandler(),
                 this.tagHandler = this.usesBackendFor("tags") ? new TagHandler(this.backendStore("tags", Tag::new)) : new TagHandler(),
                 this.killTagHandler = this.usesBackendFor("kill-tags") ? new KillTagHandler(this.backendStore("kill-tags", KillTag::new)) : new KillTagHandler(),
