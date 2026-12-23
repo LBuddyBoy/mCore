@@ -101,5 +101,12 @@ public class PermissionHandler implements IModule {
     public void updatePermissions(UUID playerUUID) {
         CoreAPI.getInstance().warning("Tried updating " + playerUUID + " permissions, but there's no API implementation.");
     }
+
+    /**
+     * Called after a rank changes, for servers that keep a copy of their players' permissions.
+     */
+    public void onRankUpdate(UUID rankId) {
+
+    }
     
 }

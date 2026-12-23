@@ -53,27 +53,30 @@ public class GrantHandler implements IModule {
     }
 
     public void updateGrant(Grant grant) {
-        CompletableFuture<List<Grant>> grantsIfPresent = this.grants.getIfPresent(grant.getTargetUUID());
+        UUID targetUUID = grant.getTargetUUID();
+        CompletableFuture<List<Grant>> future = this.grants.getIfPresent(targetUUID);
 
-        if (grantsIfPresent != null) {
-            grantsIfPresent.whenCompleteAsync((grants, throwable) -> {
-                if (throwable != null) {
-                    throwable.printStackTrace();
-                    return;
-                }
+        if (future == null) {
+            // Not needed on this server; they are read from the database when they are.
+            if (CoreAPI.getInstance().getUserHandler().getUser(targetUUID) == null) return;
 
-                grants.removeIf(p -> p.getId().equals(grant.getId()));
-                grants.add(grant);
-
-                this.grants.put(grant.getTargetUUID(), CompletableFuture.completedFuture(grants));
-
-                updateActiveGrant(grant.getTargetUUID());
-            });
-
-            return;
+            future = this.grants.get(targetUUID);
         }
 
-        this.updateActiveGrant(grant.getTargetUUID());
+        future.whenCompleteAsync((grants, throwable) -> {
+            if (throwable != null) {
+                throwable.printStackTrace();
+                return;
+            }
+
+            // The database may not have this change yet, so apply it to what was loaded.
+            grants.removeIf(p -> p.getId().equals(grant.getId()));
+            grants.add(grant);
+
+            this.grants.put(targetUUID, CompletableFuture.completedFuture(grants));
+
+            updateActiveGrant(targetUUID);
+        });
     }
 
     public void updateActiveGrant(UUID playerUUID) {
@@ -125,12 +128,15 @@ public class GrantHandler implements IModule {
 
     public CompletableFuture<List<Grant>> getValidGrants(UUID targetUUID) {
         return this.getGrants(targetUUID).thenApplyAsync(grants -> grants.stream().filter(
-                grant -> grant.isValidLocal() && !grant.isRemoved() && !grant.isExpired()
+                grant -> grant.isValidLocal() && !grant.isRemoved() && !grant.isExpired() && grant.getRank() != null
         ).sorted(Comparator.comparingInt(Grant::getWeight)).toList());
     }
 
+    /**
+     * Called when the rank shown on this server changes, including right after the user is loaded.
+     */
     public void onRankChange(User user, Grant previousGrant, Grant newGrant) {
-        CoreAPI.getInstance().warning("Tried called " + user.getUniqueId() + "'s rank change, but there's no API implementation.");
+
     }
 
     public void onGrantRemoved(Grant grant) {

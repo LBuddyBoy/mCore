@@ -9,7 +9,6 @@ import dev.minechase.core.api.api.MultiScope;
 import dev.minechase.core.api.api.ScopedPermission;
 import dev.minechase.core.api.log.model.impl.rank.RankCreationLog;
 import dev.minechase.core.api.log.model.impl.rank.RankDeletionLog;
-import dev.minechase.core.api.permission.packet.PlayerUpdatePermissionPacket;
 import dev.minechase.core.api.rank.RankHandler;
 import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.bukkit.CorePlugin;
@@ -230,7 +229,7 @@ public class RankCommand extends BaseCommand {
 
         this.save(sender, rank, CC.translate(
                 "<blend:&6;&e>[Rank Handler]</>&a " + senderName + " updated the '" + rank.getName() + "' rank inheritance! &7(&a+" + inheritedRank.getName() + "&7)"
-        ), () -> this.refreshPermissions(rank));
+        ), null);
     }
 
     @Subcommand("inherit remove")
@@ -247,7 +246,7 @@ public class RankCommand extends BaseCommand {
 
         this.save(sender, rank, CC.translate(
                 "<blend:&6;&e>[Rank Handler]</>&a " + senderName + " updated the '" + rank.getName() + "' rank inheritance! &7(&c-" + inheritedRank.getName() + "&7)"
-        ), () -> this.refreshPermissions(rank));
+        ), null);
     }
 
     @Subcommand("permission add")
@@ -267,7 +266,7 @@ public class RankCommand extends BaseCommand {
 
         this.save(sender, rank, CC.translate(
                 "<blend:&6;&e>[Rank Handler]</>&a " + senderName + " updated the '" + rank.getName() + "' rank permissions! &7(&a+" + permissionNode + "&7)"
-        ), () -> this.refreshPermissions(rank));
+        ), null);
     }
 
     @Subcommand("permission remove")
@@ -286,7 +285,7 @@ public class RankCommand extends BaseCommand {
 
         this.save(sender, rank, CC.translate(
                 "<blend:&6;&e>[Rank Handler]</>&a " + senderName + " updated the '" + rank.getName() + "' rank permissions! &7(&c-" + permissionNode + "&7)"
-        ), () -> this.refreshPermissions(rank));
+        ), null);
     }
 
     @Subcommand("scope set")
@@ -310,26 +309,5 @@ public class RankCommand extends BaseCommand {
         BackendCommandUtil.announceWhenSaved(sender, this.rankHandler.pushUpdate(rank), "save", "the '" + rank.getName() + "' rank", "Rank Error",
                 staffMessage, afterSave);
     }
-
-    /**
-     * Tells every server to recalculate permissions for users with this rank or a rank that inherits it.
-     */
-    private void refreshPermissions(Rank rank) {
-        CorePlugin.getInstance().getUserHandler().fetchUsersAsync().whenCompleteAsync((users, throwable) -> {
-            if (throwable != null) {
-                throwable.printStackTrace();
-                return;
-            }
-
-            users.stream().filter(user -> {
-                Rank userRank = user.getRank();
-
-                return userRank != null && (userRank.getId().equals(rank.getId()) || userRank.getValidInheritedRanks().contains(rank.getId()));
-            }).forEach(user -> {
-                new PlayerUpdatePermissionPacket(user.getUniqueId()).send();
-            });
-        });
-    }
-
 
 }

@@ -35,6 +35,7 @@ public class UserListener {
     public void onLogin(LoginEvent event) {
         Player player = event.getPlayer();
         User user = CoreVelocity.getInstance().getUserHandler().loadUser(player.getUniqueId(), player.getUsername());
+        CoreVelocity.getInstance().getUserHandler().awaitRanks(user);
         boolean containsOrChanged = UUIDCache.getUuidToNames().containsKey(player.getUniqueId()) && UUIDCache.getUuidToNames().get(player.getUniqueId()).equals(player.getUsername());
 
         CommonsAPI.getInstance().getUUIDCache().cache(event.getPlayer().getUniqueId(), event.getPlayer().getUsername(), !containsOrChanged);

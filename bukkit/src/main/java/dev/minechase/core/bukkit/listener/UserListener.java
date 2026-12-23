@@ -44,6 +44,7 @@ public class UserListener implements Listener {
         System.out.printf("User: %s", user);
 
         user.setName(name);
+        CorePlugin.getInstance().getUserHandler().awaitRanks(user);
 
         CorePlugin.getInstance().getUserHandler().getUsers().put(playerUUID, user);
     }

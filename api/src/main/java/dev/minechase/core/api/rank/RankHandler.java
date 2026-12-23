@@ -10,6 +10,7 @@ import dev.minechase.core.api.api.ScopedPermission;
 import dev.minechase.core.api.backend.BackedCache;
 import dev.minechase.core.api.backend.RankBackend;
 import dev.minechase.core.api.grant.packet.GrantUpdatePacket;
+import dev.minechase.core.api.permission.PermissionHandler;
 import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.api.rank.packet.RankDeletePacket;
 import dev.minechase.core.api.rank.packet.RankUpdatePacket;
@@ -132,13 +133,20 @@ public class RankHandler implements IModule {
         this.ranks.remove(rank.getId());
     }
 
+    /**
+     * Handles a rank changed by any server, then refreshes this server's online players who have it.
+     */
     public void updateRank(Rank rank) {
         if (this.isRemote()) {
             this.backend.receiveUpdate(rank);
-            return;
+        } else {
+            this.ranks.put(rank.getId(), rank);
         }
 
-        this.ranks.put(rank.getId(), rank);
+        PermissionHandler permissionHandler = CoreAPI.getInstance().getPermissionHandler();
+
+        // Null if the packet arrives while this server is still starting.
+        if (permissionHandler != null) permissionHandler.onRankUpdate(rank.getId());
     }
 
     /**

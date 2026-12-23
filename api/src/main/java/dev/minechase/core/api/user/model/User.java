@@ -3,6 +3,7 @@ package dev.minechase.core.api.user.model;
 import com.google.gson.reflect.TypeToken;
 import dev.lbuddyboy.commons.api.APIConstants;
 import dev.minechase.core.api.CoreAPI;
+import dev.minechase.core.api.api.ScopedPermission;
 import dev.minechase.core.api.grant.model.Grant;
 import dev.minechase.core.api.log.model.impl.disguise.DisguiseAddLog;
 import dev.minechase.core.api.log.model.impl.disguise.DisguiseRemoveLog;
@@ -15,10 +16,13 @@ import lombok.Data;
 import org.bson.Document;
 
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 
 @Data
 public class User {
@@ -26,7 +30,14 @@ public class User {
     private final UUID uniqueId;
     private String name, currentIpAddress, currentServer;
     private long firstJoinAt = Long.MAX_VALUE;
-    private Grant activeGrant;
+    /**
+     * The grant whose rank is shown on this server.
+     */
+    private volatile Grant activeGrant;
+    /**
+     * Every grant that counts on this server, lowest weight first. Never saved.
+     */
+    private transient volatile List<Grant> activeGrants = List.of();
     private UserMetadata persistentMetadata = new UserMetadata();
     private List<String> pendingMessages = new ArrayList<>();
     private UUID disguiseRank;
@@ -137,52 +148,93 @@ public class User {
         new DisguiseAddLog(this.uniqueId, name, rank).createLog();
     }
 
+    /**
+     * Works out which of the player's grants count on this server and picks the one to show.
+     * <p>
+     * Every server does this for itself from the player's grants, so a rank granted for one server never follows the
+     * player to another. Nothing is saved, because the result is only right for this server.
+     */
     public CompletableFuture<Grant> updateActiveGrant() {
-        return CoreAPI.getInstance().getGrantHandler().getGrants(this.uniqueId).thenApplyAsync(grants -> {
-            List<Grant> sortedGrants = grants.stream()
-                    .filter(other -> other.isValidLocal() && !other.isRemoved() && !other.isExpired())
-                    .sorted(Comparator.comparingInt(Grant::getWeight)).toList();
+        return CoreAPI.getInstance().getGrantHandler().getValidGrants(this.uniqueId).thenApplyAsync(grants -> {
+            Grant previous;
+            boolean ranksChanged;
 
-            CoreAPI.getInstance().debug("[User] Running User#updateActiveGrant.");
+            synchronized (this) {
+                Set<UUID> previousRanks = this.getActiveRankIds();
+                Grant selected = grants.isEmpty() ? Grant.DEFAULT_GRANT(this.uniqueId) : grants.getFirst();
 
-            if (this.getActiveGrant() != null) {
-                for (Grant sorted : grants) {
-                    if (!sorted.getId().equals(this.getActiveGrant().getId())) continue;
-                    if (!sorted.isRemoved() && !sorted.isExpired()) continue;
+                previous = this.activeGrant;
 
-                    this.setActiveGrant(Grant.DEFAULT_GRANT(this.uniqueId));
-
+                // Keep the default grant already in use rather than making a new one every time.
+                if (!grants.isEmpty() || previous == null || !previous.getRankId().equals(selected.getRankId())) {
+                    this.activeGrant = selected;
                 }
+
+                this.activeGrants = grants;
+                ranksChanged = !previousRanks.equals(this.getActiveRankIds());
             }
 
-            if (sortedGrants.isEmpty()) {
-                if (this.activeGrant != null && !this.activeGrant.isRemoved()) {
-                    CoreAPI.getInstance().debug("[User] Active grant is not null and is not removed. Returning active grant.");
-                    return this.getActiveGrant();
-                }
+            if (previous == null || !previous.getRankId().equals(this.activeGrant.getRankId())) {
+                CoreAPI.getInstance().debug("[User] " + this.name + "'s rank on this server is now " + this.activeGrant.getInitialRankName() + ".");
+                CoreAPI.getInstance().getGrantHandler().onRankChange(this, previous, this.activeGrant);
+            }
 
-                Grant grant = Grant.DEFAULT_GRANT(this.uniqueId);
-                setActiveGrant(grant);
-                save(true);
+            // Only for the online player, not for copies loaded to look something up.
+            if (ranksChanged && CoreAPI.getInstance().getUserHandler().getUser(this.uniqueId) == this) {
                 CoreAPI.getInstance().getPermissionHandler().updatePermissions(this.uniqueId);
-                CoreAPI.getInstance().info("[User] Sorted Grant Empty, updating with default rank. Returning default grant.");
-                return grant;
             }
 
-            Grant selected = sortedGrants.getFirst();
-
-            if (this.getActiveGrant() != null && this.getActiveGrant().getRankId().equals(selected.getRankId()))
-                return this.getActiveGrant();
-
-            CoreAPI.getInstance().getGrantHandler().onRankChange(this, this.activeGrant, selected);
-            setActiveGrant(selected);
-            save(true);
-            CoreAPI.getInstance().getPermissionHandler().updatePermissions(this.uniqueId);
-
-            CoreAPI.getInstance().info("[User] Selected found: " + selected.getInitialRankName() + " (" + selected.getId() + ")");
-
-            return selected;
+            return this.activeGrant;
         });
+    }
+
+    /**
+     * @return every rank the player has on this server, the one to show first
+     */
+    public List<Rank> getActiveRanks() {
+        Map<UUID, Rank> ranks = new LinkedHashMap<>();
+
+        for (Grant grant : this.activeGrants) {
+            Rank rank = grant.getRank();
+
+            if (rank != null) ranks.put(rank.getId(), rank);
+        }
+
+        if (ranks.isEmpty()) {
+            Rank rank = this.getRank();
+
+            if (rank != null) ranks.put(rank.getId(), rank);
+        }
+
+        return new ArrayList<>(ranks.values());
+    }
+
+    /**
+     * @return the permissions of every rank the player has on this server, including inherited ones
+     */
+    public List<ScopedPermission> getActiveRankPermissions() {
+        return this.getActiveRanks().stream().flatMap(rank -> rank.getCombinedLocalPermissions().stream()).toList();
+    }
+
+    /**
+     * Uses the ranks worked out for the same player's previous copy until this one works out its own.
+     */
+    public void copyActiveGrants(User previous) {
+        this.activeGrant = previous.activeGrant;
+        this.activeGrants = previous.activeGrants;
+    }
+
+    private Set<UUID> getActiveRankIds() {
+        return this.getActiveRanks().stream().map(Rank::getId).collect(Collectors.toSet());
+    }
+
+    /**
+     * The saved grant was picked by whichever server saved last, so it may not count here.
+     */
+    private Grant getSavedGrantIfValid(String json) {
+        Grant grant = new Grant(Document.parse(json));
+
+        return grant.isValidLocal() && grant.isActive() && grant.getRank() != null ? grant : Grant.DEFAULT_GRANT(this.uniqueId);
     }
 
     public void update() {
@@ -207,9 +259,12 @@ public class User {
         this.save(false);
     }
 
+    /**
+     * Fills in the saved profile. Ranks aren't worked out yet: call {@link #updateActiveGrant()} if they matter.
+     */
     public void load(Document document) {
         this.firstJoinAt = document.getLong("firstJoinedAt");
-        this.activeGrant = new Grant(Document.parse(document.getString("activeGrant")));
+        this.activeGrant = this.getSavedGrantIfValid(document.getString("activeGrant"));
         this.currentIpAddress = document.getString("currentIpAddress");
         this.persistentMetadata = APIConstants.GSON.fromJson(document.getString("persistentMetadata"), METADATA.getType());
         this.pendingMessages = document.getList("pendingMessages", String.class, new ArrayList<>());
@@ -219,8 +274,6 @@ public class User {
         this.disguiseSkinSignature = document.getString("disguiseSkinSignature");
         this.disguiseName = document.getString("disguiseName");
         this.currentServer = document.getString("currentServer");
-
-        this.updateActiveGrant();
     }
 
     public Document toDocument() {
