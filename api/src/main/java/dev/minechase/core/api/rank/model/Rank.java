@@ -4,6 +4,7 @@ import dev.lbuddyboy.commons.api.APIConstants;
 import dev.minechase.core.api.CoreAPI;
 import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.api.IScoped;
+import dev.minechase.core.api.api.ScopedModel;
 import dev.minechase.core.api.api.ScopedPermission;
 import dev.minechase.core.api.rank.RankHandler;
 import lombok.Data;
@@ -19,7 +20,7 @@ import java.util.stream.Collectors;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class Rank extends Documented implements IScoped {
+public class Rank extends Documented implements ScopedModel {
 
     private final UUID id;
     private String name, prefix, suffix, displayName, primaryColor, secondaryColor;

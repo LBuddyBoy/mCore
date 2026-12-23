@@ -31,6 +31,8 @@
     </scm>
     <properties>
         <java.version>25</java.version>
+        <!-- Must match commons-api. With Spring Boot's Jedis 5, commons' subscriber silently receives no packets. -->
+        <jedis.version>4.3.2</jedis.version>
     </properties>
     <dependencies>
         <dependency>

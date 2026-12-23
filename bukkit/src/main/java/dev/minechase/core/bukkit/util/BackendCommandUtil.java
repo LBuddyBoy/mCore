@@ -42,10 +42,10 @@ public final class BackendCommandUtil {
      */
     public static void reportFailure(CommandSender sender, String action, String what, String errorTag, Throwable throwable) {
         Throwable cause = BackendErrors.unwrap(throwable);
-        String logMessage = "Couldn't " + action + " " + what + " through the backend API";
+        String logMessage = "Couldn't " + action + " " + what;
 
         if (BackendErrors.isExpected(cause)) {
-            // Backend down or refused the change: one line is enough, no stack trace.
+            // The backend is down or refused the change: one line is enough, no stack trace.
             CorePlugin.getInstance().getLogger().warning(logMessage + ": " + cause);
         } else {
             CorePlugin.getInstance().getLogger().log(Level.WARNING, logMessage, cause);

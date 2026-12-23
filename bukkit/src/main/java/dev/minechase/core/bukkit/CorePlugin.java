@@ -7,6 +7,7 @@ import java.io.File;
 import dev.lbuddyboy.commons.api.CommonsAPI;
 import dev.lbuddyboy.commons.api.mongo.MongoHandler;
 import dev.lbuddyboy.commons.api.redis.RedisHandler;
+import dev.lbuddyboy.commons.api.util.Documented;
 import dev.lbuddyboy.commons.api.util.IModule;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.CoreAPI;
@@ -15,13 +16,12 @@ import dev.minechase.core.api.iphistory.IPHistoryHandler;
 import dev.minechase.core.api.log.LogHandler;
 import dev.minechase.core.api.note.NoteHandler;
 import dev.minechase.core.api.prefix.PrefixHandler;
-import dev.minechase.core.api.backend.ChatBackend;
-import dev.minechase.core.api.backend.DocumentBackend;
-import dev.minechase.core.api.backend.RankBackend;
+import dev.minechase.core.api.api.ScopedModel;
 import dev.minechase.core.api.prefix.model.Prefix;
 import dev.minechase.core.api.tag.model.KillTag;
 import dev.minechase.core.api.tag.model.Tag;
 import dev.minechase.core.api.rank.RankHandler;
+import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.api.season.SeasonVaultHandler;
 import dev.minechase.core.api.season.SeasonWrappedHandler;
 import dev.minechase.core.api.chat.model.ChatSettings;
@@ -34,9 +34,8 @@ import dev.minechase.core.api.sync.WebsiteSyncHandler;
 import dev.minechase.core.api.tag.KillTagHandler;
 import dev.minechase.core.api.tag.TagHandler;
 import dev.minechase.core.client.BackendClient;
-import dev.minechase.core.client.chat.ApiChatBackend;
-import dev.minechase.core.client.document.ApiDocumentBackend;
-import dev.minechase.core.client.rank.ApiRankBackend;
+import dev.minechase.core.client.chat.ApiChatStore;
+import dev.minechase.core.client.document.ApiDocumentStore;
 import dev.minechase.core.bukkit.api.*;
 import dev.minechase.core.bukkit.api.hook.CorePlaceholderHook;
 import dev.minechase.core.bukkit.listener.*;
@@ -47,6 +46,7 @@ import dev.minechase.core.bukkit.command.CommandHandler;
 import dev.minechase.core.bukkit.packet.StaffMessagePacket;
 import dev.minechase.core.bukkit.task.QueuePlayerTask;
 import lombok.Getter;
+import org.bson.Document;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -54,6 +54,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 
 @Getter
 public class CorePlugin extends JavaPlugin implements ICoreAPI {
@@ -151,6 +152,13 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
         return this.backendClient != null && "api".equalsIgnoreCase(this.getConfig().getString("backend.sources." + system, "mongo"));
     }
 
+    /**
+     * @param system the name used both in backend.sources and in the backend's URLs, e.g. "kill-tags"
+     */
+    private <T extends Documented & ScopedModel> ApiDocumentStore<T> backendStore(String system, Function<Document, T> parser) {
+        return new ApiDocumentStore<>(this.backendClient, system, parser);
+    }
+
     public boolean isUsingSeasonVault() {
         return this.getConfig().getBoolean("seasonVault.enabled", false);
     }
@@ -213,24 +221,12 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
 
         CommonsPlugin.getInstance().getPlaceholderHandler().registerProvider(new CorePlaceholderHook());
 
-        RankBackend rankBackend = null;
-        DocumentBackend<Tag> tagBackend = null;
-        DocumentBackend<KillTag> killTagBackend = null;
-        DocumentBackend<Prefix> prefixBackend = null;
-        ChatBackend chatBackend = null;
-
         if (this.getConfig().getBoolean("backend.enabled", false)) {
             this.backendClient = new BackendClient(
                     this.getConfig().getString("backend.url"),
                     this.getConfig().getString("backend.api-key"),
                     this.getServerName()
             );
-
-            if (this.usesBackendFor("ranks")) rankBackend = new ApiRankBackend(this.backendClient);
-            if (this.usesBackendFor("tags")) tagBackend = new ApiDocumentBackend<>(this.backendClient, ApiDocumentBackend.TAGS, Tag::new, Tag::getId);
-            if (this.usesBackendFor("kill-tags")) killTagBackend = new ApiDocumentBackend<>(this.backendClient, ApiDocumentBackend.KILL_TAGS, KillTag::new, KillTag::getId);
-            if (this.usesBackendFor("prefixes")) prefixBackend = new ApiDocumentBackend<>(this.backendClient, ApiDocumentBackend.PREFIXES, Prefix::new, Prefix::getId);
-            if (this.usesBackendFor("chat")) chatBackend = new ApiChatBackend(this.backendClient);
         }
 
         this.modules.addAll(Arrays.asList(
@@ -246,7 +242,7 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
                         getConfig().getString("mongo.uri")
                 ),
                 this.userHandler = new BukkitUserHandler(),
-                this.rankHandler = new RankHandler(rankBackend),
+                this.rankHandler = this.usesBackendFor("ranks") ? new RankHandler(this.backendStore("ranks", Rank::new)) : new RankHandler(),
                 this.grantHandler = new BukkitGrantHandler(),
                 this.punishmentHandler = new BukkitPunishmentHandler(),
                 this.serverHandler = new BukkitServerHandler(),
@@ -254,14 +250,14 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
                 this.logHandler = new LogHandler(),
                 this.ipHistoryHandler = new IPHistoryHandler(),
                 this.permissionHandler = new BukkitPermissionHandler(),
-                this.prefixHandler = new PrefixHandler(prefixBackend),
-                this.tagHandler = new TagHandler(tagBackend),
-                this.killTagHandler = new KillTagHandler(killTagBackend),
+                this.prefixHandler = this.usesBackendFor("prefixes") ? new PrefixHandler(this.backendStore("prefixes", Prefix::new)) : new PrefixHandler(),
+                this.tagHandler = this.usesBackendFor("tags") ? new TagHandler(this.backendStore("tags", Tag::new)) : new TagHandler(),
+                this.killTagHandler = this.usesBackendFor("kill-tags") ? new KillTagHandler(this.backendStore("kill-tags", KillTag::new)) : new KillTagHandler(),
                 this.reportHandler = new BukkitReportHandler(),
                 this.noteHandler = new NoteHandler(),
                 this.discordSyncHandler = new DiscordSyncHandler(),
                 this.websiteSyncHandler = new WebsiteSyncHandler(),
-                this.chatHandler = new BukkitChatHandler(chatBackend),
+                this.chatHandler = this.usesBackendFor("chat") ? new BukkitChatHandler(new ApiChatStore(this.backendClient)) : new BukkitChatHandler(),
                 this.seasonVaultHandler = new SeasonVaultHandler(),
                 this.seasonWrappedHandler = new SeasonWrappedHandler(),
                 this.modModeHandler = new ModModeHandler(),

@@ -1,38 +1,23 @@
 package dev.minechase.core.api.prefix.packet;
 
+import dev.lbuddyboy.commons.api.redis.packet.Packet;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.packet.ServerResponsePacket;
 import dev.minechase.core.api.prefix.model.Prefix;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+/**
+ * Tells every server that a prefix was saved. Sent after Mongo has the change; it only updates caches.
+ */
 @AllArgsConstructor
 @Getter
-public class PrefixUpdatePacket extends ServerResponsePacket {
+public class PrefixUpdatePacket implements Packet {
 
     private final Prefix prefix;
-    private final String executeServer;
-
-    public PrefixUpdatePacket(Prefix prefix) {
-        this.prefix = prefix;
-        this.executeServer = CoreAPI.getInstance().getServerName();
-    }
 
     @Override
-    public void onReceiveExecuteServer() {
-        if (CoreAPI.getInstance().getPrefixHandler().isRemote()) {
-            // This server doesn't own Mongo; let the backend save it and publish the packet.
-            CoreAPI.getInstance().getPrefixHandler().pushUpdate(this.prefix);
-            return;
-        }
-
-        CoreAPI.getInstance().getPrefixHandler().updatePrefix(this.prefix);
-        CoreAPI.getInstance().getPrefixHandler().savePrefix(this.prefix);
-    }
-
-    @Override
-    public void onReceiveOtherServer() {
-        CoreAPI.getInstance().getPrefixHandler().updatePrefix(this.prefix);
+    public void receive() {
+        CoreAPI.getInstance().getPrefixHandler().receiveUpdate(this.prefix);
     }
 
 }

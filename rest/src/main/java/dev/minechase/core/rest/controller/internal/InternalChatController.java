@@ -1,10 +1,8 @@
 package dev.minechase.core.rest.controller.internal;
 
-import dev.minechase.core.api.ICoreAPI;
 import dev.minechase.core.api.backend.BackendJson;
 import dev.minechase.core.api.chat.ChatHandler;
 import dev.minechase.core.api.chat.model.ChatSettings;
-import dev.minechase.core.api.chat.packet.FilterUpdatePacket;
 import org.bson.Document;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -13,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Chat filter (shared by every server) and chat settings (slow chat / chat mute, one per server).
@@ -25,7 +24,7 @@ public class InternalChatController {
     public String findFilter() {
         // Read Mongo rather than the cache: the filter may have been edited there by hand.
         ChatHandler chat = chat();
-        List<String> filter = chat.readFilter();
+        List<String> filter = chat.getStore().fetchFilter().join();
 
         chat.updateFilter(filter);
 
@@ -34,19 +33,10 @@ public class InternalChatController {
 
     @PutMapping(value = "/filter", consumes = MediaType.APPLICATION_JSON_VALUE)
     public synchronized String saveFilter(@RequestBody String body) {
-        List<String> filter;
+        List<String> filter = InternalApi.parse(body, "filter",
+                document -> new ArrayList<>(Objects.requireNonNull(document.getList("filter", String.class), "\"filter\" is missing")));
 
-        try {
-            filter = new ArrayList<>(BackendJson.parse(body).getList("filter", String.class));
-        } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Body must be {\"filter\": [...]}.");
-        }
-
-        ChatHandler chat = chat();
-
-        chat.saveFilter(filter);
-        chat.updateFilter(filter);
-        new FilterUpdatePacket(filter, null).send();
+        chat().pushFilter(filter).join();
 
         return BackendJson.toJson(new Document("filter", filter));
     }
@@ -54,36 +44,28 @@ public class InternalChatController {
     @GetMapping("/settings/{server}")
     public String findSettings(@PathVariable String server) {
         // Creates and saves default settings when the server has none yet.
-        return BackendJson.toJson(chat().getSettings(server).toDocument());
+        return BackendJson.toJson(chat().getStore().fetchSettings(server).join().toDocument());
     }
 
     @PutMapping(value = "/settings/{server}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public String saveSettings(@PathVariable String server, @RequestBody String body) {
-        ChatSettings settings;
-
-        try {
-            settings = new ChatSettings(BackendJson.parse(body));
-        } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Body is not valid chat settings: " + e.getMessage());
-        }
+        ChatSettings settings = InternalApi.parse(body, "chat settings", ChatSettings::new);
 
         if (!server.equalsIgnoreCase(settings.getServerName())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Server name in the body doesn't match the URL.");
         }
 
-        chat().saveSettings(settings);
+        chat().getStore().saveSettings(settings).join();
 
         return BackendJson.toJson(settings.toDocument());
     }
 
     private static ChatHandler chat() {
-        ICoreAPI core = InternalDocumentSetController.core();
+        ChatHandler chat = InternalApi.core().getChatHandler();
 
-        if (core.getChatHandler().getChatCollection() == null) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "mCore is still starting.");
-        }
+        if (!chat.isLoaded()) throw InternalApi.starting();
 
-        return core.getChatHandler();
+        return chat;
     }
 
 }

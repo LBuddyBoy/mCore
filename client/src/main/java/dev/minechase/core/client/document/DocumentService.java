@@ -6,11 +6,11 @@ import retrofit2.http.*;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Backend routes shared by every simple id-keyed set (tags, kill-tags, prefixes...).
- * {@code kind} is the set's path segment. Bodies are {@link dev.minechase.core.api.backend.BackendJson} strings:
+ * Backend routes for ranks, tags, kill tags and prefixes, which all work the same way.
+ * {@code kind} is the system's part of the URL, e.g. "kill-tags". Bodies are {@link dev.minechase.core.api.backend.BackendJson} strings:
  * one document, or {@code {"values": [...]}} for the full list.
  */
-public interface DocumentSetService {
+public interface DocumentService {
 
     @GET("api/internal/{kind}")
     CompletableFuture<Response<String>> findAll(@Path("kind") String kind);

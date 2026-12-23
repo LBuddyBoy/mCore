@@ -1,7 +1,7 @@
 package dev.minechase.core.client.chat;
 
 import dev.minechase.core.api.backend.BackendJson;
-import dev.minechase.core.api.backend.ChatBackend;
+import dev.minechase.core.api.backend.ChatStore;
 import dev.minechase.core.api.chat.model.ChatSettings;
 import dev.minechase.core.client.BackendClient;
 import dev.minechase.core.client.BackendException;
@@ -11,12 +11,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-public class ApiChatBackend implements ChatBackend {
+/**
+ * Reads and saves chat data through the backend API. The backend saves to Mongo and sends the packets.
+ */
+public class ApiChatStore implements ChatStore {
 
     private final ChatService service;
 
-    public ApiChatBackend(BackendClient client) {
+    public ApiChatStore(BackendClient client) {
         this.service = client.create(ChatService.class);
+    }
+
+    @Override
+    public String getSource() {
+        return BackendClient.SOURCE;
     }
 
     @Override

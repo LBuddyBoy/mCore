@@ -15,6 +15,11 @@ import java.time.Duration;
  */
 public final class BackendClient {
 
+    /**
+     * What logs call the backend, e.g. "Loaded 5 tags from the backend API."
+     */
+    public static final String SOURCE = "the backend API";
+
     public static final String API_KEY_HEADER = "X-Api-Key";
     public static final String SERVER_NAME_HEADER = "X-Server-Name";
 
