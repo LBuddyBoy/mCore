@@ -3,9 +3,9 @@ package dev.minechase.core.api.rank;
 import com.google.gson.reflect.TypeToken;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.api.ScopedPermission;
-import dev.minechase.core.api.backend.DocumentHandler;
 import dev.minechase.core.api.backend.DocumentStore;
 import dev.minechase.core.api.backend.MongoDocumentStore;
+import dev.minechase.core.api.backend.ScopedDocumentHandler;
 import dev.minechase.core.api.permission.PermissionHandler;
 import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.api.rank.packet.RankDeletePacket;
@@ -16,7 +16,7 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 @Getter
-public class RankHandler extends DocumentHandler<Rank> {
+public class RankHandler extends ScopedDocumentHandler<Rank> {
 
     public static final TypeToken<List<ScopedPermission>> SCOPED_PERMISSIONS = new TypeToken<>() {};
 

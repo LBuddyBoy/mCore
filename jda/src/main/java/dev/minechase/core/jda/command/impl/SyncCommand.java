@@ -1,9 +1,7 @@
 package dev.minechase.core.jda.command.impl;
 
-import dev.minechase.core.api.sync.model.SyncCode;
+import dev.minechase.core.api.sync.DiscordSyncHandler;
 import dev.minechase.core.api.sync.model.SyncInformation;
-import dev.minechase.core.api.sync.packet.discord.DiscordSyncCodeDeletePacket;
-import dev.minechase.core.api.sync.packet.discord.DiscordSyncInformationUpdatePacket;
 import dev.minechase.core.api.sync.packet.discord.UserDiscordSyncPacket;
 import dev.minechase.core.api.util.UUIDUtils;
 import dev.minechase.core.bukkit.packet.PlayerMessagePacket;
@@ -18,6 +16,7 @@ import net.dv8tion.jda.api.interactions.commands.build.OptionData;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.concurrent.CompletableFuture;
 
 public class SyncCommand extends Command {
 
@@ -55,28 +54,39 @@ public class SyncCommand extends Command {
                     return;
                 }
 
-                int code = mentioned.getAsInt();
-                SyncCode syncCode = CoreBot.getInstance().getDiscordSyncHandler().getSyncCode(code);
-
-                if (syncCode == null) {
-                    event.getHook().sendMessage("Code error couldn't find a code.").setEphemeral(true).queue();
-                    return;
-                }
-
-                event.getHook().sendMessage("Found code for " + UUIDUtils.getName(syncCode.getPlayerUUID()) + ".").setEphemeral(true).queue();
-
-                information = new SyncInformation(
-                        syncCode.getPlayerUUID(),
-                        event.getMember().getId()
-                );
-
-                new DiscordSyncCodeDeletePacket(syncCode).send();
-                new DiscordSyncInformationUpdatePacket(information).send();
-                new UserDiscordSyncPacket(information).send();
-                new PlayerMessagePacket(Arrays.asList(
-                        "&aYour account is now synced with " + event.getMember().getEffectiveName()
-                ), syncCode.getPlayerUUID()).send();
+                this.redeem(event, mentioned.getAsInt());
             });
         }
     }
+
+    private void redeem(SlashCommandInteractionEvent event, int code) {
+        DiscordSyncHandler syncHandler = CoreBot.getInstance().getDiscordSyncHandler();
+
+        syncHandler.getSyncCode(code).thenCompose(syncCode -> {
+            if (syncCode == null) return CompletableFuture.completedFuture(null);
+
+            SyncInformation information = new SyncInformation(syncCode.getPlayerUUID(), event.getUser().getId());
+
+            return syncHandler.redeemCode(syncCode, information).thenApply(redeemed -> redeemed ? information : null);
+        }).whenCompleteAsync((information, throwable) -> {
+            if (throwable != null) {
+                throwable.printStackTrace();
+                event.getHook().sendMessage("Couldn't sync your account. Use /sync discord ingame to check your code, then try again.").setEphemeral(true).queue();
+                return;
+            }
+
+            if (information == null) {
+                event.getHook().sendMessage("Code error couldn't find a code.").setEphemeral(true).queue();
+                return;
+            }
+
+            event.getHook().sendMessage("You are now synced to " + UUIDUtils.getName(information.getPlayerUUID()) + ".").setEphemeral(true).queue();
+
+            new UserDiscordSyncPacket(information).send();
+            new PlayerMessagePacket(Arrays.asList(
+                    "&aYour account is now synced with " + event.getUser().getEffectiveName()
+            ), information.getPlayerUUID()).send();
+        });
+    }
+
 }

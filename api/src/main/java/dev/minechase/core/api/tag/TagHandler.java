@@ -1,8 +1,8 @@
 package dev.minechase.core.api.tag;
 
-import dev.minechase.core.api.backend.DocumentHandler;
 import dev.minechase.core.api.backend.DocumentStore;
 import dev.minechase.core.api.backend.MongoDocumentStore;
+import dev.minechase.core.api.backend.ScopedDocumentHandler;
 import dev.minechase.core.api.tag.model.Tag;
 import dev.minechase.core.api.tag.packet.TagDeletePacket;
 import dev.minechase.core.api.tag.packet.TagUpdatePacket;
@@ -10,7 +10,7 @@ import dev.minechase.core.api.tag.packet.TagUpdatePacket;
 import java.util.Map;
 import java.util.UUID;
 
-public class TagHandler extends DocumentHandler<Tag> {
+public class TagHandler extends ScopedDocumentHandler<Tag> {
 
     public TagHandler() {
         this(new MongoDocumentStore<>("Tags", Tag::new, TagUpdatePacket::new, TagDeletePacket::new));

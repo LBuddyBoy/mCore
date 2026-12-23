@@ -7,7 +7,7 @@ import org.bson.Document;
 import java.util.UUID;
 
 @Getter
-public class WebsiteSyncInformation extends Documented {
+public class WebsiteSyncInformation extends Documented implements SyncLink {
 
     private final UUID playerUUID;
     private final String websiteUserId;
@@ -23,6 +23,11 @@ public class WebsiteSyncInformation extends Documented {
         this.playerUUID = this.deserializeUUID(document.getString("playerUUID"));
         this.websiteUserId = document.getString("websiteUserId");
         this.syncedAt = document.getLong("syncedAt");
+    }
+
+    @Override
+    public String getAccountId() {
+        return this.websiteUserId;
     }
 
     @Override

@@ -18,7 +18,7 @@ import java.util.UUID;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class Note extends Documented implements IScoped, IRemovable, ISendable, IExpirable, Informable {
+public class Note extends Documented implements PlayerModel, IScoped, Informable {
 
     private final UUID id, senderUUID, targetUUID;
     private final String reason;
@@ -57,6 +57,7 @@ public class Note extends Documented implements IScoped, IRemovable, ISendable, 
         this.removedAt = document.getLong("removedAt");
     }
 
+    @Override
     public void remove(UUID removedBy, String removedReason) {
         this.removedBy = removedBy;
         this.removedReason = removedReason;

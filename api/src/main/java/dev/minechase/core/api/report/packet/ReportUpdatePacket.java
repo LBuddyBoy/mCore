@@ -1,32 +1,23 @@
 package dev.minechase.core.api.report.packet;
 
+import dev.lbuddyboy.commons.api.redis.packet.Packet;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.report.model.Report;
-import dev.minechase.core.api.packet.ServerResponsePacket;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+/**
+ * Tells every server that a report was saved. Sent after Mongo has the change; it only updates caches.
+ */
 @AllArgsConstructor
 @Getter
-public class ReportUpdatePacket extends ServerResponsePacket {
+public class ReportUpdatePacket implements Packet {
 
     private final Report report;
-    private final String executeServer;
-
-    public ReportUpdatePacket(Report report) {
-        this.report = report;
-        this.executeServer = CoreAPI.getInstance().getServerName();
-    }
 
     @Override
-    public void onReceiveExecuteServer() {
-        CoreAPI.getInstance().getReportHandler().updateReport(this.report);
-        CoreAPI.getInstance().getReportHandler().saveReport(this.report, true);
-    }
-
-    @Override
-    public void onReceiveOtherServer() {
-        CoreAPI.getInstance().getReportHandler().updateReport(this.report);
+    public void receive() {
+        CoreAPI.getInstance().getReportHandler().receiveUpdate(this.report);
     }
 
 }

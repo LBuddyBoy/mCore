@@ -5,6 +5,7 @@ import dev.minechase.core.api.CoreAPI;
 import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.api.IRemovable;
 import dev.minechase.core.api.api.ISendable;
+import dev.minechase.core.api.api.IdentifiedModel;
 import lombok.Getter;
 import org.bson.Document;
 
@@ -12,7 +13,7 @@ import java.util.Arrays;
 import java.util.UUID;
 
 @Getter
-public class Report extends Documented implements ISendable, IRemovable {
+public class Report extends Documented implements IdentifiedModel, ISendable, IRemovable {
 
     private final UUID id, senderUUID;
     private final String server, reason;
@@ -88,21 +89,18 @@ public class Report extends Documented implements ISendable, IRemovable {
         this.removedReason = removedReason;
         this.removedAt = System.currentTimeMillis();
         this.removedOn = CoreAPI.getInstance().getServerName();
+    }
 
-        CoreAPI.getInstance().getUserHandler().getOrCreateAsync(this.senderUUID).whenCompleteAsync((user, throwable) -> {
-            if (throwable != null) {
-                throwable.printStackTrace();
-                return;
-            }
-
-            user.getPendingMessages().add(StringUtils.join(Arrays.asList(
-                    " ",
-                    "&eYour &c" + this.getType() + "&e for &6'" + this.reason + "'&e has been resolved.",
-                    "&eMessage&7: &c" + this.removedReason,
-                    " "
-            ), "\n"));
-            user.save();
-        });
+    /**
+     * @return what the sender is told once the report is resolved
+     */
+    public String getResolvedMessage() {
+        return StringUtils.join(Arrays.asList(
+                " ",
+                "&eYour &c" + this.getType() + "&e for &6'" + this.reason + "'&e has been resolved.",
+                "&eMessage&7: &c" + this.removedReason,
+                " "
+        ), "\n");
     }
 
     @Override

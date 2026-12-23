@@ -14,17 +14,22 @@ import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.ICoreAPI;
 import dev.minechase.core.api.iphistory.IPHistoryHandler;
 import dev.minechase.core.api.log.LogHandler;
+import dev.minechase.core.api.backend.MongoVoteStore;
 import dev.minechase.core.api.note.NoteHandler;
+import dev.minechase.core.api.note.model.Note;
 import dev.minechase.core.api.prefix.PrefixHandler;
-import dev.minechase.core.api.api.ScopedModel;
+import dev.minechase.core.api.api.IdentifiedModel;
 import dev.minechase.core.api.api.ScopedPermission;
 import dev.minechase.core.api.prefix.model.Prefix;
 import dev.minechase.core.api.tag.model.KillTag;
 import dev.minechase.core.api.tag.model.Tag;
 import dev.minechase.core.api.rank.RankHandler;
 import dev.minechase.core.api.rank.model.Rank;
+import dev.minechase.core.api.report.model.Report;
 import dev.minechase.core.api.season.SeasonVaultHandler;
 import dev.minechase.core.api.season.SeasonWrappedHandler;
+import dev.minechase.core.api.season.model.SeasonVault;
+import dev.minechase.core.api.season.model.SeasonWrapped;
 import dev.minechase.core.api.chat.model.ChatSettings;
 import dev.minechase.core.api.server.ServerGroups;
 import dev.minechase.core.api.server.model.CoreServer;
@@ -32,6 +37,8 @@ import dev.minechase.core.api.server.model.ServerType;
 import dev.minechase.core.api.server.packet.ServerUpdatePacket;
 import dev.minechase.core.api.sync.DiscordSyncHandler;
 import dev.minechase.core.api.sync.WebsiteSyncHandler;
+import dev.minechase.core.api.sync.model.SyncInformation;
+import dev.minechase.core.api.sync.model.WebsiteSyncInformation;
 import dev.minechase.core.api.tag.KillTagHandler;
 import dev.minechase.core.api.tag.TagHandler;
 import dev.minechase.core.client.BackendClient;
@@ -42,7 +49,10 @@ import dev.minechase.core.client.log.ApiLogStore;
 import dev.minechase.core.client.player.ApiGrantStore;
 import dev.minechase.core.client.player.ApiPlayerDocumentStore;
 import dev.minechase.core.client.player.ApiPunishmentStore;
+import dev.minechase.core.client.season.ApiSeasonStore;
+import dev.minechase.core.client.sync.ApiSyncStore;
 import dev.minechase.core.client.user.ApiUserStore;
+import dev.minechase.core.client.vote.ApiVoteStore;
 import dev.minechase.core.bukkit.api.*;
 import dev.minechase.core.bukkit.api.hook.CorePlaceholderHook;
 import dev.minechase.core.bukkit.listener.*;
@@ -162,7 +172,7 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
     /**
      * @param system the name used both in backend.sources and in the backend's URLs, e.g. "kill-tags"
      */
-    private <T extends Documented & ScopedModel> ApiDocumentStore<T> backendStore(String system, Function<Document, T> parser) {
+    private <T extends Documented & IdentifiedModel> ApiDocumentStore<T> backendStore(String system, Function<Document, T> parser) {
         return new ApiDocumentStore<>(this.backendClient, system, parser);
     }
 
@@ -260,13 +270,13 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
                 this.prefixHandler = this.usesBackendFor("prefixes") ? new PrefixHandler(this.backendStore("prefixes", Prefix::new)) : new PrefixHandler(),
                 this.tagHandler = this.usesBackendFor("tags") ? new TagHandler(this.backendStore("tags", Tag::new)) : new TagHandler(),
                 this.killTagHandler = this.usesBackendFor("kill-tags") ? new KillTagHandler(this.backendStore("kill-tags", KillTag::new)) : new KillTagHandler(),
-                this.reportHandler = new BukkitReportHandler(),
-                this.noteHandler = new NoteHandler(),
-                this.discordSyncHandler = new DiscordSyncHandler(),
-                this.websiteSyncHandler = new WebsiteSyncHandler(),
+                this.reportHandler = this.usesBackendFor("reports") ? new BukkitReportHandler(this.backendStore("reports", Report::new)) : new BukkitReportHandler(),
+                this.noteHandler = this.usesBackendFor("notes") ? new NoteHandler(new ApiPlayerDocumentStore<>(this.backendClient, "notes", Note::new)) : new NoteHandler(),
+                this.discordSyncHandler = this.usesBackendFor("sync") ? new DiscordSyncHandler(new ApiSyncStore<>(this.backendClient, "discord", SyncInformation::new)) : new DiscordSyncHandler(),
+                this.websiteSyncHandler = this.usesBackendFor("sync") ? new WebsiteSyncHandler(new ApiSyncStore<>(this.backendClient, "website", WebsiteSyncInformation::new)) : new WebsiteSyncHandler(),
                 this.chatHandler = this.usesBackendFor("chat") ? new BukkitChatHandler(new ApiChatStore(this.backendClient)) : new BukkitChatHandler(),
-                this.seasonVaultHandler = new SeasonVaultHandler(),
-                this.seasonWrappedHandler = new SeasonWrappedHandler(),
+                this.seasonVaultHandler = this.usesBackendFor("seasons") ? new SeasonVaultHandler(new ApiSeasonStore<>(this.backendClient, "season-vaults", SeasonVault::new)) : new SeasonVaultHandler(),
+                this.seasonWrappedHandler = this.usesBackendFor("seasons") ? new SeasonWrappedHandler(new ApiSeasonStore<>(this.backendClient, "season-wrapped", SeasonWrapped::new)) : new SeasonWrappedHandler(),
                 this.modModeHandler = new ModModeHandler(),
                 this.rebootHandler = new RebootHandler(),
                 this.whitelistHandler = new WhitelistHandler(),
@@ -299,7 +309,7 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
         this.getServer().getPluginManager().registerEvents(new UserListener(), this);
         this.getServer().getPluginManager().registerEvents(new TotpListener(), this);
         this.getServer().getPluginManager().registerEvents(new ChatListener(), this);
-        if (Bukkit.getPluginManager().getPlugin("Votifier") != null) this.getServer().getPluginManager().registerEvents(new VoteListener(), this);
+        if (Bukkit.getPluginManager().getPlugin("Votifier") != null) this.getServer().getPluginManager().registerEvents(new VoteListener(this.usesBackendFor("votes") ? new ApiVoteStore(this.backendClient) : new MongoVoteStore()), this);
     }
 
     @Override

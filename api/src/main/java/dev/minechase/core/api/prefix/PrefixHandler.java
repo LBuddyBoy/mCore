@@ -1,8 +1,8 @@
 package dev.minechase.core.api.prefix;
 
-import dev.minechase.core.api.backend.DocumentHandler;
 import dev.minechase.core.api.backend.DocumentStore;
 import dev.minechase.core.api.backend.MongoDocumentStore;
+import dev.minechase.core.api.backend.ScopedDocumentHandler;
 import dev.minechase.core.api.prefix.model.Prefix;
 import dev.minechase.core.api.prefix.packet.PrefixDeletePacket;
 import dev.minechase.core.api.prefix.packet.PrefixUpdatePacket;
@@ -10,7 +10,7 @@ import dev.minechase.core.api.prefix.packet.PrefixUpdatePacket;
 import java.util.Map;
 import java.util.UUID;
 
-public class PrefixHandler extends DocumentHandler<Prefix> {
+public class PrefixHandler extends ScopedDocumentHandler<Prefix> {
 
     public PrefixHandler() {
         this(new MongoDocumentStore<>("Prefixes", Prefix::new, PrefixUpdatePacket::new, PrefixDeletePacket::new));

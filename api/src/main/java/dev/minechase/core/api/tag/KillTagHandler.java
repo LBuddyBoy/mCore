@@ -1,8 +1,8 @@
 package dev.minechase.core.api.tag;
 
-import dev.minechase.core.api.backend.DocumentHandler;
 import dev.minechase.core.api.backend.DocumentStore;
 import dev.minechase.core.api.backend.MongoDocumentStore;
+import dev.minechase.core.api.backend.ScopedDocumentHandler;
 import dev.minechase.core.api.tag.model.KillTag;
 import dev.minechase.core.api.tag.packet.KillTagDeletePacket;
 import dev.minechase.core.api.tag.packet.KillTagUpdatePacket;
@@ -10,7 +10,7 @@ import dev.minechase.core.api.tag.packet.KillTagUpdatePacket;
 import java.util.Map;
 import java.util.UUID;
 
-public class KillTagHandler extends DocumentHandler<KillTag> {
+public class KillTagHandler extends ScopedDocumentHandler<KillTag> {
 
     public KillTagHandler() {
         this(new MongoDocumentStore<>("KillTags", KillTag::new, KillTagUpdatePacket::new, KillTagDeletePacket::new));

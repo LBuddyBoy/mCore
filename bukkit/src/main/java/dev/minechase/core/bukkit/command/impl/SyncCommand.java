@@ -4,27 +4,26 @@ import co.aikar.commands.BaseCommand;
 import co.aikar.commands.annotation.*;
 import dev.lbuddyboy.commons.component.FancyBuilder;
 import dev.lbuddyboy.commons.util.CC;
-import dev.minechase.core.api.report.model.Report;
-import dev.minechase.core.api.report.packet.ReportUpdatePacket;
-import dev.minechase.core.api.sync.model.SyncCode;
-import dev.minechase.core.api.sync.packet.discord.DiscordSyncCodeUpdatePacket;
-import dev.minechase.core.api.sync.packet.discord.DiscordSyncInformationRemovePacket;
-import dev.minechase.core.api.sync.packet.website.WebsiteSyncCodeUpdatePacket;
-import dev.minechase.core.api.sync.packet.website.WebsiteSyncInformationRemovePacket;
+import dev.minechase.core.api.sync.SyncHandler;
+import dev.minechase.core.api.sync.model.SyncLink;
+import dev.minechase.core.api.sync.model.WebsiteSyncInformation;
 import dev.minechase.core.bukkit.CoreConstants;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.model.AsyncCorePlayer;
 import dev.minechase.core.bukkit.packet.PlayerMessagePacket;
-import dev.minechase.core.bukkit.packet.ReportCreatePacket;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import net.md_5.bungee.api.chat.ClickEvent;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.Arrays;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.List;
+import java.util.function.IntFunction;
 
 @CommandAlias("sync")
 public class SyncCommand extends BaseCommand {
+
+    private static final String ERROR_TAG = "Sync Error";
 
     @Default
     public void def(Player sender) {
@@ -33,84 +32,26 @@ public class SyncCommand extends BaseCommand {
 
     @Subcommand("website")
     public void website(Player sender) {
-        CorePlugin.getInstance().getWebsiteSyncHandler().getSyncInformation(sender.getUniqueId()).whenCompleteAsync(((information, throwable) -> {
-            if (throwable != null) {
-                throwable.printStackTrace();
-                return;
-            }
-
-            if (information != null) {
-                new FancyBuilder("<blend:&4;&c>Your account is already synced to: '" + information.getWebsiteUserId() + "'</> &7[Click to copy]")
-                        .hover("&aClick to copy id")
-                        .click(ClickEvent.Action.SUGGEST_COMMAND, information.getWebsiteUserId())
-                        .send(sender);
-                return;
-            }
-
-            SyncCode syncCode = CorePlugin.getInstance().getWebsiteSyncHandler().getSyncCode(sender.getUniqueId());
-
-            if (syncCode != null) {
-                sender.sendMessage(CC.translate("<blend:&4;&c>You already have a sync code: " + syncCode.getCode() + "</>"));
-                return;
-            }
-
-            syncCode = new SyncCode(sender.getUniqueId(), this.generateWebsiteCode());
-
-            Arrays.asList(
-                    " ",
-                    "<blend:&6;&e>&lHow to Sync Account</>",
-                    "&eStep #1 &fHead over to https://steelpvp.com/sync",
-                    "&eStep #2 &fCreate an account if you haven't",
-                    "&eStep #3 &fEnter this code: " + syncCode.getCode(),
-                    " ",
-                    "&fAfter doing this your website account will be synced",
-                    "&fto your Minecraft Account!",
-                    " "
-            ).forEach(s -> sender.sendMessage(CC.translate(s)));
-
-            new WebsiteSyncCodeUpdatePacket(syncCode).send();
-        }));
+        this.sendCode(sender, CorePlugin.getInstance().getWebsiteSyncHandler(), code -> List.of(
+                "&eStep #1 &fHead over to https://steelpvp.com/sync",
+                "&eStep #2 &fCreate an account if you haven't",
+                "&eStep #3 &fEnter this code: " + code,
+                " ",
+                "&fAfter doing this your website account will be synced",
+                "&fto your Minecraft Account!"
+        ));
     }
 
     @Subcommand("discord")
     public void discord(Player sender) {
-        CorePlugin.getInstance().getDiscordSyncHandler().getSyncInformation(sender.getUniqueId()).whenCompleteAsync(((information, throwable) -> {
-            if (throwable != null) {
-                throwable.printStackTrace();
-                return;
-            }
-
-            if (information != null) {
-                new FancyBuilder("<blend:&4;&c>Your account is already synced to: '" + information.getDiscordMemberId() + "'</> &7[Click to copy]")
-                        .hover("&aClick to copy id")
-                        .click(ClickEvent.Action.SUGGEST_COMMAND, information.getDiscordMemberId())
-                        .send(sender);
-                return;
-            }
-
-            SyncCode syncCode = CorePlugin.getInstance().getDiscordSyncHandler().getSyncCode(sender.getUniqueId());
-
-            if (syncCode != null) {
-                sender.sendMessage(CC.translate("<blend:&4;&c>You already have a sync code: " + syncCode.getCode() + "</>"));
-                return;
-            }
-
-            syncCode = new SyncCode(sender.getUniqueId(), this.generateDiscordCode());
-
-            Arrays.asList(
-                    " ",
-                    "<blend:&6;&e>&lHow to Sync Account</>",
-                    "&eStep #1 &fJoin https://steelpvp.com/discord",
-                    "&eStep #2 &fGo to #sync",
-                    "&eStep #3 &fType /sync " + syncCode.getCode(),
-                    " ",
-                    "&fAfter doing this your discord account will be synced",
-                    "&fto your Minecraft Account!",
-                    " "
-            ).forEach(s -> sender.sendMessage(CC.translate(s)));
-
-            new DiscordSyncCodeUpdatePacket(syncCode).send();
-        }));
+        this.sendCode(sender, CorePlugin.getInstance().getDiscordSyncHandler(), code -> List.of(
+                "&eStep #1 &fJoin https://steelpvp.com/discord",
+                "&eStep #2 &fGo to #sync",
+                "&eStep #3 &fType /sync " + code,
+                " ",
+                "&fAfter doing this your discord account will be synced",
+                "&fto your Minecraft Account!"
+        ));
     }
 
     @Subcommand("reset website")
@@ -118,30 +59,66 @@ public class SyncCommand extends BaseCommand {
     @CommandCompletion("@players")
     public void resetWeb(CommandSender sender, @Name("player") AsyncCorePlayer player) {
         player.getUUID().whenCompleteAsyncExcept(targetUUID -> {
-            CorePlugin.getInstance().getWebsiteSyncHandler().getSyncInformation(targetUUID).whenCompleteAsync((information, throwable) -> {
-                new WebsiteSyncInformationRemovePacket(information).send();
-                new PlayerMessagePacket(Arrays.asList(
-                        "&cYour account is no longer synced with " + information.getWebsiteUserId()
-                ), information.getPlayerUUID()).send();
-            });
+            CorePlugin.getInstance().getWebsiteSyncHandler().getSyncInformation(targetUUID).whenComplete((information, throwable) -> {
+                if (throwable != null) {
+                    BackendCommandUtil.reportFailure(sender, "check", player.getName() + "'s account", ERROR_TAG, throwable);
+                    return;
+                }
 
+                if (information == null) {
+                    sender.sendMessage(CC.translate("<blend:&4;&c>" + player.getName() + " isn't synced to a website account.</>"));
+                    return;
+                }
+
+                this.resetWeb(sender, player.getName(), information);
+            });
         }, (throwable -> sender.sendMessage(CoreConstants.INVALID_NAME(player))));
     }
 
-    public int generateDiscordCode() {
-        int random = ThreadLocalRandom.current().nextInt(99999);
+    private void resetWeb(CommandSender sender, String playerName, WebsiteSyncInformation information) {
+        CorePlugin.getInstance().getWebsiteSyncHandler().pushUnlink(information).whenComplete((ignored, throwable) -> {
+            if (throwable != null) {
+                BackendCommandUtil.reportFailure(sender, "reset", playerName + "'s account", ERROR_TAG, throwable);
+                return;
+            }
 
-        if (CorePlugin.getInstance().getDiscordSyncHandler().getSyncCode(random) != null) return generateDiscordCode();
-
-        return random;
+            sender.sendMessage(CC.translate("<blend:&2;&a>" + playerName + " is no longer synced to a website account.</>"));
+            new PlayerMessagePacket(Arrays.asList(
+                    "&cYour account is no longer synced with " + information.getWebsiteUserId()
+            ), information.getPlayerUUID()).send();
+        });
     }
 
-    public int generateWebsiteCode() {
-        int random = ThreadLocalRandom.current().nextInt(99999);
+    /**
+     * Shows a player how to sync, with their code. They keep the same code until it is used.
+     */
+    private void sendCode(Player sender, SyncHandler<? extends SyncLink> syncHandler, IntFunction<List<String>> steps) {
+        syncHandler.getSyncInformation(sender.getUniqueId()).whenComplete((information, throwable) -> {
+            if (throwable != null) {
+                BackendCommandUtil.reportFailure(sender, "check", "your account", ERROR_TAG, throwable);
+                return;
+            }
 
-        if (CorePlugin.getInstance().getWebsiteSyncHandler().getSyncCode(random) != null) return generateWebsiteCode();
+            if (information != null) {
+                new FancyBuilder("<blend:&4;&c>Your account is already synced to: '" + information.getAccountId() + "'</> &7[Click to copy]")
+                        .hover("&aClick to copy id")
+                        .click(ClickEvent.Action.SUGGEST_COMMAND, information.getAccountId())
+                        .send(sender);
+                return;
+            }
 
-        return random;
+            syncHandler.createCode(sender.getUniqueId()).whenComplete((code, codeThrowable) -> {
+                if (codeThrowable != null) {
+                    BackendCommandUtil.reportFailure(sender, "create", "your sync code", ERROR_TAG, codeThrowable);
+                    return;
+                }
+
+                sender.sendMessage(" ");
+                sender.sendMessage(CC.translate("<blend:&6;&e>&lHow to Sync Account</>"));
+                steps.apply(code.getCode()).forEach(line -> sender.sendMessage(CC.translate(line)));
+                sender.sendMessage(" ");
+            });
+        });
     }
 
 }

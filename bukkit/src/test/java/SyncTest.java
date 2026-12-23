@@ -1,11 +1,9 @@
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.sync.model.SyncCode;
-import dev.minechase.core.api.sync.packet.website.WebsiteSyncCodeUpdatePacket;
 import dev.minechase.core.bukkit.CorePlugin;
 
 import java.util.Arrays;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 public class SyncTest {
 
@@ -22,14 +20,7 @@ public class SyncTest {
                 return;
             }
 
-            SyncCode syncCode = CorePlugin.getInstance().getWebsiteSyncHandler().getSyncCode(playerUUID);
-
-            if (syncCode != null) {
-                System.out.println("You already have a sync code: " + syncCode.getCode());
-                return;
-            }
-
-            syncCode = new SyncCode(playerUUID, generateWebsiteCode());
+            SyncCode syncCode = CorePlugin.getInstance().getWebsiteSyncHandler().createCode(playerUUID).join();
 
             Arrays.asList(
                     " ",
@@ -42,18 +33,7 @@ public class SyncTest {
                     "&fto your Minecraft Account!",
                     " "
             ).forEach(s -> System.out.println(s));
-
-            new WebsiteSyncCodeUpdatePacket(syncCode).send();
         }));
-    }
-
-
-    public static int generateWebsiteCode() {
-        int random = ThreadLocalRandom.current().nextInt(99999);
-
-        if (CorePlugin.getInstance().getWebsiteSyncHandler().getSyncCode(random) != null) return generateWebsiteCode();
-
-        return random;
     }
 
 }

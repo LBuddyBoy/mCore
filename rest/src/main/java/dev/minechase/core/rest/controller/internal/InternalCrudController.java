@@ -1,7 +1,7 @@
 package dev.minechase.core.rest.controller.internal;
 
 import dev.lbuddyboy.commons.api.util.Documented;
-import dev.minechase.core.api.api.ScopedModel;
+import dev.minechase.core.api.api.IdentifiedModel;
 import dev.minechase.core.api.backend.BackendJson;
 import dev.minechase.core.api.backend.DocumentHandler;
 import org.bson.Document;
@@ -24,7 +24,7 @@ import java.util.UUID;
  * <p>
  * The handler does the saving and sends the packets. Bodies are {@link BackendJson} strings.
  */
-public abstract class InternalCrudController<T extends Documented & ScopedModel> {
+public abstract class InternalCrudController<T extends Documented & IdentifiedModel> {
 
     private final String label;
 

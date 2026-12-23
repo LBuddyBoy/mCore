@@ -5,25 +5,39 @@ import dev.lbuddyboy.commons.menu.IMenu;
 import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.ItemFactory;
 import dev.lbuddyboy.commons.util.ItemUtils;
+import dev.lbuddyboy.commons.util.Tasks;
+import dev.minechase.core.api.backend.BackendRetry;
 import dev.minechase.core.api.season.model.SeasonVault;
-import dev.minechase.core.api.season.packet.SeasonVaultUpdatePacket;
 import dev.minechase.core.api.server.model.CoreServer;
 import dev.minechase.core.api.util.UUIDUtils;
 import dev.minechase.core.bukkit.CorePlugin;
-import lombok.AllArgsConstructor;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
-@AllArgsConstructor
 public class SeasonVaultViewMenu extends IMenu {
 
-    private final SeasonVault seasonVault;
+    /**
+     * Vaults with an item on its way in or out, by owner and server. Clicks wait for that to finish, so an item can't be taken twice.
+     */
+    private static final Set<String> SAVING = ConcurrentHashMap.newKeySet();
+
+    private SeasonVault seasonVault;
+
+    public SeasonVaultViewMenu(SeasonVault seasonVault) {
+        this.seasonVault = seasonVault;
+    }
 
     @Override
     public String getTitle(Player player) {
@@ -77,6 +91,78 @@ public class SeasonVaultViewMenu extends IMenu {
         }
     }
 
+    /**
+     * @return true if this menu may change the vault now. If it changed since the menu was opened, shows the new contents instead.
+     */
+    private boolean canChange(Player player) {
+        if (SAVING.contains(this.savingKey())) {
+            player.sendMessage(CC.translate("&cYour last change is still being saved. Try again in a moment."));
+            return false;
+        }
+
+        Map<String, SeasonVault> cached = CorePlugin.getInstance().getSeasonVaultHandler().getCache().synchronous().getIfPresent(this.seasonVault.getOwnerUUID());
+        SeasonVault latest = cached == null ? null : cached.get(this.seasonVault.getServerName());
+
+        if (latest == null || latest.getBase64Items().equals(this.seasonVault.getBase64Items())) return true;
+
+        this.seasonVault = latest;
+        updateMenu(player, true);
+        return false;
+    }
+
+    /**
+     * Saves the vault with other items in it. Runs {@code onSaved} or {@code onFailed} on the main thread afterwards.
+     */
+    private void saveItems(Player player, List<String> items, Runnable onSaved, Runnable onFailed) {
+        SeasonVault changed = new SeasonVault(this.seasonVault.toDocument());
+        Inventory inventory = player.getOpenInventory().getTopInventory();
+        String key = this.savingKey();
+
+        changed.getBase64Items().clear();
+        changed.getBase64Items().addAll(items);
+        SAVING.add(key);
+
+        CorePlugin.getInstance().getSeasonVaultHandler().pushUpdate(changed).whenComplete((ignored, throwable) -> {
+            if (throwable != null) BackendCommandUtil.reportFailure(player, "save", "that season vault", "Season Vault Error", throwable);
+
+            Tasks.run(() -> {
+                SAVING.remove(key);
+
+                if (throwable == null) {
+                    this.seasonVault = changed;
+                    onSaved.run();
+                } else {
+                    onFailed.run();
+                }
+
+                // updateMenu changes whatever is open, which may be something else by now.
+                if (player.getOpenInventory().getTopInventory().equals(inventory)) updateMenu(player, true);
+            });
+        });
+    }
+
+    /**
+     * Puts an item in the vault of a player who left before they could get it.
+     */
+    private void storeForOfflinePlayer(String item) {
+        SeasonVault changed = new SeasonVault(this.seasonVault.toDocument());
+        String key = this.savingKey();
+
+        changed.getBase64Items().add(item);
+        SAVING.add(key);
+
+        BackendRetry.run(() -> CorePlugin.getInstance().getSeasonVaultHandler().pushUpdate(changed)).whenComplete((ignored, throwable) -> {
+            SAVING.remove(key);
+            if (throwable != null) {
+                CorePlugin.getInstance().warning("Couldn't put an item back in the " + changed.getServerName() + " vault of " + changed.getOwnerUUID() + ": " + throwable + ". The item: " + item);
+            }
+        });
+    }
+
+    private String savingKey() {
+        return this.seasonVault.getOwnerUUID() + ":" + this.seasonVault.getServerName();
+    }
+
     @RequiredArgsConstructor
     public class EmptyVaultButton extends IButton {
 
@@ -99,24 +185,29 @@ public class SeasonVaultViewMenu extends IMenu {
                 return;
             }
 
-            ItemStack item = player.getInventory().getItemInMainHand();
+            ItemStack item = player.getInventory().getItemInMainHand().clone();
 
             if (item.getType() == Material.AIR || item.getAmount() <= 0) {
                 player.sendMessage(CC.translate("&cYou must be holding an item to add it to the vault."));
                 return;
             }
 
+            if (!canChange(player)) return;
+            if (seasonVault.getBase64Items().size() >= server.getSeasonVaultSize()) return;
+
+            String encoded = ItemUtils.itemStackToBase64(item);
+            List<String> items = new ArrayList<>(seasonVault.getBase64Items());
+
+            items.add(encoded);
             player.getInventory().setItemInMainHand(null);
 
-            if (!seasonVault.getBase64Items().isEmpty() && seasonVault.getBase64Items().size() > this.index) {
-                seasonVault.getBase64Items().set(this.index, ItemUtils.itemStackToBase64(item));
-            } else {
-                seasonVault.getBase64Items().add(ItemUtils.itemStackToBase64(item));
-            }
-
-            new SeasonVaultUpdatePacket(seasonVault).send();
-
-            updateMenu(player, true);
+            saveItems(player, items, () -> {}, () -> {
+                if (player.isOnline()) {
+                    ItemUtils.tryFit(player, item, false);
+                } else {
+                    storeForOfflinePlayer(encoded);
+                }
+            });
         }
     }
 
@@ -144,10 +235,19 @@ public class SeasonVaultViewMenu extends IMenu {
 
             if (seasonVault.getBase64Items().size() <= this.index) return;
 
-            seasonVault.getBase64Items().remove(this.index);
-            ItemUtils.tryFit(player, this.item, false);
-            new SeasonVaultUpdatePacket(seasonVault).send();
-            updateMenu(player, true);
+            if (!canChange(player)) return;
+
+            List<String> items = new ArrayList<>(seasonVault.getBase64Items());
+            String encoded = items.remove(this.index);
+
+            // Only handed over once it is out of the vault, so a failed save can't copy it.
+            saveItems(player, items, () -> {
+                if (player.isOnline()) {
+                    ItemUtils.tryFit(player, ItemUtils.itemStackFromBase64(encoded), false);
+                } else {
+                    storeForOfflinePlayer(encoded);
+                }
+            }, () -> {});
         }
     }
 

@@ -6,7 +6,7 @@ import com.mongodb.client.model.ReplaceOptions;
 import dev.lbuddyboy.commons.api.redis.packet.Packet;
 import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.api.ScopedModel;
+import dev.minechase.core.api.api.IdentifiedModel;
 import org.bson.Document;
 
 import java.util.ArrayList;
@@ -18,7 +18,7 @@ import java.util.function.Function;
 /**
  * Keeps models in a Mongo collection. Saves first, then sends the packet.
  */
-public class MongoDocumentStore<T extends Documented & ScopedModel> implements DocumentStore<T> {
+public class MongoDocumentStore<T extends Documented & IdentifiedModel> implements DocumentStore<T> {
 
     private final String collectionName;
     private final Function<Document, T> parser;

@@ -30,6 +30,16 @@ backend:
     ip-history: mongo
     # Players' profiles: settings, active tag, disguise, 2FA and so on. Players can't join while these can't be loaded.
     users: mongo
+    # Notes staff leave on a player.
+    notes: mongo
+    # /report and /helpop.
+    reports: mongo
+    # Discord and website links, and the codes from /sync.
+    sync: mongo
+    # Season vaults and season wrapped.
+    seasons: mongo
+    # Votes per IP address.
+    votes: mongo
 discordChatChannelId: ""
 
 seasonVault:

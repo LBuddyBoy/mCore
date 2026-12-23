@@ -1,72 +1,52 @@
 package dev.minechase.core.api.report;
 
-import com.github.benmanes.caffeine.cache.AsyncLoadingCache;
-import com.github.benmanes.caffeine.cache.Caffeine;
-import com.mongodb.client.MongoCollection;
-import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.ReplaceOptions;
-import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.grant.model.Grant;
+import dev.minechase.core.api.backend.DocumentHandler;
+import dev.minechase.core.api.backend.DocumentStore;
+import dev.minechase.core.api.backend.MongoDocumentStore;
 import dev.minechase.core.api.report.model.Report;
-import dev.minechase.core.api.report.model.Report;
-import lombok.Getter;
-import org.bson.Document;
+import dev.minechase.core.api.report.packet.ReportDeletePacket;
+import dev.minechase.core.api.report.packet.ReportUpdatePacket;
 
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
 
-@Getter
-public class ReportHandler implements IModule {
-    
-    private MongoCollection<Document> collection;
-    private Map<UUID, Report> reports;
-    
-    @Override
-    public void load() {
-        this.reports = new ConcurrentHashMap<>();
-        this.collection = CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Reports");
+public class ReportHandler extends DocumentHandler<Report> {
 
-        for (Document document : this.collection.find()) {
-            Report report = new Report(document);
-
-            this.reports.put(report.getId(), report);
-        }
+    public ReportHandler() {
+        this(new MongoDocumentStore<>("Reports", Report::new, ReportUpdatePacket::new, ReportDeletePacket::new));
     }
 
-    @Override
-    public void unload() {
-
+    public ReportHandler(DocumentStore<Report> store) {
+        super("reports", store, Report::new);
     }
 
-    public void updateReport(Report report) {
-        this.reports.put(report.getId(), report);
+    public Map<UUID, Report> getReports() {
+        return this.getValues();
     }
 
-    public void removeReport(Report report) {
-        this.reports.remove(report.getId());
+    /**
+     * Marks a report as resolved, then leaves a message for the player who sent it.
+     * If it can't be saved, the future fails, the report stays open and the player isn't told anything.
+     */
+    public CompletableFuture<Void> pushResolve(Report report, UUID resolvedBy, String message) {
+        Report resolved = this.parse(report.toDocument());
+        resolved.remove(resolvedBy, message);
+
+        return this.pushUpdate(resolved).thenRun(() -> this.notifySender(resolved));
     }
 
-    public void deleteReport(Report report, boolean async) {
-        if (async) {
-            CompletableFuture.runAsync(() -> deleteReport(report, false), CoreAPI.POOL);
-            return;
-        }
+    private void notifySender(Report report) {
+        CoreAPI.getInstance().getUserHandler().getOrCreateAsync(report.getSenderUUID()).whenCompleteAsync((user, throwable) -> {
+            if (throwable != null) {
+                CoreAPI.getInstance().warning("Couldn't tell " + report.getSenderUUID() + " that their " + report.getType() + " was resolved: " + throwable);
+                return;
+            }
 
-        this.collection.deleteOne(Filters.eq("id", report.getId().toString()));
-    }
-
-    public void saveReport(Report report, boolean async) {
-        if (async) {
-            CompletableFuture.runAsync(() -> saveReport(report, false), CoreAPI.POOL);
-            return;
-        }
-
-        this.collection.replaceOne(Filters.eq("id", report.getId().toString()), report.toDocument(), new ReplaceOptions().upsert(true));
+            user.getPendingMessages().add(report.getResolvedMessage());
+            user.save();
+        }, CoreAPI.POOL);
     }
 
 }
