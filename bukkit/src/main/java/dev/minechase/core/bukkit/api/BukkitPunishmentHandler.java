@@ -1,5 +1,6 @@
 package dev.minechase.core.bukkit.api;
 
+import dev.lbuddyboy.commons.api.util.TimeUtils;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.backend.PunishmentStore;
 import dev.minechase.core.api.iphistory.model.Alt;
@@ -75,7 +76,7 @@ public class BukkitPunishmentHandler extends PunishmentHandler {
         String text = CommandUtil.getSenderName(sender) + "&a" + (type == PunishmentType.KICK || type == PunishmentType.WARN ? "" : " permanently") + " " + type.getPlural() + " " + user.getColoredName() + "&a for '" + reason + "'";
 
         if (!punishment.isPermanent()) {
-            text = CommandUtil.getSenderName(sender) + "&a temporarily " + type.getPlural() + " " + user.getColoredName() + "&a for '" + reason + "'";
+            text = CommandUtil.getSenderName(sender) + "&a temporarily " + type.getPlural() + " " + user.getColoredName() + "&a for " + TimeUtils.formatIntoDetailedString(punishment.getDuration()) + " for '" + reason + "'";
         }
 
         if (punishment.isSentSilent()) text += " &8[S]";

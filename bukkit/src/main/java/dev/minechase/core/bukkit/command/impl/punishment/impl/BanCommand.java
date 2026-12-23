@@ -5,7 +5,7 @@ import co.aikar.commands.annotation.CommandAlias;
 import co.aikar.commands.annotation.CommandCompletion;
 import co.aikar.commands.annotation.CommandPermission;
 import co.aikar.commands.annotation.Name;
-import dev.lbuddyboy.commons.api.util.TimeDuration;
+import co.aikar.commands.annotation.Syntax;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.punishment.model.PunishmentType;
 import dev.minechase.core.bukkit.CoreConstants;
@@ -22,37 +22,20 @@ public class BanCommand extends BaseCommand implements IPunishmentCommand {
         return PunishmentType.BAN;
     }
 
-    @CommandAlias("tban|tempban")
-    @CommandPermission("core.command.tempban")
-    @CommandCompletion("@players <reason>")
-    public void temp(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("duration") TimeDuration duration, @Name("reason {-s}") String reason) {
-        player.getUUID().whenCompleteAsyncExcept(uuid -> {
-            String actualReason = reason == null ? "None specified" : reason;
-
-            punish(sender, uuid, actualReason, duration.transform(), false, actualReason.contains("-s"));
-        }, (throwable -> sender.sendMessage(CoreConstants.INVALID_NAME(player))));
-    }
-
-    @CommandAlias("ban|banish")
-    @CommandPermission("core.command.ban")
-    @CommandCompletion("@players <reason>")
-    public void perm(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason {-s}") String reason) {
-        player.getUUID().whenCompleteAsyncExcept(uuid -> {
-            String actualReason = reason == null ? "None specified" : reason;
-
-            punish(sender, uuid, actualReason, Long.MAX_VALUE, false, actualReason.contains("-s"));
-        }, (throwable -> sender.sendMessage(CoreConstants.INVALID_NAME(player))));
+    @CommandAlias("ban|banish|tempban|tban")
+    @CommandPermission("core.command.ban|core.command.tempban")
+    @CommandCompletion("@players 30m|1h|1d|7d|30d|perm <reason>")
+    @Syntax("<player> [time] <reason> [-s]")
+    public void ban(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason") String input) {
+        punish(sender, player, this.getExecCommandLabel(), input, "core.command.ban", false, false);
     }
 
     @CommandAlias("ipban|ipbanish")
     @CommandPermission("core.command.ipban")
-    @CommandCompletion("@players <reason>")
-    public void permIp(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason {-s}") String reason) {
-        player.getUUID().whenCompleteAsyncExcept(uuid -> {
-            String actualReason = reason == null ? "None specified" : reason;
-
-            punish(sender, uuid, actualReason, Long.MAX_VALUE, true, false, actualReason.contains("-s"));
-        }, (throwable -> sender.sendMessage(CoreConstants.INVALID_NAME(player))));
+    @CommandCompletion("@players 30m|1h|1d|7d|30d|perm <reason>")
+    @Syntax("<player> [time] <reason> [-s]")
+    public void ipBan(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason") String input) {
+        punish(sender, player, this.getExecCommandLabel(), input, "core.command.ipban", true, false);
     }
 
     @CommandAlias("unban|pardon|unbanish")
