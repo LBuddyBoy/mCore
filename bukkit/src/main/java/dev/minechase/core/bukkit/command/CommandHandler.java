@@ -43,6 +43,7 @@ public class CommandHandler implements IModule {
         this.commandManager.getCommandCompletions().registerCompletion("rankPermissions", new RankContext.RankPermissionCompletion());
         this.commandManager.getCommandCompletions().registerCompletion("rankInheritance", new RankContext.RankInheritanceCompletion());
         this.commandManager.getCommandCompletions().registerCompletion("disguiseRanks", new RankContext.DisguiseRanksCompletion());
+        this.commandManager.getCommandCompletions().registerCompletion("rankScopes", new RankContext.RankScopesCompletion());
 
         this.commandManager.registerCommand(new KillTagCommand());
         this.commandManager.registerCommand(new WorldCommand());

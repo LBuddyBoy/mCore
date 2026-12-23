@@ -4,7 +4,6 @@ import co.aikar.commands.BaseCommand;
 import co.aikar.commands.annotation.*;
 import dev.lbuddyboy.commons.api.util.StringUtils;
 import dev.lbuddyboy.commons.api.util.TimeDuration;
-import dev.lbuddyboy.commons.component.FancyBuilder;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.api.MultiScope;
 import dev.minechase.core.api.api.ScopedPermission;
@@ -14,10 +13,13 @@ import dev.minechase.core.api.permission.packet.PlayerUpdatePermissionPacket;
 import dev.minechase.core.api.rank.RankHandler;
 import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.bukkit.CorePlugin;
+import dev.minechase.core.bukkit.menu.ViewRankPermissionsMenu;
 import dev.minechase.core.bukkit.packet.StaffMessagePacket;
 import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import dev.minechase.core.bukkit.util.CommandUtil;
+import dev.minechase.core.bukkit.util.RankView;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 
 import java.util.Arrays;
 
@@ -28,52 +30,26 @@ public class RankCommand extends BaseCommand {
     private final RankHandler rankHandler = CorePlugin.getInstance().getRankHandler();
 
     @Subcommand("list")
-    public void list(CommandSender sender) {
-        sender.sendMessage(CC.translate("<blend:&6;&e>&lServer Ranks</>"));
-        for (Rank rank : this.rankHandler.getSortedRanks()) {
-            new FancyBuilder(rank.getName())
-                    .hoverNormal(
-                            CC.translate("&fExample: " + rank.getPrefix() + sender.getName() + rank.getSuffix()),
-                            CC.translate("&fName: " + rank.getSecondaryColor() + rank.getName()),
-                            CC.translate("&fWeight: " + rank.getSecondaryColor() + rank.getWeight()),
-                            CC.translate("&fDisplay Name: " + rank.getSecondaryColor() + rank.getDisplayName()),
-                            CC.translate("&fPrefix: " + rank.getPrefix()),
-                            CC.translate("&fSuffix: " + rank.getSuffix()),
-                            CC.translate("&fPrimary Color: " + rank.getPrimaryColor() + "Example &7(") + rank.getPrimaryColor() + ")",
-                            CC.translate("&fSecondary Color: " + rank.getSecondaryColor() + "Example &7(") + rank.getSecondaryColor() + ")",
-                            CC.translate("&fDiscord Role ID: " + rank.getSecondaryColor() + rank.getDiscordRoleId()),
-                            CC.translate("&fWebsite Image URL: " + rank.getSecondaryColor() + rank.getWebsiteBadge()),
-                            CC.translate("&fDisplay Material: " + rank.getSecondaryColor() + rank.getMaterialString()),
-                            CC.translate("&fInheritance: " + rank.getSecondaryColor() + (rank.getMappedValidInheritedRanks().isEmpty() ? "None" : StringUtils.join(rank.getMappedValidInheritedRanks().stream().map(Rank::getName).toList(), ", "))),
-                            CC.translate("&fStaff Rank: " + rank.getSecondaryColor() + (rank.isStaffRank() ? "&aYes" : "&cNo")),
-                            CC.translate("&fDisguise Rank: " + rank.getSecondaryColor() + (rank.isDisguiseRank() ? "&aYes" : "&cNo"))
-                    )
-                    .send(sender);
-        }
+    @CommandCompletion("@rankScopes")
+    public void list(CommandSender sender, @Name("scope") @Optional String scope) {
+        RankView.sendList(sender, scope == null ? RankView.GLOBAL_SCOPE : scope);
     }
 
     @Subcommand("info")
     @CommandCompletion("@ranks")
     public void info(CommandSender sender, @Name("rank") Rank rank) {
-        sender.sendMessage(CC.translate("<blend:&6;&e>&lServer Ranks</>"));
-        new FancyBuilder(rank.getName())
-                .hoverNormal(
-                        CC.translate("&fExample: " + rank.getPrefix() + sender.getName() + rank.getSuffix()),
-                        CC.translate("&fName: " + rank.getSecondaryColor() + rank.getName()),
-                        CC.translate("&fWeight: " + rank.getSecondaryColor() + rank.getWeight()),
-                        CC.translate("&fDisplay Name: " + rank.getSecondaryColor() + rank.getDisplayName()),
-                        CC.translate("&fPrefix: " + rank.getPrefix()),
-                        CC.translate("&fSuffix: " + rank.getSuffix()),
-                        CC.translate("&fPrimary Color: " + rank.getPrimaryColor() + "Example &7(") + rank.getPrimaryColor() + ")",
-                        CC.translate("&fSecondary Color: " + rank.getSecondaryColor() + "Example &7(") + rank.getSecondaryColor() + ")",
-                        CC.translate("&fDiscord Role ID: " + rank.getSecondaryColor() + rank.getDiscordRoleId()),
-                        CC.translate("&fWebsite Image URL: " + rank.getSecondaryColor() + rank.getWebsiteBadge()),
-                        CC.translate("&fDisplay Material: " + rank.getSecondaryColor() + rank.getMaterialString()),
-                        CC.translate("&fInheritance: " + rank.getSecondaryColor() + (rank.getMappedValidInheritedRanks().isEmpty() ? "None" : StringUtils.join(rank.getMappedValidInheritedRanks().stream().map(Rank::getName).toList(), ", "))),
-                        CC.translate("&fStaff Rank: " + rank.getSecondaryColor() + (rank.isStaffRank() ? "&aYes" : "&cNo")),
-                        CC.translate("&fDisguise Rank: " + rank.getSecondaryColor() + (rank.isDisguiseRank() ? "&aYes" : "&cNo"))
-                )
-                .send(sender);
+        RankView.sendInfo(sender, rank);
+    }
+
+    @Subcommand("permissions")
+    @CommandCompletion("@ranks")
+    public void permissions(CommandSender sender, @Name("rank") Rank rank) {
+        if (sender instanceof Player player) {
+            new ViewRankPermissionsMenu(rank).openMenu(player);
+            return;
+        }
+
+        RankView.sendPermissions(sender, rank);
     }
 
     @Subcommand("create")

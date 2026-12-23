@@ -10,6 +10,7 @@ import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.api.ScopedPermission;
 import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.bukkit.model.AsyncCorePlayer;
+import dev.minechase.core.bukkit.util.RankView;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -55,6 +56,15 @@ public class RankContext extends CommonCommandContext<Rank> {
             Rank rank = context.getContextValue(Rank.class);
 
             return rank.getMappedValidInheritedRanks().stream().map(Rank::getName).toList();
+        }
+
+    }
+
+    public static class RankScopesCompletion implements CommandCompletions.CommandCompletionHandler<BukkitCommandCompletionContext> {
+
+        @Override
+        public Collection<String> getCompletions(BukkitCommandCompletionContext context) throws InvalidCommandArgument {
+            return RankView.getTabs();
         }
 
     }
