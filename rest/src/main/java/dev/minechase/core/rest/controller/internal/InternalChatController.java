@@ -23,7 +23,7 @@ public class InternalChatController {
 
     @GetMapping("/filter")
     public String findFilter() {
-        // Read Mongo rather than the cache: no command edits the filter, so changes are made there by hand.
+        // Read Mongo rather than the cache: the filter may have been edited there by hand.
         ChatHandler chat = chat();
         List<String> filter = chat.readFilter();
 

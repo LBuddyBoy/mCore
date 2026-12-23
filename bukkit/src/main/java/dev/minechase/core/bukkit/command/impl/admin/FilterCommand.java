@@ -8,10 +8,10 @@ import co.aikar.commands.annotation.Subcommand;
 import dev.lbuddyboy.commons.component.FancyBuilder;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.bukkit.CorePlugin;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import net.md_5.bungee.api.chat.ClickEvent;
 import org.bukkit.command.CommandSender;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @CommandAlias("filter")
@@ -20,48 +20,46 @@ public class FilterCommand extends BaseCommand {
 
     @Subcommand("add")
     public void add(CommandSender sender, @Name("word") String word) {
-        List<String> filter = new ArrayList<>(CorePlugin.getInstance().getConfig().getStringList("filter"));
+        String filtered = word.toLowerCase();
 
-        word = word.toLowerCase();
+        CorePlugin.getInstance().getChatHandler().addFilterWord(filtered).whenComplete((added, throwable) -> {
+            if (throwable != null) {
+                BackendCommandUtil.reportFailure(sender, "add", "'" + filtered + "' to the filter list", "Filter Error", throwable);
+                return;
+            }
 
-        if (filter.contains(word)) {
-            sender.sendMessage(CC.translate("<blend:&4;&c>'" + word + "' is already filtered.</>"));
-            return;
-        }
-
-        filter.add(word);
-        CorePlugin.getInstance().getConfig().set("filter", filter);
-        CorePlugin.getInstance().saveConfig();
-        sender.sendMessage(CC.translate("<blend:&2;&a>Added '" + word + "' to the filter list.</>"));
+            sender.sendMessage(CC.translate(added
+                    ? "<blend:&2;&a>Added '" + filtered + "' to the filter list on every server.</>"
+                    : "<blend:&4;&c>'" + filtered + "' is already filtered.</>"));
+        });
     }
 
     @Subcommand("remove")
     public void remove(CommandSender sender, @Name("word") String word) {
-        List<String> filter = new ArrayList<>(CorePlugin.getInstance().getConfig().getStringList("filter"));
+        String filtered = word.toLowerCase();
 
-        word = word.toLowerCase();
+        CorePlugin.getInstance().getChatHandler().removeFilterWord(filtered).whenComplete((removed, throwable) -> {
+            if (throwable != null) {
+                BackendCommandUtil.reportFailure(sender, "remove", "'" + filtered + "' from the filter list", "Filter Error", throwable);
+                return;
+            }
 
-        if (!filter.contains(word)) {
-            sender.sendMessage(CC.translate("<blend:&4;&c>'" + word + "' is not filtered.</>"));
-            return;
-        }
-
-        filter.remove(word);
-        CorePlugin.getInstance().getConfig().set("filter", filter);
-        CorePlugin.getInstance().saveConfig();
-        sender.sendMessage(CC.translate("<blend:&2;&a>Removed '" + word + "' from the filter list.</>"));
+            sender.sendMessage(CC.translate(removed
+                    ? "<blend:&2;&a>Removed '" + filtered + "' from the filter list on every server.</>"
+                    : "<blend:&4;&c>'" + filtered + "' is not filtered.</>"));
+        });
     }
 
     @Subcommand("list")
     public void list(CommandSender sender) {
-        List<String> filter = CorePlugin.getInstance().getConfig().getStringList("filter");
+        List<String> filter = CorePlugin.getInstance().getChatHandler().getFilterList();
 
         sender.sendMessage(CC.translate("<blend:&6;&e>&lFilter List</>"));
 
         if (filter.isEmpty()) {
             sender.sendMessage(CC.translate("&cNone"));
         } else {
-            for (String word : CorePlugin.getInstance().getConfig().getStringList("filter")) {
+            for (String word : filter) {
                 new FancyBuilder("&e- " + word + " ")
                         .append("&c[Remove]")
                         .hover("&cClick to remove this from the filter.")
