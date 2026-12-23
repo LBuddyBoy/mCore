@@ -1,5 +1,6 @@
 package dev.minechase.core.client;
 
+import dev.minechase.core.api.backend.TemporaryFailure;
 import lombok.Getter;
 import retrofit2.Response;
 
@@ -7,7 +8,7 @@ import retrofit2.Response;
  * The backend answered, but not with a 2xx status.
  */
 @Getter
-public class BackendException extends RuntimeException {
+public class BackendException extends RuntimeException implements TemporaryFailure {
 
     private final int status;
     /**
@@ -19,6 +20,14 @@ public class BackendException extends RuntimeException {
         super("Backend API returned " + status + (body == null || body.isBlank() ? "" : ": " + body));
         this.status = status;
         this.reason = BackendErrors.readReason(body);
+    }
+
+    /**
+     * @return true for 502, 503 and 504, which the backend (or a proxy in front of it) sends while it is starting
+     */
+    @Override
+    public boolean isTemporary() {
+        return this.status >= 502 && this.status <= 504;
     }
 
     /**

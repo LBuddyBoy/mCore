@@ -7,7 +7,7 @@ import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.chat.model.ChatSettings;
 import dev.minechase.core.api.user.model.User;
-import dev.minechase.core.api.backend.BackedCache;
+import dev.minechase.core.api.backend.BackendStartup;
 import dev.minechase.core.api.backend.ChatBackend;
 import dev.minechase.core.api.chat.packet.FilterUpdatePacket;
 import lombok.AccessLevel;
@@ -24,6 +24,8 @@ import java.util.function.Predicate;
 
 @Getter
 public class ChatHandler implements IModule {
+
+    private static final long SETTINGS_TIMEOUT_SECONDS = 15;
 
     private MongoCollection<Document> filterCollection, chatCollection;
     private List<String> filterList = new ArrayList<>();
@@ -56,12 +58,8 @@ public class ChatHandler implements IModule {
     @Override
     public void load() {
         if (this.isRemote()) {
-            try {
-                this.filterList = new ArrayList<>(this.backend.fetchFilter().get(BackedCache.LOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS));
-                this.localSettings = this.backend.fetchSettings(CoreAPI.getInstance().getServerName()).get(BackedCache.LOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-            } catch (Exception e) {
-                throw new IllegalStateException("Couldn't load the chat filter and settings from the backend API", e);
-            }
+            this.filterList = new ArrayList<>(BackendStartup.load("the chat filter", this.backend::fetchFilter));
+            this.localSettings = BackendStartup.load("chat settings", () -> this.backend.fetchSettings(CoreAPI.getInstance().getServerName()));
             return;
         }
 
@@ -99,7 +97,7 @@ public class ChatHandler implements IModule {
     public ChatSettings getSettings(String serverName) {
         if (this.isRemote()) {
             try {
-                return this.backend.fetchSettings(serverName).get(BackedCache.LOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                return this.backend.fetchSettings(serverName).get(SETTINGS_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             } catch (Exception e) {
                 throw new IllegalStateException("Couldn't load chat settings for " + serverName + " from the backend API", e);
             }
