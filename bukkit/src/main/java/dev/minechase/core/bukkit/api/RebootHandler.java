@@ -5,6 +5,7 @@ import dev.lbuddyboy.commons.api.util.TimeDuration;
 import dev.lbuddyboy.commons.api.util.TimeUtils;
 import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.ReminderTask;
+import dev.minechase.core.api.util.CoreDuration;
 import dev.minechase.core.bukkit.CorePlugin;
 import lombok.Getter;
 import lombok.Setter;
@@ -69,7 +70,7 @@ public class RebootHandler implements IModule {
 
     @Override
     public void reload() {
-        this.rebootEvery = new TimeDuration(CorePlugin.getInstance().getConfig().getString("rebootEvery")).transform();
+        this.rebootEvery = new CoreDuration(CorePlugin.getInstance().getConfig().getString("rebootEvery")).transform();
 
         this.rebootTask = new RebootTask();
         this.rebootTask.runTaskTimerAsynchronously(CorePlugin.getInstance(), 20, 20);

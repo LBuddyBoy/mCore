@@ -4,6 +4,7 @@ import co.aikar.commands.InvalidCommandArgument;
 import co.aikar.commands.VelocityCommandExecutionContext;
 import co.aikar.commands.contexts.ContextResolver;
 import dev.lbuddyboy.commons.api.util.TimeDuration;
+import dev.minechase.core.api.util.CoreDuration;
 import net.md_5.bungee.api.ChatColor;
 
 public class TimeParam implements ContextResolver<TimeDuration, VelocityCommandExecutionContext> {
@@ -12,16 +13,12 @@ public class TimeParam implements ContextResolver<TimeDuration, VelocityCommandE
     public TimeDuration getContext(VelocityCommandExecutionContext arg) throws InvalidCommandArgument {
         String source = arg.popFirstArg();
 
-        if (source == null || new TimeDuration(source).transform() <= -1) {
-            return new TimeDuration("perm");
-        } else {
-            TimeDuration duration = new TimeDuration(source);
+        if (source == null) return new TimeDuration("perm");
 
-            if (duration.transform() >= 0) {
-                return duration;
-            }
+        try {
+            return new CoreDuration(source);
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidCommandArgument(ChatColor.translateAlternateColorCodes('&', "&c" + exception.getMessage()));
         }
-
-        throw new InvalidCommandArgument(ChatColor.translateAlternateColorCodes('&', "&cInvalid time inputted."));
     }
 }

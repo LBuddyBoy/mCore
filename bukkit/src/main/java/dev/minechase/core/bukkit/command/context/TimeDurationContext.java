@@ -6,6 +6,7 @@ import co.aikar.commands.InvalidCommandArgument;
 import dev.lbuddyboy.commons.api.util.TimeDuration;
 import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.command.CommonCommandContext;
+import dev.minechase.core.api.util.CoreDuration;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -20,17 +21,13 @@ public class TimeDurationContext extends CommonCommandContext<TimeDuration> {
     public TimeDuration getContext(BukkitCommandExecutionContext arg) throws InvalidCommandArgument {
         String source = arg.popFirstArg();
 
-        if (source == null || new TimeDuration(source).transform() <= -1) {
-            return new TimeDuration("perm");
-        } else {
-            TimeDuration duration = new TimeDuration(source);
+        if (source == null) return new TimeDuration("perm");
 
-            if (duration.transform() >= 0) {
-                return duration;
-            }
+        try {
+            return new CoreDuration(source);
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidCommandArgument(CC.translate("&c" + exception.getMessage()));
         }
-
-        throw new InvalidCommandArgument(CC.translate("&cInvalid time inputted."));
     }
 
     @Override

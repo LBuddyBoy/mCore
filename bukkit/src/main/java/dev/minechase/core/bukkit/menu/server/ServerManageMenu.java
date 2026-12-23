@@ -11,6 +11,7 @@ import dev.lbuddyboy.commons.util.Tasks;
 import dev.minechase.core.api.server.model.CoreServer;
 import dev.minechase.core.api.server.model.QueuePlayer;
 import dev.minechase.core.api.server.packet.ServerUpdatePacket;
+import dev.minechase.core.api.util.CoreDuration;
 import dev.minechase.core.bukkit.CoreConstants;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.api.BukkitChatHandler;
@@ -181,7 +182,7 @@ public class ServerManageMenu extends IMenu {
 
         private long parseDuration(String input) {
             try {
-                return new TimeDuration(input).transform();
+                return new CoreDuration(input).transform();
             } catch (IllegalArgumentException e) {
                 return -1L;
             }

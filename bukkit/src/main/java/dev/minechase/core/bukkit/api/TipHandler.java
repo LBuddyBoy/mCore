@@ -1,9 +1,9 @@
 package dev.minechase.core.bukkit.api;
 
 import dev.lbuddyboy.commons.api.util.IModule;
-import dev.lbuddyboy.commons.api.util.TimeDuration;
 import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.Tasks;
+import dev.minechase.core.api.util.CoreDuration;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.settings.model.impl.TipMessageSetting;
 import lombok.AllArgsConstructor;
@@ -58,7 +58,7 @@ public class TipHandler implements IModule {
     @Override
     public void reload() {
         this.tipMessages.clear();
-        this.announceEvery = new TimeDuration(CorePlugin.getInstance().getConfig().getString("tips.announceEvery")).transform();
+        this.announceEvery = new CoreDuration(CorePlugin.getInstance().getConfig().getString("tips.announceEvery")).transform();
 
         ConfigurationSection section = CorePlugin.getInstance().getConfig().getConfigurationSection("tips.messages");
 
