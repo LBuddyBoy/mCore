@@ -12,7 +12,6 @@ import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.api.MultiScope;
 import dev.minechase.core.api.punishment.model.Punishment;
 import dev.minechase.core.api.punishment.model.PunishmentType;
-import dev.minechase.core.api.punishment.packet.PunishmentUpdatePacket;
 import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.api.util.UUIDUtils;
 import dev.minechase.core.bukkit.CorePlugin;
@@ -50,6 +49,8 @@ public class CoreCommand extends BaseCommand {
         sender.sendMessage(CC.translate("&aExecuting punishments save test..."));
 
         CompletableFuture.runAsync(() -> {
+            List<CompletableFuture<Void>> saves = new ArrayList<>();
+
             for (int i = 0; i < amount; i++) {
                 Punishment punishment = new Punishment(
                         sender instanceof Player senderPlayer ? senderPlayer.getUniqueId() : null,
@@ -65,11 +66,18 @@ public class CoreCommand extends BaseCommand {
                         false
                 );
 
-
-                new PunishmentUpdatePacket(punishment).send();
+                saves.add(CorePlugin.getInstance().getPunishmentHandler().pushUpdate(punishment));
             }
 
-            sender.sendMessage(CC.translate("&aFinished punishments save test in " + (System.currentTimeMillis() - startedAt) + " ms"));
+            CompletableFuture.allOf(saves.toArray(CompletableFuture[]::new)).whenComplete((ignored, throwable) -> {
+                if (throwable != null) {
+                    throwable.printStackTrace();
+                    sender.sendMessage(CC.translate("&cSome punishments couldn't be saved. Check console for more info."));
+                    return;
+                }
+
+                sender.sendMessage(CC.translate("&aFinished punishments save test in " + (System.currentTimeMillis() - startedAt) + " ms"));
+            });
         }, CoreAPI.POOL);
     }
 
@@ -81,7 +89,7 @@ public class CoreCommand extends BaseCommand {
         sender.sendMessage(CC.translate("&aExecuting punishments fetch test..."));
 
         CompletableFuture.runAsync(() -> {
-            CorePlugin.getInstance().getPunishmentHandler().fetchAllPunishments().whenCompleteAsync((punishments, throwable) -> {
+            CorePlugin.getInstance().getPunishmentHandler().fetchAllActivePunishments(null).whenCompleteAsync((punishments, throwable) -> {
                 if (throwable != null) {
                     throwable.printStackTrace();
                     return;
@@ -102,13 +110,13 @@ public class CoreCommand extends BaseCommand {
         sender.sendMessage(CC.translate("&aExecuting punishments fetch relating test..."));
 
         CompletableFuture.runAsync(() -> {
-            CorePlugin.getInstance().getPunishmentHandler().fetchPunishmentsRelating(TARGET_UUID, TARGET_IP).whenCompleteAsync((punishments, throwable) -> {
+            CorePlugin.getInstance().getPunishmentHandler().getSnapshotsRelating(TARGET_UUID, TARGET_IP).whenCompleteAsync((punishments, throwable) -> {
                 if (throwable != null) {
                     throwable.printStackTrace();
                     return;
                 }
 
-                punishments.forEach(punishment -> System.out.println(punishment.getId()));
+                punishments.forEach(punishment -> System.out.println(punishment.punishment().getId()));
 
                 sender.sendMessage(CC.translate("&aFinished punishments fetch relating test in " + (System.currentTimeMillis() - startedAt) + " ms"));
             });

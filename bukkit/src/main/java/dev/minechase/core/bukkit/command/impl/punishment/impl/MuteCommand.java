@@ -7,9 +7,7 @@ import co.aikar.commands.annotation.CommandPermission;
 import co.aikar.commands.annotation.Name;
 import dev.lbuddyboy.commons.api.util.TimeDuration;
 import dev.lbuddyboy.commons.util.CC;
-import dev.minechase.core.api.punishment.model.Punishment;
 import dev.minechase.core.api.punishment.model.PunishmentType;
-import dev.minechase.core.api.punishment.packet.PunishmentUpdatePacket;
 import dev.minechase.core.bukkit.CoreConstants;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.command.impl.punishment.IPunishmentCommand;
@@ -86,26 +84,9 @@ public class MuteCommand extends BaseCommand implements IPunishmentCommand {
             return;
         }
 
-        long startedAt = System.currentTimeMillis();
-
         sender.sendMessage(CC.translate("&aVoiding mutes..."));
 
-        CorePlugin.getInstance().getPunishmentHandler().fetchAllPunishments().whenCompleteAsync(((punishments, throwable) -> {
-            if (throwable != null) {
-                throwable.printStackTrace();
-                return;
-            }
-
-            punishments = punishments.stream().filter(punishment -> punishment.isActive() && punishment.getType() == PunishmentType.MUTE).toList();
-
-            for (Punishment punishment : punishments) {
-                punishment.remove(null, reason);
-
-                new PunishmentUpdatePacket(punishment).send();
-            }
-
-            sender.sendMessage(CC.translate("&aFinished voiding " + punishments.size() + " mutes in " + (System.currentTimeMillis() - startedAt) + " ms"));
-        }));
+        CorePlugin.getInstance().getPunishmentHandler().unpunishAll(sender, PunishmentType.MUTE, punishment -> true, reason, "mutes");
     }
 
 }

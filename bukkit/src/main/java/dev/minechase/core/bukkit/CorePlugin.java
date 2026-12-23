@@ -37,9 +37,11 @@ import dev.minechase.core.api.tag.TagHandler;
 import dev.minechase.core.client.BackendClient;
 import dev.minechase.core.client.chat.ApiChatStore;
 import dev.minechase.core.client.document.ApiDocumentStore;
+import dev.minechase.core.client.iphistory.ApiIPHistoryStore;
 import dev.minechase.core.client.log.ApiLogStore;
 import dev.minechase.core.client.player.ApiGrantStore;
 import dev.minechase.core.client.player.ApiPlayerDocumentStore;
+import dev.minechase.core.client.player.ApiPunishmentStore;
 import dev.minechase.core.bukkit.api.*;
 import dev.minechase.core.bukkit.api.hook.CorePlaceholderHook;
 import dev.minechase.core.bukkit.listener.*;
@@ -248,11 +250,11 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
                 this.userHandler = new BukkitUserHandler(),
                 this.rankHandler = this.usesBackendFor("ranks") ? new RankHandler(this.backendStore("ranks", Rank::new)) : new RankHandler(),
                 this.grantHandler = this.usesBackendFor("grants") ? new BukkitGrantHandler(new ApiGrantStore(this.backendClient)) : new BukkitGrantHandler(),
-                this.punishmentHandler = new BukkitPunishmentHandler(),
+                this.punishmentHandler = this.usesBackendFor("punishments") ? new BukkitPunishmentHandler(new ApiPunishmentStore(this.backendClient)) : new BukkitPunishmentHandler(),
                 this.serverHandler = new BukkitServerHandler(),
                 this.settingsHandler = new SettingsHandler(),
                 this.logHandler = this.usesBackendFor("logs") ? new LogHandler(new ApiLogStore(this.backendClient)) : new LogHandler(),
-                this.ipHistoryHandler = new IPHistoryHandler(),
+                this.ipHistoryHandler = this.usesBackendFor("ip-history") ? new IPHistoryHandler(new ApiIPHistoryStore(this.backendClient)) : new IPHistoryHandler(),
                 this.permissionHandler = this.usesBackendFor("permissions") ? new BukkitPermissionHandler(new ApiPlayerDocumentStore<>(this.backendClient, "permissions", ScopedPermission::new)) : new BukkitPermissionHandler(),
                 this.prefixHandler = this.usesBackendFor("prefixes") ? new PrefixHandler(this.backendStore("prefixes", Prefix::new)) : new PrefixHandler(),
                 this.tagHandler = this.usesBackendFor("tags") ? new TagHandler(this.backendStore("tags", Tag::new)) : new TagHandler(),

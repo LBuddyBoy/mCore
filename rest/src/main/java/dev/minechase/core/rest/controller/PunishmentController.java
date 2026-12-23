@@ -43,7 +43,7 @@ public class PunishmentController {
             @RequestParam(required = false) String server
     ) {
         int skip = (page - 1) * limit;
-        MongoCollection<Document> collection = CoreAPI.getInstance().getPunishmentHandler().getCollection();
+        MongoCollection<Document> collection = CoreAPI.getInstance().getMongoHandler().getDatabase().getCollection("Punishments");
         List<Bson> filters = new ArrayList<>();
 
         if (serverName != null && !serverName.isBlank()) {

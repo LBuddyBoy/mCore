@@ -40,22 +40,8 @@ public class GrantHandler extends PlayerDocumentHandler<Grant, GrantStore> {
     /**
      * Removes every player's grants of a rank, one at a time.
      */
-    public CompletableFuture<Void> removeGrantsOf(UUID rankId, String reason) {
-        return this.getStore().fetchByRank(rankId).thenCompose(grants -> {
-            CompletableFuture<Void> last = CompletableFuture.completedFuture(null);
-
-            for (Grant grant : grants) {
-                last = last.thenCompose(ignored -> this.pushRemove(grant, null, reason)).handle((ignored, throwable) -> {
-                    if (throwable != null) {
-                        CoreAPI.getInstance().warning("Couldn't remove grant " + grant.getId() + " of " + grant.getTargetUUID() + " (" + reason + "): " + throwable);
-                    }
-
-                    return null;
-                });
-            }
-
-            return last;
-        });
+    public CompletableFuture<Integer> removeGrantsOf(UUID rankId, String reason) {
+        return this.getStore().fetchByRank(rankId).thenCompose(grants -> this.pushRemoveAll(grants, null, reason));
     }
 
     @Override

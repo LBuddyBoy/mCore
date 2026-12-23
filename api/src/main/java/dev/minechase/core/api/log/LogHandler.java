@@ -2,7 +2,7 @@ package dev.minechase.core.api.log;
 
 import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.backend.BackendStartup;
+import dev.minechase.core.api.backend.BackendRetry;
 import dev.minechase.core.api.backend.LogStore;
 import dev.minechase.core.api.backend.MongoLogStore;
 import dev.minechase.core.api.log.model.CoreLog;
@@ -12,13 +12,9 @@ import lombok.Getter;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 
 @Getter
 public class LogHandler implements IModule {
-
-    private static final int SAVE_ATTEMPTS = 6;
-    private static final long FIRST_RETRY_SECONDS = 5;
 
     private final LogStore store;
     private volatile boolean loaded;
@@ -61,20 +57,9 @@ public class LogHandler implements IModule {
      * Saves in the background. Keeps trying for a few minutes if the store can't be reached, e.g. while the backend restarts.
      */
     public void saveLog(CoreLog log) {
-        this.saveLog(log, 1);
-    }
-
-    private void saveLog(CoreLog log, int attempt) {
-        this.store.save(log).whenComplete((ignored, throwable) -> {
-            if (throwable == null) return;
-
-            if (attempt < SAVE_ATTEMPTS && BackendStartup.isTemporary(throwable)) {
-                CompletableFuture.delayedExecutor(FIRST_RETRY_SECONDS << (attempt - 1), TimeUnit.SECONDS, CoreAPI.POOL)
-                        .execute(() -> this.saveLog(log, attempt + 1));
-                return;
-            }
-
+        BackendRetry.run(() -> this.store.save(log)).exceptionally(throwable -> {
             CoreAPI.getInstance().warning("Couldn't save a log to " + this.store.getSource() + ", so it is lost: " + log.getAction() + " (" + throwable + ")");
+            return null;
         });
     }
 

@@ -11,6 +11,7 @@ import dev.minechase.core.bukkit.settings.model.impl.AdminChatSetting;
 import dev.minechase.core.bukkit.settings.model.impl.GlobalChatSetting;
 import dev.minechase.core.bukkit.settings.model.impl.StaffChatSetting;
 import dev.minechase.core.api.util.FilterUtil;
+import dev.minechase.core.api.util.HashUtil;
 import dev.minechase.core.bukkit.util.totp.TwoFactorUtil;
 import dev.minechase.core.velocity.packet.PlayerKickPacket;
 import net.md_5.bungee.api.ChatColor;
@@ -24,12 +25,16 @@ import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 
 import java.util.Arrays;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Overrides Bukkit Events to ensure proper cache calls
  */
 
 public class CoreListener implements Listener {
+
+    private static final long PUNISHMENT_RETRY_SECONDS = 10;
 
     /**
      *
@@ -85,9 +90,10 @@ public class CoreListener implements Listener {
             user.getLocalMetadata().setLong("slowChat", System.currentTimeMillis() + (CorePlugin.getInstance().getChatHandler().getLocalSettings().getSlowDelay() * 1000L));
         }
 
-        CorePlugin.getInstance().getPunishmentHandler().fetchSnapshotsRelating(player.getUniqueId(), user.getCurrentIpAddress()).whenCompleteAsync(((punishments, throwable) -> {
+        CorePlugin.getInstance().getPunishmentHandler().getSnapshotsRelating(player.getUniqueId(), user.getCurrentIpAddress()).whenCompleteAsync(((punishments, throwable) -> {
             if (throwable != null) {
-                throwable.printStackTrace();
+                CorePlugin.getInstance().warning("Couldn't check whether " + player.getName() + " is muted, so their message wasn't sent: " + throwable);
+                player.sendMessage(CC.translate("<blend:&4;&c>Your message couldn't be sent. Please try again in a moment.</>"));
                 return;
             }
 
@@ -138,9 +144,21 @@ public class CoreListener implements Listener {
             return;
         }
 
-        CorePlugin.getInstance().getPunishmentHandler().fetchSnapshotsRelating(player.getUniqueId(), user.getCurrentIpAddress()).whenCompleteAsync(((punishments, throwable) -> {
+        // The user still has the IP of their last visit here, which would let someone past an IP ban once.
+        this.checkPunishments(player, HashUtil.encryptUsingKey(player.getAddress().getAddress().getHostAddress()));
+    }
+
+    /**
+     * Kicks a player who isn't allowed to join. If their punishments can't be loaded, tries again until they can be or
+     * the player leaves.
+     */
+    private void checkPunishments(Player player, String ipAddress) {
+        CorePlugin.getInstance().getPunishmentHandler().getSnapshotsRelating(player.getUniqueId(), ipAddress).whenCompleteAsync(((punishments, throwable) -> {
             if (throwable != null) {
-                throwable.printStackTrace();
+                CorePlugin.getInstance().warning("Couldn't check whether " + player.getName() + " is banned. Trying again in " + PUNISHMENT_RETRY_SECONDS + " seconds. (" + throwable + ")");
+                CompletableFuture.delayedExecutor(PUNISHMENT_RETRY_SECONDS, TimeUnit.SECONDS, CoreAPI.POOL).execute(() -> {
+                    if (player.isOnline()) this.checkPunishments(player, ipAddress);
+                });
                 return;
             }
 
@@ -154,7 +172,6 @@ public class CoreListener implements Listener {
             new PlayerKickPacket(player.getUniqueId(), (asyncCoreLoginEvent.getKickMessage() == null ? "None provided" : asyncCoreLoginEvent.getKickMessage())).send();
         }));
     }
-
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onPlayerCommandPreprocess(PlayerCommandPreprocessEvent event) {

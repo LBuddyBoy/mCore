@@ -1,22 +1,18 @@
 package dev.minechase.core.api.backend;
 
-import com.github.benmanes.caffeine.cache.AsyncLoadingCache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import dev.lbuddyboy.commons.api.util.Documented;
 import dev.lbuddyboy.commons.api.util.IModule;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.api.PlayerModel;
 import org.bson.Document;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
 /**
- * Handler for models that belong to one player: grants and permissions. Loaded when a player is looked up, and kept
+ * Handler for models that belong to one player: grants, permissions and punishments. Loaded when a player is looked up, and kept
  * in memory for as long as they are used.
  * <p>
  * {@link PlayerDocumentStore} decides where they are saved. Everything else works the same with either store:
@@ -27,7 +23,7 @@ public abstract class PlayerDocumentHandler<T extends Documented & PlayerModel, 
     private final String label;
     private final S store;
     private final Function<Document, T> parser;
-    private final AsyncLoadingCache<UUID, List<T>> cache;
+    private final PlayerModelCache<UUID, T> cache;
     private volatile boolean loaded;
 
     /**
@@ -37,12 +33,7 @@ public abstract class PlayerDocumentHandler<T extends Documented & PlayerModel, 
         this.label = label;
         this.store = store;
         this.parser = parser;
-        // A failed load isn't cached, so the next lookup tries again.
-        this.cache = Caffeine.newBuilder()
-                .expireAfterAccess(10, TimeUnit.MINUTES)
-                .refreshAfterWrite(5, TimeUnit.MINUTES)
-                .executor(CoreAPI.POOL)
-                .buildAsync((playerUUID, executor) -> store.fetchAll(playerUUID).thenApply(List::copyOf));
+        this.cache = new PlayerModelCache<>(store::fetchAll);
     }
 
     @Override
@@ -91,6 +82,26 @@ public abstract class PlayerDocumentHandler<T extends Documented & PlayerModel, 
     }
 
     /**
+     * Removes many values, one at a time. One that can't be saved is skipped, with a warning in the console.
+     *
+     * @return how many were removed
+     */
+    public CompletableFuture<Integer> pushRemoveAll(List<T> values, UUID removedBy, String reason) {
+        CompletableFuture<Integer> count = CompletableFuture.completedFuture(0);
+
+        for (T value : values) {
+            count = count.thenCompose(removed -> this.pushRemove(value, removedBy, reason).handle((ignored, throwable) -> {
+                if (throwable == null) return removed + 1;
+
+                CoreAPI.getInstance().warning("Couldn't remove " + value.getId() + " from the " + this.label + " of " + value.getTargetUUID() + " (" + reason + "): " + throwable);
+                return removed;
+            }));
+        }
+
+        return count;
+    }
+
+    /**
      * Saves that a value has run out, see {@link PlayerDocumentStore#expire}.
      */
     public CompletableFuture<Void> pushExpire(T value) {
@@ -103,14 +114,14 @@ public abstract class PlayerDocumentHandler<T extends Documented & PlayerModel, 
     public void receiveUpdate(T value) {
         UUID playerUUID = value.getTargetUUID();
 
-        if (this.cache.getIfPresent(playerUUID) == null) {
+        if (!this.cache.contains(playerUUID)) {
             // Not needed on this server; it is read from the store when it is.
             if (CoreAPI.getInstance().getUserHandler().getUser(playerUUID) == null) return;
 
             this.cache.get(playerUUID);
         }
 
-        CompletableFuture<List<T>> updated = this.cache.asMap().computeIfPresent(playerUUID, (ignored, current) -> current.thenApply(values -> merge(values, value)));
+        CompletableFuture<List<T>> updated = this.cache.update(playerUUID, value);
 
         if (updated == null) return;
 
@@ -128,10 +139,15 @@ public abstract class PlayerDocumentHandler<T extends Documented & PlayerModel, 
      * @return everything the player was ever given, with what has run out marked as removed
      */
     protected CompletableFuture<List<T>> find(UUID playerUUID) {
-        return this.cache.get(playerUUID).thenApplyAsync(values -> {
-            values.forEach(this::checkExpiry);
-            return values;
-        });
+        return this.cache.get(playerUUID).thenApplyAsync(this::checkExpiry);
+    }
+
+    /**
+     * Marks what has run out as removed, and saves that.
+     */
+    protected List<T> checkExpiry(List<T> values) {
+        values.forEach(this::checkExpiry);
+        return values;
     }
 
     /**
@@ -153,18 +169,6 @@ public abstract class PlayerDocumentHandler<T extends Documented & PlayerModel, 
 
     private T copy(T value) {
         return this.parser.apply(value.toDocument());
-    }
-
-    private static <T extends PlayerModel> List<T> merge(List<T> values, T value) {
-        List<T> merged = new ArrayList<>(values);
-        T current = values.stream().filter(other -> other.getId().equals(value.getId())).findFirst().orElse(null);
-
-        // Nothing is ever given back after it was removed, so this is a late packet.
-        if (current != null && current.isRemoved() && !value.isRemoved()) return values;
-
-        merged.remove(current);
-        merged.add(value);
-        return List.copyOf(merged);
     }
 
 }

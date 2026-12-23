@@ -7,6 +7,7 @@ import dev.minechase.core.bukkit.CoreConstants;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.menu.punishments.PunishmentsMainMenu;
 import dev.minechase.core.bukkit.model.AsyncCorePlayer;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import org.bukkit.entity.Player;
 
 @CommandAlias("punishments|c|check|history|hist")
@@ -20,6 +21,11 @@ public class PunishmentsCommand extends BaseCommand {
             sender.sendMessage(CC.translate("&aLoading " + player.getName() + "'s punishments, this may take a few seconds..."));
 
             CorePlugin.getInstance().getPunishmentHandler().getPunishments(uuid).whenCompleteAsync(((punishments, throwable) -> {
+                if (throwable != null) {
+                    BackendCommandUtil.reportFailure(sender, "load", player.getName() + "'s punishments", "Punishment Error", throwable);
+                    return;
+                }
+
                 new PunishmentsMainMenu(uuid, punishments).openMenu(sender);
             }));
 

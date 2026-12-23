@@ -20,7 +20,7 @@ import java.util.UUID;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class Punishment extends Documented implements IRemovable, ISendable, IExpirable, Informable {
+public class Punishment extends Documented implements PlayerModel, Informable {
 
     private final UUID id, senderUUID, targetUUID;
     private final PunishmentType type;
@@ -68,6 +68,7 @@ public class Punishment extends Documented implements IRemovable, ISendable, IEx
         this.removedOn = document.getString("removedOn");
         this.removedReason = document.getString("removedReason");
         this.removedAt = document.getLong("removedAt");
+        this.removedSilent = document.getBoolean("removedSilent", false);
         this.shadow = document.getBoolean("shadow", false);
         this.ipRelated = document.getBoolean("ipRelated", false);
         this.sentSilent = document.getBoolean("sentSilent", false);
@@ -77,6 +78,7 @@ public class Punishment extends Documented implements IRemovable, ISendable, IEx
         this.proof.add(new PunishmentProof(senderUUID, link));
     }
 
+    @Override
     public void remove(UUID removedBy, String removedReason) {
         this.removedBy = removedBy;
         this.removedReason = removedReason;
@@ -108,6 +110,7 @@ public class Punishment extends Documented implements IRemovable, ISendable, IEx
         document.put("removedOn", this.removedOn);
         document.put("removedReason", this.removedReason);
         document.put("removedAt", this.removedAt);
+        document.put("removedSilent", this.removedSilent);
         document.put("shadow", this.shadow);
         document.put("ipRelated", this.ipRelated);
         document.put("sentSilent", this.sentSilent);
