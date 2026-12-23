@@ -4,6 +4,7 @@ import dev.lbuddyboy.commons.api.redis.packet.Packet;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.packet.ServerResponsePacket;
 import dev.minechase.core.api.server.model.CoreServer;
+import dev.minechase.core.api.user.UserHandler;
 import dev.minechase.core.api.user.model.User;
 import lombok.Getter;
 import org.bson.Document;
@@ -52,7 +53,15 @@ public class UserUpdatePacket implements Packet {
             return;
         }
 
-        CoreAPI.getInstance().getUserHandler().getUsers().put(this.playerUUID, new User(document));
+        UserHandler userHandler = CoreAPI.getInstance().getUserHandler();
+        User previous = userHandler.getUser(this.playerUUID);
+        User user = new User(document);
+
+        // The sending server's rank isn't always the one that counts on the proxy.
+        if (previous != null) user.copyActiveGrants(previous);
+
+        userHandler.getUsers().put(this.playerUUID, user);
+        user.updateActiveGrant();
     }
 
     /**
@@ -69,7 +78,7 @@ public class UserUpdatePacket implements Packet {
             return;
         }
 
-        CoreAPI.getInstance().getUserHandler().saveUser(new User(document));
+        CoreAPI.getInstance().getUserHandler().saveUser(this.playerUUID, document);
     }
 
 }

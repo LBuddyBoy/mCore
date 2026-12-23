@@ -56,16 +56,28 @@ public class BukkitPermissionHandler extends PermissionHandler {
                 attachment.setPermission(permission.getPermissionNode(), true);
             }
 
-            Rank rank = user.getRank();
-
-            if (rank == null) {
+            if (user.getActiveRanks().isEmpty()) {
                 CoreAPI.getInstance().warning("Tried updating " + UUIDUtils.getName(playerUUID) + " permissions, but couldn't find a rank.");
                 return;
             }
 
-            for (ScopedPermission permission : rank.getCombinedLocalPermissions()) {
+            for (ScopedPermission permission : user.getActiveRankPermissions()) {
                 attachment.setPermission(permission.getPermissionNode(), true);
             }
         });
+    }
+
+    @Override
+    public void onRankUpdate(UUID rankId) {
+        for (User user : CorePlugin.getInstance().getUserHandler().getUsers().values()) {
+            if (Bukkit.getPlayer(user.getUniqueId()) == null || user.getActiveRanks().stream().noneMatch(rank -> isOrInherits(rank, rankId))) continue;
+
+            // Its weight may have changed too, which decides the rank shown.
+            user.updateActiveGrant().whenComplete((grant, throwable) -> this.updatePermissions(user.getUniqueId()));
+        }
+    }
+
+    private static boolean isOrInherits(Rank rank, UUID rankId) {
+        return rank.getId().equals(rankId) || rank.getValidInheritedRanks().contains(rankId);
     }
 }

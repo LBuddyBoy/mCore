@@ -90,7 +90,6 @@ public class BukkitGrantHandler extends GrantHandler {
 
     @Override
     public void onRankChange(User user, Grant previousGrant, Grant newGrant) {
-        super.onRankChange(user, previousGrant, newGrant);
         // TODO: Add discord sync here
     }
 }

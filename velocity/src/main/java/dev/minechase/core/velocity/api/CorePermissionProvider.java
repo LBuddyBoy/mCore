@@ -6,7 +6,6 @@ import com.velocitypowered.api.permission.PermissionSubject;
 import com.velocitypowered.api.permission.Tristate;
 import com.velocitypowered.api.proxy.Player;
 import dev.minechase.core.api.api.ScopedPermission;
-import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.velocity.CoreVelocity;
 import net.kyori.adventure.permission.PermissionChecker;
@@ -26,9 +25,7 @@ public class CorePermissionProvider implements com.velocitypowered.api.permissio
 
             if (user == null) return Tristate.FALSE;
 
-            Rank rank = user.getRank();
-
-            for (ScopedPermission scopedPermission : rank.getCombinedLocalPermissions()) {
+            for (ScopedPermission scopedPermission : user.getActiveRankPermissions()) {
                 if (!scopedPermission.getPermissionNode().equalsIgnoreCase(permission)) continue;
 
                 return Tristate.fromBoolean(true);
