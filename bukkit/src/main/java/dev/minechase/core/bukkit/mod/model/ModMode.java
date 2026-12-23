@@ -13,10 +13,12 @@ public class ModMode {
 
     private final Player player;
     private final ItemStack[] inventoryContents;
+    private GameMode previousGameMode;
 
     public ModMode(Player player) {
         this.player = player;
         this.inventoryContents = player.getInventory().getContents().clone();
+        this.previousGameMode = player.getGameMode();
 
         player.getInventory().clear();
         player.setGameMode(GameMode.CREATIVE);
@@ -32,11 +34,7 @@ public class ModMode {
 
         player.getInventory().clear();
         player.getInventory().setContents(this.inventoryContents.clone());
-        if (player.getPreviousGameMode() != null) {
-            player.setGameMode(player.getPreviousGameMode());
-        } else {
-            player.setGameMode(GameMode.SURVIVAL);
-        }
+        player.setGameMode(this.previousGameMode);
 
         CorePlugin.getInstance().getModModeHandler().deactivateVanish(this.player);
     }
