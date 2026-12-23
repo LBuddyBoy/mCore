@@ -10,6 +10,7 @@ import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.api.backend.BackedCache;
 import dev.minechase.core.api.backend.ChatBackend;
 import dev.minechase.core.api.chat.packet.FilterUpdatePacket;
+import lombok.AccessLevel;
 import lombok.Getter;
 import org.bson.Document;
 import org.bson.conversions.Bson;
@@ -19,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Predicate;
 
 @Getter
 public class ChatHandler implements IModule {
@@ -30,6 +32,11 @@ public class ChatHandler implements IModule {
      * Null when this server reads and writes chat data in Mongo itself.
      */
     private final ChatBackend backend;
+    /**
+     * Completes (never exceptionally) when this server's newest filter edit is done.
+     */
+    @Getter(AccessLevel.NONE)
+    private CompletableFuture<Void> lastFilterEdit = CompletableFuture.completedFuture(null);
 
     public ChatHandler() {
         this(null);
@@ -167,11 +174,54 @@ public class ChatHandler implements IModule {
     }
 
     /**
-     * Saves the filter and tells every server. Without a backend this sends {@link FilterUpdatePacket} as before.
+     * Adds a word to the filter shared by every server.
+     *
+     * @return false if the word was already filtered
+     */
+    public CompletableFuture<Boolean> addFilterWord(String word) {
+        return this.editFilter(filter -> filter.stream().noneMatch(word::equalsIgnoreCase) && filter.add(word));
+    }
+
+    /**
+     * Removes a word from the filter shared by every server.
+     *
+     * @return false if the word wasn't filtered
+     */
+    public CompletableFuture<Boolean> removeFilterWord(String word) {
+        return this.editFilter(filter -> filter.removeIf(word::equalsIgnoreCase));
+    }
+
+    /**
+     * Edits the saved filter rather than this server's copy, so an outdated copy can't undo another server's change.
+     * Edits made on this server run one at a time, in order.
+     *
+     * @param edit changes the list it is given and returns whether anything changed
+     */
+    private synchronized CompletableFuture<Boolean> editFilter(Predicate<List<String>> edit) {
+        CompletableFuture<Boolean> result = this.lastFilterEdit
+                .thenComposeAsync(ignored -> this.isRemote()
+                        ? this.backend.fetchFilter()
+                        : CompletableFuture.completedFuture(this.readFilter()), CoreAPI.POOL)
+                .thenCompose(filter -> {
+                    if (edit.test(filter)) return this.pushFilter(filter).thenApply(ignored -> true);
+
+                    this.updateFilter(filter);
+                    return CompletableFuture.completedFuture(false);
+                });
+
+        this.lastFilterEdit = result.handle((ignored, throwable) -> null);
+        return result;
+    }
+
+    /**
+     * Saves the filter and tells every server. Without a backend this blocks on Mongo, so don't call it on the main thread.
      */
     public CompletableFuture<Void> pushFilter(List<String> newFilter) {
         if (!this.isRemote()) {
-            new FilterUpdatePacket(newFilter).send();
+            this.saveFilter(newFilter);
+            this.updateFilter(newFilter);
+            // Already saved, so no server needs to execute it.
+            new FilterUpdatePacket(newFilter, null).send();
             return CompletableFuture.completedFuture(null);
         }
 

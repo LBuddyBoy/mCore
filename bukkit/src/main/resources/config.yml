@@ -31,15 +31,6 @@ serverGroups:
   - 'GLOBAL'
   - 'HUBS'
 
-filter:
-  - "nigger"
-  - "nigga"
-  - "faggot"
-  - "bean"
-  - "beaner"
-  - "gook"
-  - "chink"
-
 rebootEvery: "24h"
 
 mongo:
