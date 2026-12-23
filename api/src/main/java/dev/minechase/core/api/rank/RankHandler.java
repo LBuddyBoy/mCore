@@ -59,6 +59,7 @@ public class RankHandler extends DocumentHandler<Rank> {
 
         Rank defaultRank = new Rank("Default");
         defaultRank.setDefaultRank(true);
+        defaultRank.setDisguiseRank(true);
 
         this.pushUpdate(defaultRank).exceptionally(throwable -> {
             CoreAPI.getInstance().warning("Couldn't save the default rank: " + throwable);
@@ -75,6 +76,7 @@ public class RankHandler extends DocumentHandler<Rank> {
 
             Rank temporary = new Rank("Default");
             temporary.setDefaultRank(true);
+            temporary.setDisguiseRank(true);
             this.temporaryDefaultRank = temporary;
         }
 
