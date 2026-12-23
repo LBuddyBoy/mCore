@@ -21,6 +21,7 @@ public class CoreConstants {
     public static final String STAFF_PERM = "core.staff";
     public static final String ADMIN_PERM = "core.admin";
     public static final String QUEUE_BYPASS_PERM = "core.queue.bypass";
+    public static final String SERVER_GROUPS_PERM = "core.command.servers.groups";
     public static List<String> BYPASS_LIST = Arrays.asList(
             "2732a2e3-2641-4888-81e7-de4282debeea"
     );

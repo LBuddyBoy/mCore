@@ -57,6 +57,10 @@ public class AlertCommand extends BaseCommand {
                     execute();
                     return;
                 }
+                if (CorePlugin.getInstance().getLocalServerGroups().stream().anyMatch(s::equalsIgnoreCase)) {
+                    execute();
+                    return;
+                }
             }
         }
 

@@ -30,67 +30,53 @@ public class BukkitChatHandler extends ChatHandler {
     }
 
     public void slowChat(CommandSender sender, int secondsDelay, long duration) {
-        String senderName = "";
+        this.slowChat(getSenderName(sender), secondsDelay, duration);
+    }
 
-        if (sender instanceof Player player) {
-            User user = CorePlugin.getInstance().getUserHandler().getUser(player.getUniqueId());
-
-            senderName = user.getColoredName();
-        } else {
-            senderName = "&4&lCONSOLE";
-        }
-
+    public void slowChat(String senderName, int secondsDelay, long duration) {
         Bukkit.broadcastMessage(CC.translate(senderName + "&a slowed the chat."));
 
         this.slowChat(secondsDelay, duration);
     }
 
     public void unslowChat(CommandSender sender) {
-        String senderName = "";
+        this.unslowChat(getSenderName(sender));
+    }
 
-        if (sender instanceof Player player) {
-            User user = CorePlugin.getInstance().getUserHandler().getUser(player.getUniqueId());
-
-            senderName = user.getColoredName();
-        } else {
-            senderName = "&4&lCONSOLE";
-        }
-
+    public void unslowChat(String senderName) {
         Bukkit.broadcastMessage(CC.translate(senderName + "&a unslowed the chat."));
 
         this.unslowChat();
     }
 
     public void mute(CommandSender sender, long duration) {
-        String senderName = "";
+        this.mute(getSenderName(sender), duration);
+    }
 
-        if (sender instanceof Player player) {
-            User user = CorePlugin.getInstance().getUserHandler().getUser(player.getUniqueId());
-
-            senderName = user.getColoredName();
-        } else {
-            senderName = "&4&lCONSOLE";
-        }
-
+    public void mute(String senderName, long duration) {
         Bukkit.broadcastMessage(CC.translate(senderName + "&a muted the chat."));
 
         this.mute(duration);
     }
 
     public void unmute(CommandSender sender) {
-        String senderName = "";
+        this.unmute(getSenderName(sender));
+    }
 
-        if (sender instanceof Player player) {
-            User user = CorePlugin.getInstance().getUserHandler().getUser(player.getUniqueId());
-
-            senderName = user.getColoredName();
-        } else {
-            senderName = "&4&lCONSOLE";
-        }
-
+    public void unmute(String senderName) {
         Bukkit.broadcastMessage(CC.translate(senderName + "&a unmuted the chat."));
 
         this.unmute();
+    }
+
+    public static String getSenderName(CommandSender sender) {
+        if (sender instanceof Player player) {
+            User user = CorePlugin.getInstance().getUserHandler().getUser(player.getUniqueId());
+
+            return user.getColoredName();
+        }
+
+        return "&4&lCONSOLE";
     }
 
 }

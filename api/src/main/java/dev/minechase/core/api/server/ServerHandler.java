@@ -44,7 +44,9 @@ public class ServerHandler implements IModule {
         for (Document document : this.serversCollection.find()) {
             CoreServer server = new CoreServer(document);
 
-            this.servers.put(server.getName(), server);
+            // Servers created by older versions can have an extra document that never got a start time.
+            this.servers.merge(server.getName(), server, (first, second) ->
+                    second.getLastStatusChange() > first.getLastStatusChange() ? second : first);
         }
 
         for (Document document : this.queuePlayersCollection.find()) {
@@ -65,6 +67,8 @@ public class ServerHandler implements IModule {
 
         server.markOffline();
 
+        // The packet saves on a background thread, which may not finish before the process exits.
+        this.saveServer(server, false);
         new ServerUpdatePacket(server).send();
     }
 
@@ -78,11 +82,12 @@ public class ServerHandler implements IModule {
         CoreServer server = new CoreServer(CoreAPI.getInstance().getServerName());
 
         server.setServerType(ServerType.NONE);
+        server.markOnline();
 
         this.servers.put(server.getName(), server);
+        // Also saves the server and tells the others about it.
         CoreAPI.getInstance().updateLocalServer();
 
-        new ServerUpdatePacket(server).send();
         new GlobalLogPacket(Arrays.asList(
                 "================================",
                 "New Server Created!",
@@ -109,7 +114,7 @@ public class ServerHandler implements IModule {
     }
 
     public void deleteServer(CoreServer server) {
-        this.serversCollection.deleteOne(Filters.eq("name", server.getName()));
+        this.serversCollection.deleteMany(Filters.eq("name", server.getName()));
     }
 
     public void saveServer(CoreServer server, boolean async) {
@@ -118,7 +123,10 @@ public class ServerHandler implements IModule {
             return;
         }
 
-        this.serversCollection.replaceOne(Filters.eq("name", server.getName()), server.toDocument(), new ReplaceOptions().upsert(true));
+        // One save at a time: two upserts at once for a new server can each insert their own document.
+        synchronized (this.serversCollection) {
+            this.serversCollection.replaceOne(Filters.eq("name", server.getName()), server.toDocument(), new ReplaceOptions().upsert(true));
+        }
     }
 
     /*

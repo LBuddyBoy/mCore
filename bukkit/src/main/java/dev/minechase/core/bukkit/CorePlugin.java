@@ -24,7 +24,10 @@ import dev.minechase.core.api.tag.model.Tag;
 import dev.minechase.core.api.rank.RankHandler;
 import dev.minechase.core.api.season.SeasonVaultHandler;
 import dev.minechase.core.api.season.SeasonWrappedHandler;
+import dev.minechase.core.api.chat.model.ChatSettings;
+import dev.minechase.core.api.server.ServerGroups;
 import dev.minechase.core.api.server.model.CoreServer;
+import dev.minechase.core.api.server.model.ServerType;
 import dev.minechase.core.api.server.packet.ServerUpdatePacket;
 import dev.minechase.core.api.sync.DiscordSyncHandler;
 import dev.minechase.core.api.sync.WebsiteSyncHandler;
@@ -163,7 +166,9 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
 
     @Override
     public List<String> getLocalServerGroups() {
-        return this.getConfig().getStringList("serverGroups");
+        List<String> groups = ServerGroups.normalize(this.getConfig().getStringList("serverGroups"));
+
+        return groups.isEmpty() ? ServerGroups.getDefaults(CoreServer.isHubName(this.getServerName())) : groups;
     }
 
     public RedisHandler getRedisHandler() {
@@ -174,6 +179,7 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
     public void updateLocalServer() {
         CoreServer localServer = this.getServerHandler().getLocalServer();
 
+        localServer.setServerType(ServerType.BUKKIT);
         localServer.setHost(this.getConfig().getString("host", "localhost"));
         localServer.setPort(this.getServer().getPort());
         localServer.setPlayerCount(this.getServer().getOnlinePlayers().size());
@@ -184,6 +190,14 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
         localServer.setWhitelisted(this.getServer().hasWhitelist());
         localServer.setUsingSeasonVault(this.isUsingSeasonVault());
         localServer.setSeasonVaultSize(this.getSeasonVaultSlots());
+
+        // Chat loads after the servers, so there are no settings yet the first time.
+        ChatSettings chat = this.chatHandler == null ? null : this.chatHandler.getLocalSettings();
+
+        if (chat != null) {
+            localServer.setChatMuted(chat.isMuted());
+            localServer.setSlowChatDelay(chat.isSlowed() ? chat.getSlowDelay() : 0L);
+        }
 
         new ServerUpdatePacket(localServer).send();
     }

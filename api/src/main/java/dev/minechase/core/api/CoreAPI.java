@@ -1,6 +1,7 @@
 package dev.minechase.core.api;
 
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
+import dev.minechase.core.api.server.ServerGroups;
 import dev.minechase.core.api.server.model.CoreServer;
 import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.api.util.Pair;
@@ -63,10 +64,14 @@ public class CoreAPI {
         return scopes;
     }
 
+    /**
+     * @return every group used by a server, in uppercase
+     */
     public static List<String> getGroups() {
         return instance.getServerHandler().getServers().values()
                 .stream()
                 .flatMap(server -> server.getGroups().stream())
+                .map(ServerGroups::normalize)
                 .distinct()
                 .toList();
     }

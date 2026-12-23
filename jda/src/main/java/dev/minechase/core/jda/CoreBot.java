@@ -23,6 +23,7 @@ import dev.minechase.core.api.season.SeasonVaultHandler;
 import dev.minechase.core.api.season.SeasonWrappedHandler;
 import dev.minechase.core.api.server.ServerHandler;
 import dev.minechase.core.api.server.model.CoreServer;
+import dev.minechase.core.api.server.model.ServerType;
 import dev.minechase.core.api.server.packet.ServerUpdatePacket;
 import dev.minechase.core.api.sync.DiscordSyncHandler;
 import dev.minechase.core.api.sync.WebsiteSyncHandler;
@@ -184,6 +185,7 @@ public class CoreBot implements ICoreAPI {
     public void updateLocalServer() {
         CoreServer localServer = this.getServerHandler().getLocalServer();
 
+        localServer.setServerType(ServerType.JDA);
         localServer.setHost("localhost");
         localServer.setPort(-1);
         localServer.setPlayerCount(0);
