@@ -5,7 +5,7 @@ import co.aikar.commands.annotation.CommandAlias;
 import co.aikar.commands.annotation.CommandCompletion;
 import co.aikar.commands.annotation.CommandPermission;
 import co.aikar.commands.annotation.Name;
-import dev.lbuddyboy.commons.api.util.TimeDuration;
+import co.aikar.commands.annotation.Syntax;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.punishment.model.PunishmentType;
 import dev.minechase.core.bukkit.CoreConstants;
@@ -22,48 +22,20 @@ public class MuteCommand extends BaseCommand implements IPunishmentCommand {
         return PunishmentType.MUTE;
     }
 
-    @CommandAlias("tmute|tempmute")
+    @CommandAlias("shadowmute|smute|tempshadowmute|tempshowmute|tshadowmute")
+    @CommandPermission("core.command.shadowmute|core.command.tempshadowmute")
+    @CommandCompletion("@players 30m|1h|1d|7d|30d|perm <reason>")
+    @Syntax("<player> [time] <reason> [-s]")
+    public void shadowMute(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason") String input) {
+        punish(sender, player, this.getExecCommandLabel(), input, "core.command.shadowmute", false, true);
+    }
+
+    @CommandAlias("mute|tempmute|tmute")
     @CommandPermission("core.command.mute")
-    @CommandCompletion("@players <reason>")
-    public void temp(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("duration") TimeDuration duration, @Name("reason {-s}") String reason) {
-        player.getUUID().whenCompleteAsyncExcept(uuid -> {
-            String actualReason = reason == null ? "None specified" : reason;
-
-            punish(sender, uuid, actualReason, duration.transform(), false, actualReason.contains("-s"));
-        }, (throwable -> sender.sendMessage(CoreConstants.INVALID_NAME(player))));
-    }
-
-    @CommandAlias("tshadowmute|tempshowmute")
-    @CommandPermission("core.command.tempshadowmute")
-    @CommandCompletion("@players <reason>")
-    public void tempShadow(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("duration") TimeDuration duration, @Name("reason {-s}") String reason) {
-        player.getUUID().whenCompleteAsyncExcept(uuid -> {
-            String actualReason = reason == null ? "None specified" : reason;
-
-            punish(sender, uuid, actualReason, duration.transform(), true, actualReason.contains("-s"));
-        }, (throwable -> sender.sendMessage(CoreConstants.INVALID_NAME(player))));
-    }
-
-    @CommandAlias("shadowmute|smute")
-    @CommandPermission("core.command.shadowmute")
-    @CommandCompletion("@players <reason>")
-    public void shadowMute(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("duration") TimeDuration duration, @Name("reason {-s}") String reason) {
-        player.getUUID().whenCompleteAsyncExcept(uuid -> {
-            String actualReason = reason == null ? "None specified" : reason;
-
-            punish(sender, uuid, actualReason, duration.transform(), true, actualReason.contains("-s"));
-        }, (throwable -> sender.sendMessage(CoreConstants.INVALID_NAME(player))));
-    }
-
-    @CommandAlias("mute")
-    @CommandPermission("core.command.mute")
-    @CommandCompletion("@players <reason>")
-    public void perm(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason {-s}") String reason) {
-        player.getUUID().whenCompleteAsyncExcept(uuid -> {
-            String actualReason = reason == null ? "None specified" : reason;
-
-            punish(sender, uuid, actualReason, Long.MAX_VALUE, false, actualReason.contains("-s"));
-        }, (throwable -> sender.sendMessage(CoreConstants.INVALID_NAME(player))));
+    @CommandCompletion("@players 30m|1h|1d|7d|30d|perm <reason>")
+    @Syntax("<player> [time] <reason> [-s]")
+    public void mute(CommandSender sender, @Name("player") AsyncCorePlayer player, @Name("reason") String input) {
+        punish(sender, player, this.getExecCommandLabel(), input, "core.command.mute", false, false);
     }
 
     @CommandAlias("unmute")
