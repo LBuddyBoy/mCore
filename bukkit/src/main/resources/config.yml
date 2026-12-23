@@ -28,6 +28,8 @@ backend:
     punishments: mongo
     # The IPs players joined from, and finding alts by IP.
     ip-history: mongo
+    # Players' profiles: settings, active tag, disguise, 2FA and so on. Players can't join while these can't be loaded.
+    users: mongo
 discordChatChannelId: ""
 
 seasonVault:

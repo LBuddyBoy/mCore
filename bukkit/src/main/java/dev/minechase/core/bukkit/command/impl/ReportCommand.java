@@ -44,6 +44,7 @@ public class ReportCommand extends BaseCommand {
             new ReportUpdatePacket(report).send();
             new ReportCreatePacket(report).send();
             user.getPersistentMetadata().setLong("report_cooldown", System.currentTimeMillis() + 60_000L);
+            user.save();
 
             sender.sendMessage(CC.translate("<blend:&2;&a>Successfully reported " + player.getName() + "!</>"));
         }, (throwable -> sender.sendMessage(CoreConstants.INVALID_NAME(player))));
@@ -65,6 +66,7 @@ public class ReportCommand extends BaseCommand {
         new ReportUpdatePacket(report).send();
         new ReportCreatePacket(report).send();
         user.getPersistentMetadata().setLong("request_cooldown", System.currentTimeMillis() + 60_000L);
+        user.save();
 
         sender.sendMessage(CC.translate("<blend:&2;&a>Successfully requested for help! Our staff will assist you shortly.</>"));
     }

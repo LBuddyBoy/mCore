@@ -1,5 +1,6 @@
 package dev.minechase.core.api.user.model;
 
+import dev.lbuddyboy.commons.api.APIConstants;
 import lombok.NonNull;
 
 import java.util.*;
@@ -7,6 +8,14 @@ import java.util.*;
 public class UserMetadata {
 
     private final Map<String, String> metadata = new HashMap<>();
+
+    public UserMetadata() {
+
+    }
+
+    UserMetadata(Map<String, String> values) {
+        this.metadata.putAll(values);
+    }
 
     public boolean toggle(String key) {
         return toggle(key, true);
@@ -110,33 +119,54 @@ public class UserMetadata {
         return UUID.fromString(get(key));
     }
 
-    public void set(String key, String value) {
+    public synchronized void set(String key, String value) {
+        if (value == null) {
+            this.metadata.remove(key);
+            return;
+        }
+
         this.metadata.put(key, value);
     }
 
-    public String get(String key) {
+    public synchronized String get(String key) {
         return this.metadata.get(key);
     }
 
     @NonNull
     public String getOrDefault(String key, String def) {
-        return contains(key) ? get(key) : def;
+        String value = get(key);
+
+        return value == null ? def : value;
     }
 
-    public void remove(String key) {
+    public synchronized void remove(String key) {
         this.metadata.remove(key);
     }
 
-    public boolean contains(String key) {
+    public synchronized boolean contains(String key) {
         return this.metadata.containsKey(key);
     }
-    
+
     public Set<String> getKeys() {
-        return this.metadata.keySet();
+        return this.copyValues().keySet();
     }
-    
+
     public Collection<String> getValues() {
-        return this.metadata.values();
+        return this.copyValues().values();
+    }
+
+    synchronized Map<String, String> copyValues() {
+        Map<String, String> values = new HashMap<>(this.metadata);
+
+        values.values().removeIf(Objects::isNull);
+        return values;
+    }
+
+    /**
+     * The format users are saved in.
+     */
+    String toJson() {
+        return APIConstants.GSON.toJson(new UserMetadata(this.copyValues()), User.METADATA.getType());
     }
 
 }

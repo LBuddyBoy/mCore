@@ -5,7 +5,6 @@ import dev.lbuddyboy.commons.api.CommonsAPI;
 import dev.lbuddyboy.commons.api.cache.UUIDCache;
 import dev.lbuddyboy.commons.util.CC;
 import dev.minechase.core.api.user.model.User;
-import dev.minechase.core.api.user.packet.UserUpdatePacket;
 import dev.minechase.core.api.util.HashUtil;
 import dev.minechase.core.bukkit.CoreConstants;
 import dev.minechase.core.bukkit.CorePlugin;
@@ -31,22 +30,18 @@ public class UserListener implements Listener {
     public void onAsyncPlayerPreLogin(AsyncPlayerPreLoginEvent event) {
         UUID playerUUID = event.getUniqueId();
         String name = event.getName();
-        User user = CorePlugin.getInstance().getUserHandler().getCache().loadUser(playerUUID);
+        User user = CorePlugin.getInstance().getUserHandler().loadForLogin(playerUUID, name);
 
         if (user == null) {
-            user = CorePlugin.getInstance().getUserHandler().loadUser(playerUUID, name);
+            event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, CC.translate("&cYour profile couldn't be loaded. Please try again in a moment."));
+            return;
         }
 
         if (!UUIDCache.getUuidToNames().containsKey(playerUUID)) {
             CommonsAPI.getInstance().getUUIDCache().cache(playerUUID, name, true);
         }
 
-        System.out.printf("User: %s", user);
-
-        user.setName(name);
-        CorePlugin.getInstance().getUserHandler().awaitRanks(user);
-
-        CorePlugin.getInstance().getUserHandler().getUsers().put(playerUUID, user);
+        CorePlugin.getInstance().getUserHandler().addUser(user);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -56,12 +51,10 @@ public class UserListener implements Listener {
         String ipAddress = HashUtil.encryptUsingKey(player.getAddress().getAddress().getHostAddress());
         boolean changedIps = user.getCurrentIpAddress() != null && !user.getCurrentIpAddress().equals(ipAddress);
         Property property = ((CraftPlayer) player).getProfile().getProperties().get("textures").stream().findFirst().orElse(null);
-        boolean save = false;
 
         if (property != null) {
             user.getPersistentMetadata().set(User.HEAD_TEXTURE_KEY, property.value());
             user.getPersistentMetadata().set(User.HEAD_SIGNATURE_KEY, property.signature());
-            save = true;
         }
 
         CorePlugin.getInstance().getUserHandler().updateDisguise(player);
@@ -86,12 +79,12 @@ public class UserListener implements Listener {
 
         if (changedIps) {
             CorePlugin.getInstance().getIpHistoryHandler().applyChange(player.getUniqueId(), user.getCurrentIpAddress());
-            save = true;
         } else {
             CorePlugin.getInstance().getIpHistoryHandler().applyLogin(player.getUniqueId(), user.getCurrentIpAddress());
         }
 
-        if (save) user.save();
+        // Does nothing if the skin and IP are the same as last time.
+        user.save();
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -99,9 +92,10 @@ public class UserListener implements Listener {
         Player player = event.getPlayer();
         User user = CorePlugin.getInstance().getUserHandler().getUser(player.getUniqueId());
 
-        user.getPendingMessages().clear();
+        if (user == null) return;
 
-        new UserUpdatePacket(user).send();
+        user.getPendingMessages().clear();
+        user.save();
 
         CorePlugin.getInstance().getUserHandler().getUsers().remove(player.getUniqueId());
     }

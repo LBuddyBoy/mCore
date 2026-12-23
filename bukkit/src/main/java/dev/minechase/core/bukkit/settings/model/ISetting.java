@@ -47,6 +47,17 @@ public interface ISetting {
     }
 
     default boolean toggle(UUID playerUUID) {
+        boolean toggle = this.toggleWithoutSaving(playerUUID);
+
+        CoreAPI.getInstance().getUserHandler().getUser(playerUUID).save();
+
+        return toggle;
+    }
+
+    /**
+     * Same as {@link #toggle(UUID)}, for when more changes may follow. The caller has to save the user afterwards.
+     */
+    default boolean toggleWithoutSaving(UUID playerUUID) {
         User user = CoreAPI.getInstance().getUserHandler().getUser(playerUUID);
         UserMetadata metadata = user.getPersistentMetadata();
         boolean toggle = !metadata.getBooleanOrDefault("settings_" + getId(), this.getDefault());

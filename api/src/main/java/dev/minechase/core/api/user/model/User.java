@@ -1,7 +1,6 @@
 package dev.minechase.core.api.user.model;
 
 import com.google.gson.reflect.TypeToken;
-import dev.lbuddyboy.commons.api.APIConstants;
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.api.ScopedPermission;
 import dev.minechase.core.api.grant.model.Grant;
@@ -11,8 +10,12 @@ import dev.minechase.core.api.prefix.model.Prefix;
 import dev.minechase.core.api.rank.model.Rank;
 import dev.minechase.core.api.tag.model.KillTag;
 import dev.minechase.core.api.tag.model.Tag;
-import dev.minechase.core.api.user.packet.UserUpdatePacket;
+import dev.minechase.core.api.user.SaveQueue;
+import lombok.AccessLevel;
 import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import org.bson.Document;
 
 import java.util.ArrayList;
@@ -22,6 +25,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 @Data
@@ -39,13 +43,26 @@ public class User {
      */
     private transient volatile List<Grant> activeGrants = List.of();
     private UserMetadata persistentMetadata = new UserMetadata();
-    private List<String> pendingMessages = new ArrayList<>();
+    private List<String> pendingMessages = new CopyOnWriteArrayList<>();
     private UUID disguiseRank;
     private String disguiseName, disguiseSkinTextures, disguiseSkinSignature;
-    private List<UUID> blockedPlayers = new ArrayList<>();
+    private List<UUID> blockedPlayers = new CopyOnWriteArrayList<>();
 
     private transient boolean changedIps;
     private transient UserMetadata localMetadata = new UserMetadata();
+
+    @ToString.Exclude
+    private final transient SaveQueue saveQueue = new SaveQueue();
+    /**
+     * The user as last saved by any server, to find out what changed here since. Empty if they were never saved.
+     */
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    @ToString.Exclude
+    private transient Document savedState = new Document();
+    @Getter(AccessLevel.NONE)
+    @ToString.Exclude
+    private final transient Object saveLock = new Object();
 
     public User(Document document) {
         this.uniqueId = UUID.fromString(document.getString("uniqueId"));
@@ -216,14 +233,6 @@ public class User {
         return this.getActiveRanks().stream().flatMap(rank -> rank.getCombinedLocalPermissions().stream()).toList();
     }
 
-    /**
-     * Uses the ranks worked out for the same player's previous copy until this one works out its own.
-     */
-    public void copyActiveGrants(User previous) {
-        this.activeGrant = previous.activeGrant;
-        this.activeGrants = previous.activeGrants;
-    }
-
     private Set<UUID> getActiveRankIds() {
         return this.getActiveRanks().stream().map(Rank::getId).collect(Collectors.toSet());
     }
@@ -237,26 +246,25 @@ public class User {
         return grant.isValidLocal() && grant.isActive() && grant.getRank() != null ? grant : Grant.DEFAULT_GRANT(this.uniqueId);
     }
 
-    public void update() {
-        CoreAPI.getInstance().getUserHandler().getCache().save(this.uniqueId, toDocument().toJson());
-    }
-
-    public void save(boolean async) {
-        if (CoreAPI.getInstance().isProxy()) {
-            if (async) {
-                CompletableFuture.runAsync(() -> save(false), CoreAPI.POOL);
-                return;
-            }
-
-            CoreAPI.getInstance().getUserHandler().saveUser(this);
-            return;
-        }
-
-        new UserUpdatePacket(this).send();
-    }
-
+    /**
+     * Saves what changed, in the background. If the store can't be reached, it tries again for a few minutes.
+     */
     public void save() {
-        this.save(false);
+        CoreAPI.getInstance().getUserHandler().saveInBackground(this);
+    }
+
+    /**
+     * Same as {@link #save()}, which never blocks either way.
+     */
+    public void save(boolean async) {
+        this.save();
+    }
+
+    /**
+     * Saves what changed, for commands that tell the sender whether it worked.
+     */
+    public CompletableFuture<Void> saveNow() {
+        return CoreAPI.getInstance().getUserHandler().save(this);
     }
 
     /**
@@ -266,14 +274,85 @@ public class User {
         this.firstJoinAt = document.getLong("firstJoinedAt");
         this.activeGrant = this.getSavedGrantIfValid(document.getString("activeGrant"));
         this.currentIpAddress = document.getString("currentIpAddress");
-        this.persistentMetadata = APIConstants.GSON.fromJson(document.getString("persistentMetadata"), METADATA.getType());
-        this.pendingMessages = document.getList("pendingMessages", String.class, new ArrayList<>());
-        this.blockedPlayers = new ArrayList<>(document.getList("blockedPlayers", String.class, new ArrayList<>()).stream().map(UUID::fromString).toList());
+        this.persistentMetadata = new UserMetadata(UserChanges.readMetadata(document));
+        this.pendingMessages = new CopyOnWriteArrayList<>(UserChanges.readList(document, "pendingMessages"));
+        this.blockedPlayers = new CopyOnWriteArrayList<>(UserChanges.readList(document, "blockedPlayers").stream().map(UUID::fromString).toList());
         this.disguiseRank = (document.getString("disguiseRank") == null ? null : UUID.fromString(document.getString("disguiseRank")));
         this.disguiseSkinTextures = document.getString("disguiseSkinTextures");
         this.disguiseSkinSignature = document.getString("disguiseSkinSignature");
         this.disguiseName = document.getString("disguiseName");
         this.currentServer = document.getString("currentServer");
+        this.savedState = document;
+    }
+
+    public UserChanges getUnsavedChanges() {
+        synchronized (this.saveLock) {
+            return UserChanges.between(this.savedState, this.toDocument());
+        }
+    }
+
+    /**
+     * Takes over what was saved, by this server or another one, and keeps what changed here and isn't saved yet.
+     *
+     * @return what is different for this server now
+     */
+    public UserChanges applySaved(Document saved) {
+        synchronized (this.saveLock) {
+            // Packets can arrive late.
+            if (getRevision(saved) <= getRevision(this.savedState)) return UserChanges.between(saved, saved);
+
+            // Nobody can change the metadata in between.
+            synchronized (this.persistentMetadata) {
+                Document current = this.toDocument();
+                Document merged = UserChanges.between(this.savedState, current).applyTo(saved);
+
+                // Every server works this out for itself.
+                merged.put("activeGrant", current.get("activeGrant"));
+
+                UserChanges changes = UserChanges.between(current, merged);
+
+                this.apply(changes);
+                this.savedState = saved;
+                return changes;
+            }
+        }
+    }
+
+    private void apply(UserChanges changes) {
+        changes.fields().forEach((field, value) -> {
+            switch (field) {
+                case "name" -> this.name = (String) value;
+                case "currentServer" -> this.currentServer = (String) value;
+                case "currentIpAddress" -> this.currentIpAddress = (String) value;
+                case "firstJoinedAt" -> this.firstJoinAt = (Long) value;
+                case "disguiseRank" -> this.disguiseRank = value == null ? null : UUID.fromString((String) value);
+                case "disguiseSkinTextures" -> this.disguiseSkinTextures = (String) value;
+                case "disguiseSkinSignature" -> this.disguiseSkinSignature = (String) value;
+                case "disguiseName" -> this.disguiseName = (String) value;
+                default -> throw new IllegalStateException("Can't change " + field);
+            }
+        });
+
+        changes.metadata().forEach(this.persistentMetadata::set);
+
+        changes.lists().forEach((list, change) -> {
+            if (list.equals("pendingMessages")) {
+                this.pendingMessages.removeAll(change.removed());
+                this.pendingMessages.addAll(change.added());
+            } else {
+                this.blockedPlayers.removeAll(change.removed().stream().map(UUID::fromString).toList());
+                this.blockedPlayers.addAll(change.added().stream().map(UUID::fromString).toList());
+            }
+        });
+    }
+
+    /**
+     * @return goes up with every save
+     */
+    public static long getRevision(Document document) {
+        Long revision = document.getLong(UserChanges.REVISION_FIELD);
+
+        return revision == null ? 0 : revision;
     }
 
     public Document toDocument() {
@@ -284,9 +363,10 @@ public class User {
         document.put("currentServer", this.currentServer);
         document.put("currentIpAddress", this.currentIpAddress);
         document.put("firstJoinedAt", this.firstJoinAt);
-        document.put("pendingMessages", this.pendingMessages);
+        document.put("pendingMessages", new ArrayList<>(this.pendingMessages));
+        document.put("blockedPlayers", this.blockedPlayers.stream().map(UUID::toString).toList());
         document.put("activeGrant", this.activeGrant.toDocument().toJson());
-        document.put("persistentMetadata", APIConstants.GSON.toJson(this.persistentMetadata, METADATA.getType()));
+        document.put("persistentMetadata", this.persistentMetadata.toJson());
         document.put("disguiseRank", (this.disguiseRank == null ? null : this.disguiseRank.toString()));
         document.put("disguiseSkinTextures", this.disguiseSkinTextures);
         document.put("disguiseSkinSignature", this.disguiseSkinSignature);

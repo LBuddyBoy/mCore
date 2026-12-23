@@ -1,15 +1,14 @@
 package dev.minechase.core.velocity.listener;
 
+import com.velocitypowered.api.event.ResultedEvent;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.connection.LoginEvent;
 import com.velocitypowered.api.event.player.ServerConnectedEvent;
-import com.velocitypowered.api.event.player.ServerPreConnectEvent;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import dev.lbuddyboy.commons.api.CommonsAPI;
 import dev.lbuddyboy.commons.api.cache.UUIDCache;
-import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.log.model.impl.NewUserLog;
 import dev.minechase.core.api.server.model.QueuePlayer;
 import dev.minechase.core.api.server.packet.QueuePlayerUpdatePacket;
@@ -21,21 +20,28 @@ import dev.minechase.core.velocity.util.CC;
 import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackInfoLike;
 import net.kyori.adventure.resource.ResourcePackRequest;
-import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.NotNull;
 
 import java.net.URI;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 public class UserListener {
+
+    private static final long SAVE_TIMEOUT_SECONDS = 5;
 
     @Subscribe
     public void onLogin(LoginEvent event) {
         Player player = event.getPlayer();
-        User user = CoreVelocity.getInstance().getUserHandler().loadUser(player.getUniqueId(), player.getUsername());
-        CoreVelocity.getInstance().getUserHandler().awaitRanks(user);
+        User user = CoreVelocity.getInstance().getUserHandler().loadForLogin(player.getUniqueId(), player.getUsername());
+
+        if (user == null) {
+            event.setResult(ResultedEvent.ComponentResult.denied(CC.translate("&cYour profile couldn't be loaded. Please try again in a moment.")));
+            return;
+        }
+
         boolean containsOrChanged = UUIDCache.getUuidToNames().containsKey(player.getUniqueId()) && UUIDCache.getUuidToNames().get(player.getUniqueId()).equals(player.getUsername());
 
         CommonsAPI.getInstance().getUUIDCache().cache(event.getPlayer().getUniqueId(), event.getPlayer().getUsername(), !containsOrChanged);
@@ -49,9 +55,8 @@ public class UserListener {
             new NewUserLog(player.getUniqueId()).createLog();
         }
 
-        CoreVelocity.getInstance().getUserHandler().getCache().save(player.getUniqueId(), user.toDocument().toJson());
-
-        CoreVelocity.getInstance().getUserHandler().getUsers().put(player.getUniqueId(), user);
+        CoreVelocity.getInstance().getUserHandler().addUser(user);
+        this.saveBeforeJoining(user);
 
         QueuePlayer queuePlayer = CoreVelocity.getInstance().getServerHandler().getQueuePlayer(player.getUniqueId());
 
@@ -82,6 +87,19 @@ public class UserListener {
 //            e.printStackTrace();
 //        }
 
+    }
+
+    /**
+     * The server the player joins next loads them from the database, so what was filled in here has to be there first.
+     */
+    private void saveBeforeJoining(User user) {
+        try {
+            user.saveNow().get(SAVE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | TimeoutException e) {
+            CoreVelocity.getInstance().warning("Couldn't save " + user.getName() + " before they joined: " + e);
+        }
     }
 
     @Subscribe(priority = Short.MAX_VALUE)
@@ -115,9 +133,11 @@ public class UserListener {
 
         User user = CoreVelocity.getInstance().getUserHandler().getUser(player.getUniqueId());
 
-        user.save(true);
+        // They were turned away before their profile was loaded.
+        if (user == null) return;
 
-        CoreVelocity.getInstance().getUserHandler().getCache().delete(player.getUniqueId());
+        user.save();
+
         CoreVelocity.getInstance().getUserHandler().getUsers().remove(player.getUniqueId());
 
         CoreVelocity.getInstance().getServerHandler().getPlayerLocationStorage().deleteAsync(player.getUniqueId());
@@ -135,32 +155,6 @@ public class UserListener {
                 CC.translate("&9[Staff] " + user.getDisplayName() + "&c disconnected from the network"),
                 100L
         );
-    }
-
-    @Subscribe
-    public void onServerPreConnect(ServerPreConnectEvent event) {
-        Player player = event.getPlayer();
-        RegisteredServer targetServer = event.getOriginalServer();
-
-        User user = CoreAPI.getInstance().getUserHandler().getUser(player.getUniqueId());
-
-        if (user == null) {
-            return; // fail-safe
-        }
-
-        // async save
-        CompletableFuture.runAsync(() -> {
-            CoreAPI.getInstance().getUserHandler().saveUser(user);
-            CoreAPI.getInstance().getUserHandler().getCache().save(player.getUniqueId(), user.toDocument().toJson());
-        }, CoreAPI.POOL).whenComplete((v, ex) -> {
-            if (ex != null) {
-                ex.printStackTrace();
-                player.disconnect(Component.text("Error saving your profile."));
-            }
-        });
-
-        // just allow the original connection to proceed
-        event.setResult(ServerPreConnectEvent.ServerResult.allowed(targetServer));
     }
 
 }

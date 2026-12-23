@@ -42,6 +42,7 @@ import dev.minechase.core.client.log.ApiLogStore;
 import dev.minechase.core.client.player.ApiGrantStore;
 import dev.minechase.core.client.player.ApiPlayerDocumentStore;
 import dev.minechase.core.client.player.ApiPunishmentStore;
+import dev.minechase.core.client.user.ApiUserStore;
 import dev.minechase.core.bukkit.api.*;
 import dev.minechase.core.bukkit.api.hook.CorePlaceholderHook;
 import dev.minechase.core.bukkit.listener.*;
@@ -247,7 +248,7 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
                         getConfig().getString("mongo.database"),
                         getConfig().getString("mongo.uri")
                 ),
-                this.userHandler = new BukkitUserHandler(),
+                this.userHandler = this.usesBackendFor("users") ? new BukkitUserHandler(new ApiUserStore(this.backendClient)) : new BukkitUserHandler(),
                 this.rankHandler = this.usesBackendFor("ranks") ? new RankHandler(this.backendStore("ranks", Rank::new)) : new RankHandler(),
                 this.grantHandler = this.usesBackendFor("grants") ? new BukkitGrantHandler(new ApiGrantStore(this.backendClient)) : new BukkitGrantHandler(),
                 this.punishmentHandler = this.usesBackendFor("punishments") ? new BukkitPunishmentHandler(new ApiPunishmentStore(this.backendClient)) : new BukkitPunishmentHandler(),
