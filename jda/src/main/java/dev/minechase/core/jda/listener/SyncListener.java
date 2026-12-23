@@ -4,6 +4,7 @@ import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.sync.model.GlobalChatMessage;
 import dev.minechase.core.api.util.UUIDUtils;
 import dev.minechase.core.bukkit.packet.GlobalChatMessagePacket;
+import dev.minechase.core.jda.CoreBot;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
@@ -23,7 +24,7 @@ public class SyncListener extends ListenerAdapter {
         Member member = event.getMember();
         Message message = event.getMessage();
 
-        if (!channelId.equals("1424163101003087903")) return;
+        if (!channelId.equals(CoreBot.getInstance().getConfig().getString("discord.sync-channel-id"))) return;
         if (member == null) return;
         if (message.isWebhookMessage()) return;
 

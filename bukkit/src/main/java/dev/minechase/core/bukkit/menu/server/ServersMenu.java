@@ -88,10 +88,10 @@ public class ServersMenu extends IPagedMenu {
 
     private static String getUptimeLine(CoreServer server) {
         if (server.isOffline()) {
-            return "&fDowntime&7: &c" + TimeUtils.formatIntoDetailedString(System.currentTimeMillis() - server.getStoppedAt());
-        }
+            long since = server.getOfflineSince();
 
-        if (!server.isOnline()) return "&fUptime&7: &cUnknown";
+            return "&fDowntime&7: &c" + (since > 0 ? TimeUtils.formatIntoDetailedString(System.currentTimeMillis() - since) : "Unknown");
+        }
 
         return "&fUptime&7: &a" + TimeUtils.formatIntoDetailedString(System.currentTimeMillis() - server.getStartedAt());
     }

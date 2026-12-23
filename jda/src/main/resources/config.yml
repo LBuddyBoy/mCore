@@ -1,0 +1,29 @@
+discord:
+  # The bot's token, from https://discord.com/developers/applications. Keep it secret.
+  token: ""
+  # The id of your Discord server.
+  guild-id: "1462080343522803908"
+  # The id of the channel where players sync their account.
+  sync-channel-id: "1424163101003087903"
+  # Shown under the bot's name as "Watching ...".
+  status: "play.steelpvp.com"
+
+# Has to match the Redis settings of your game servers.
+redis:
+  host: "localhost"
+  port: 6379
+  password: ""
+  channel: "Commons|Global"
+  channel-id: 0
+  backend-channel-id: 0
+
+mongo:
+  uri: "" # If this is filled in, the fields below aren't used, except the database.
+  host: "localhost"
+  port: 27017
+  database: "mCore"
+  auth:
+    enabled: false
+    username: ""
+    password: ""
+    database: ""

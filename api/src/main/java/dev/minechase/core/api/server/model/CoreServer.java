@@ -18,6 +18,11 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CoreServer extends Documented {
 
+    /**
+     * A server that hasn't sent a heartbeat for this long has crashed or lost its connection.
+     */
+    private static final long HEARTBEAT_TIMEOUT = 15_000L;
+
     private final String name;
     private String host;
     private int port, playerCount, maxPlayers, seasonVaultSize;
@@ -31,26 +36,28 @@ public class CoreServer extends Documented {
     private List<UUID> players = new ArrayList<>();
     private ServerType serverType;
 
+    /**
+     * When this server last heard from it.
+     */
+    private long lastSeenAt;
+
     public CoreServer(Document document) {
         super(document);
         this.name = document.getString("name");
         this.host = document.getString("host");
         this.port = document.getInteger("port");
-        this.playerCount = document.getInteger("playerCount");
         this.maxPlayers = document.getInteger("maxPlayers");
         this.seasonVaultSize = document.getInteger("seasonVaultSize", 0);
-        this.startedAt = document.getLong("startedAt");
-        this.stoppedAt = document.getLong("stoppedAt");
         this.whitelisted = document.getBoolean("whitelisted");
-        this.queuePaused = document.getBoolean("queuePaused");
+        this.queuePaused = document.getBoolean("queuePaused", false);
         this.usingSeasonVault = document.getBoolean("usingSeasonVault", false);
-        this.chatMuted = document.getBoolean("chatMuted", false);
-        this.slowChatDelay = document.get("slowChatDelay", 0L);
-        this.players.addAll(document.getList("players", String.class, new ArrayList<>()).stream().map(UUID::fromString).toList());
         this.groups.addAll(document.getList("groups", String.class, new ArrayList<>()));
         this.serverType = ServerType.valueOf(document.getString("serverType"));
     }
 
+    /**
+     * Only the details that are saved. What changes all the time is in {@link #toHeartbeat()}.
+     */
     @Override
     public Document toDocument() {
         return new Document()
@@ -59,17 +66,58 @@ public class CoreServer extends Documented {
                 .append("port", this.port)
                 .append("whitelisted", this.whitelisted)
                 .append("queuePaused", this.queuePaused)
-                .append("playerCount", this.playerCount)
                 .append("maxPlayers", this.maxPlayers)
-                .append("startedAt", this.startedAt)
-                .append("stoppedAt", this.stoppedAt)
-                .append("groups", this.groups)
+                .append("groups", new ArrayList<>(this.groups))
                 .append("seasonVaultSize", this.seasonVaultSize)
                 .append("usingSeasonVault", this.usingSeasonVault)
-                .append("chatMuted", this.chatMuted)
-                .append("slowChatDelay", this.slowChatDelay)
-                .append("serverType", this.serverType.name())
-                .append("players", this.players.stream().map(UUID::toString).toList());
+                .append("serverType", (this.serverType == null ? ServerType.NONE : this.serverType).name());
+    }
+
+    /**
+     * Takes over the saved details of a newer copy, and leaves what heartbeats fill in as it is.
+     */
+    public void updateDetails(CoreServer newer) {
+        this.host = newer.host;
+        this.port = newer.port;
+        this.whitelisted = newer.whitelisted;
+        this.queuePaused = newer.queuePaused;
+        this.maxPlayers = newer.maxPlayers;
+        this.groups = newer.groups;
+        this.seasonVaultSize = newer.seasonVaultSize;
+        this.usingSeasonVault = newer.usingSeasonVault;
+        this.serverType = newer.serverType;
+    }
+
+    public ServerHeartbeat toHeartbeat() {
+        return new ServerHeartbeat(this.name, System.currentTimeMillis(), this.startedAt, this.stoppedAt,
+                this.playerCount, this.players, this.chatMuted, this.slowChatDelay);
+    }
+
+    /**
+     * @param seenAt when it arrived, by this server's own clock
+     */
+    public void updateHeartbeat(ServerHeartbeat heartbeat, long seenAt) {
+        this.startedAt = heartbeat.getStartedAt();
+        this.stoppedAt = heartbeat.getStoppedAt();
+        this.playerCount = heartbeat.getPlayerCount();
+        this.players = heartbeat.getPlayers();
+        this.chatMuted = heartbeat.isChatMuted();
+        this.slowChatDelay = heartbeat.getSlowChatDelay();
+        this.lastSeenAt = seenAt;
+    }
+
+    /**
+     * @return 0 while the server is offline, also if it crashed
+     */
+    public int getPlayerCount() {
+        return this.isOnline() ? this.playerCount : 0;
+    }
+
+    /**
+     * @return nobody while the server is offline, also if it crashed
+     */
+    public List<UUID> getPlayers() {
+        return this.isOnline() ? this.players : List.of();
     }
 
     public boolean isTemplate() {
@@ -102,11 +150,18 @@ public class CoreServer extends Documented {
     }
 
     public boolean isOnline() {
-        return this.startedAt > 0 && this.stoppedAt <= 0;
+        return this.startedAt > 0 && this.stoppedAt <= 0 && System.currentTimeMillis() - this.lastSeenAt < HEARTBEAT_TIMEOUT;
     }
 
     public boolean isOffline() {
-        return this.stoppedAt > 0;
+        return !this.isOnline();
+    }
+
+    /**
+     * @return when an offline server stopped or was last heard from, or 0 if nobody knows
+     */
+    public long getOfflineSince() {
+        return this.stoppedAt > 0 ? this.stoppedAt : this.lastSeenAt;
     }
 
     public boolean isHub() {
@@ -121,19 +176,13 @@ public class CoreServer extends Documented {
         return this.slowChatDelay > 0;
     }
 
-    /**
-     * @return the last time this server was marked online or offline
-     */
-    public long getLastStatusChange() {
-        return Math.max(this.startedAt, this.stoppedAt);
-    }
-
     public ServerStatus getStatus() {
         return isOffline() ? ServerStatus.OFFLINE : isQueuePaused() ? ServerStatus.PAUSED : isWhitelisted() ? ServerStatus.WHITELISTED : ServerStatus.ONLINE;
     }
 
     public void markOnline() {
         this.startedAt = System.currentTimeMillis();
+        this.lastSeenAt = this.startedAt;
         this.stoppedAt = 0L;
         this.playerCount = 0;
         this.players = new ArrayList<>();

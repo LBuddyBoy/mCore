@@ -1,31 +1,24 @@
 package dev.minechase.core.api.server.packet;
 
+import dev.lbuddyboy.commons.api.redis.packet.Packet;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.packet.ServerResponsePacket;
 import dev.minechase.core.api.server.model.QueuePlayer;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-@Getter
+/**
+ * Tells every server that a player joined a queue or changed in it. Sent after Redis has the change; it only updates caches.
+ */
 @AllArgsConstructor
-public class QueuePlayerUpdatePacket extends ServerResponsePacket {
+@Getter
+public class QueuePlayerUpdatePacket implements Packet {
 
     private final QueuePlayer player;
-    private final String executeServer;
-
-    public QueuePlayerUpdatePacket(QueuePlayer player) {
-        this.player = player;
-        this.executeServer = CoreAPI.getInstance().getServerName();
-    }
 
     @Override
-    public void onReceiveExecuteServer() {
-        CoreAPI.getInstance().getServerHandler().updateQueuePlayer(this.player);
-        CoreAPI.getInstance().getServerHandler().saveQueuePlayer(this.player, true);
-    }
+    public void receive() {
+        if (CoreAPI.getInstance().getServerHandler() == null) return;
 
-    @Override
-    public void onReceiveOtherServer() {
         CoreAPI.getInstance().getServerHandler().updateQueuePlayer(this.player);
     }
 

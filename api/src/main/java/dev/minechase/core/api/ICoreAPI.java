@@ -58,8 +58,12 @@ public interface ICoreAPI {
         return false;
     }
 
+    /**
+     * @return every hub, the emptiest first and the offline ones last
+     */
     default List<CoreServer> getHubs() {
-        return this.getServerHandler().getServers().values().stream().filter(CoreServer::isHub).sorted(Comparator.comparingInt(CoreServer::getPlayerCount)).toList();
+        return this.getServerHandler().getServers().values().stream().filter(CoreServer::isHub)
+                .sorted(Comparator.comparing(CoreServer::isOffline).thenComparingInt(CoreServer::getPlayerCount)).toList();
     }
 
     default void info(String msg) {}

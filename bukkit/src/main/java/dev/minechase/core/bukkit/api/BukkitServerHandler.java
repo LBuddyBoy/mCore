@@ -2,6 +2,7 @@ package dev.minechase.core.bukkit.api;
 
 import dev.lbuddyboy.commons.util.Tasks;
 import dev.minechase.core.api.server.ServerHandler;
+import dev.minechase.core.api.server.store.ServerStore;
 import dev.minechase.core.bukkit.CorePlugin;
 import lombok.Getter;
 import org.bukkit.Bukkit;
@@ -10,6 +11,13 @@ import org.bukkit.Bukkit;
 public class BukkitServerHandler extends ServerHandler {
 
     private boolean rebooted = false;
+
+    public BukkitServerHandler() {
+    }
+
+    public BukkitServerHandler(ServerStore store) {
+        super(store);
+    }
 
     @Override
     public void load() {

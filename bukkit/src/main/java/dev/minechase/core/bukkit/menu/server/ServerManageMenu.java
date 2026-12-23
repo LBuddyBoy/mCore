@@ -10,12 +10,12 @@ import dev.lbuddyboy.commons.util.ItemFactory;
 import dev.lbuddyboy.commons.util.Tasks;
 import dev.minechase.core.api.server.model.CoreServer;
 import dev.minechase.core.api.server.model.QueuePlayer;
-import dev.minechase.core.api.server.packet.ServerUpdatePacket;
 import dev.minechase.core.api.util.CoreDuration;
 import dev.minechase.core.bukkit.CoreConstants;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.api.BukkitChatHandler;
 import dev.minechase.core.bukkit.packet.ServerChatPacket;
+import dev.minechase.core.bukkit.util.BackendCommandUtil;
 import lombok.AllArgsConstructor;
 import org.bukkit.Material;
 import org.bukkit.conversations.Prompt;
@@ -299,11 +299,18 @@ public class ServerManageMenu extends IMenu {
 
             if (!clickType.isLeftClick()) return;
 
-            this.server.setQueuePaused(!this.server.isQueuePaused());
-            new ServerUpdatePacket(this.server).send();
-            player.sendMessage(CC.translate(this.server.isQueuePaused()
-                    ? "<blend:&3;&b>Successfully paused " + serverName + "'s queue!</>"
-                    : "<blend:&2;&a>Successfully unpaused " + serverName + "'s queue!</>"));
+            boolean paused = !this.server.isQueuePaused();
+
+            CorePlugin.getInstance().getServerHandler().pushQueuePaused(this.server, paused).whenComplete((ignored, throwable) -> {
+                if (throwable != null) {
+                    BackendCommandUtil.reportFailure(player, paused ? "pause" : "unpause", "that queue", "Queue Error", throwable);
+                    return;
+                }
+
+                player.sendMessage(CC.translate(paused
+                        ? "<blend:&3;&b>Successfully paused " + serverName + "'s queue!</>"
+                        : "<blend:&2;&a>Successfully unpaused " + serverName + "'s queue!</>"));
+            });
         }
 
     }

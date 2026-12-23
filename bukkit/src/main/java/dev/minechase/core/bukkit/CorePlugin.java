@@ -12,6 +12,7 @@ import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.ICoreAPI;
 import dev.minechase.core.api.api.IdentifiedModel;
 import dev.minechase.core.api.api.ScopedPermission;
+import dev.minechase.core.api.backend.StoreBacked;
 import dev.minechase.core.api.chat.model.ChatSettings;
 import dev.minechase.core.api.iphistory.IPHistoryHandler;
 import dev.minechase.core.api.log.LogHandler;
@@ -29,7 +30,6 @@ import dev.minechase.core.api.season.model.SeasonWrapped;
 import dev.minechase.core.api.server.ServerGroups;
 import dev.minechase.core.api.server.model.CoreServer;
 import dev.minechase.core.api.server.model.ServerType;
-import dev.minechase.core.api.server.packet.ServerUpdatePacket;
 import dev.minechase.core.api.sync.DiscordSyncHandler;
 import dev.minechase.core.api.sync.WebsiteSyncHandler;
 import dev.minechase.core.api.sync.model.SyncInformation;
@@ -39,6 +39,7 @@ import dev.minechase.core.api.tag.TagHandler;
 import dev.minechase.core.api.tag.model.KillTag;
 import dev.minechase.core.api.tag.model.Tag;
 import dev.minechase.core.api.vote.store.MongoVoteStore;
+import dev.minechase.core.api.vote.store.VoteStore;
 import dev.minechase.core.bukkit.api.*;
 import dev.minechase.core.bukkit.api.hook.CorePlaceholderHook;
 import dev.minechase.core.bukkit.command.CommandHandler;
@@ -57,6 +58,7 @@ import dev.minechase.core.client.player.ApiGrantStore;
 import dev.minechase.core.client.player.ApiPlayerDocumentStore;
 import dev.minechase.core.client.player.ApiPunishmentStore;
 import dev.minechase.core.client.season.ApiSeasonStore;
+import dev.minechase.core.client.server.ApiServerStore;
 import dev.minechase.core.client.sync.ApiSyncStore;
 import dev.minechase.core.client.user.ApiUserStore;
 import dev.minechase.core.client.vote.ApiVoteStore;
@@ -82,7 +84,11 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
     private final List<IModule> modules = new ArrayList<>();
 
     private CommandHandler commandHandler;
+    /**
+     * Only connected while a system on this server uses Mongo, see {@link #needsMongo()}.
+     */
     private MongoHandler mongoHandler;
+    private VoteStore voteStore;
     private BukkitUserHandler userHandler;
     private BukkitPunishmentHandler punishmentHandler;
     private BukkitGrantHandler grantHandler;
@@ -224,7 +230,7 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
             localServer.setSlowChatDelay(chat.isSlowed() ? chat.getSlowDelay() : 0L);
         }
 
-        new ServerUpdatePacket(localServer).send();
+        this.getServerHandler().publishLocalServer();
     }
 
     @Override
@@ -246,23 +252,24 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
             );
         }
 
+        this.mongoHandler = new MongoHandler(
+                getConfig().getString("mongo.host"),
+                getConfig().getInt("mongo.port"),
+                getConfig().getBoolean("mongo.auth.enabled"),
+                getConfig().getString("mongo.auth.username"),
+                getConfig().getString("mongo.auth.password"),
+                getConfig().getString("mongo.auth.database"),
+                getConfig().getString("mongo.database"),
+                getConfig().getString("mongo.uri")
+        );
+        this.voteStore = this.usesBackendFor("votes") ? new ApiVoteStore(this.backendClient) : new MongoVoteStore();
         this.modules.addAll(Arrays.asList(
                 this.commandHandler = new CommandHandler(),
-                this.mongoHandler = new MongoHandler(
-                        getConfig().getString("mongo.host"),
-                        getConfig().getInt("mongo.port"),
-                        getConfig().getBoolean("mongo.auth.enabled"),
-                        getConfig().getString("mongo.auth.username"),
-                        getConfig().getString("mongo.auth.password"),
-                        getConfig().getString("mongo.auth.database"),
-                        getConfig().getString("mongo.database"),
-                        getConfig().getString("mongo.uri")
-                ),
                 this.userHandler = this.usesBackendFor("users") ? new BukkitUserHandler(new ApiUserStore(this.backendClient)) : new BukkitUserHandler(),
                 this.rankHandler = this.usesBackendFor("ranks") ? new RankHandler(this.backendStore("ranks", Rank::new)) : new RankHandler(),
                 this.grantHandler = this.usesBackendFor("grants") ? new BukkitGrantHandler(new ApiGrantStore(this.backendClient)) : new BukkitGrantHandler(),
                 this.punishmentHandler = this.usesBackendFor("punishments") ? new BukkitPunishmentHandler(new ApiPunishmentStore(this.backendClient)) : new BukkitPunishmentHandler(),
-                this.serverHandler = new BukkitServerHandler(),
+                this.serverHandler = this.usesBackendFor("servers") ? new BukkitServerHandler(new ApiServerStore(this.backendClient)) : new BukkitServerHandler(),
                 this.settingsHandler = new SettingsHandler(),
                 this.logHandler = this.usesBackendFor("logs") ? new LogHandler(new ApiLogStore(this.backendClient)) : new LogHandler(),
                 this.ipHistoryHandler = this.usesBackendFor("ip-history") ? new IPHistoryHandler(new ApiIPHistoryStore(this.backendClient)) : new IPHistoryHandler(),
@@ -284,8 +291,21 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
                 this.reclaimHandler = new ReclaimHandler()
         ));
 
+        if (this.needsMongo()) {
+            this.modules.addFirst(this.mongoHandler);
+        } else {
+            this.info("Every system uses the backend API, so this server doesn't connect to Mongo.");
+        }
+
         this.modules.forEach(IModule::load);
         this.hookCommonsNPCs();
+    }
+
+    /**
+     * @return true if any system on this server still reads or saves in Mongo itself
+     */
+    private boolean needsMongo() {
+        return this.voteStore.ownsData() || this.modules.stream().anyMatch(module -> module instanceof StoreBacked<?> backed && backed.getStore().ownsData());
     }
 
     /**
@@ -309,7 +329,7 @@ public class CorePlugin extends JavaPlugin implements ICoreAPI {
         this.getServer().getPluginManager().registerEvents(new UserListener(), this);
         this.getServer().getPluginManager().registerEvents(new TotpListener(), this);
         this.getServer().getPluginManager().registerEvents(new ChatListener(), this);
-        if (Bukkit.getPluginManager().getPlugin("Votifier") != null) this.getServer().getPluginManager().registerEvents(new VoteListener(this.usesBackendFor("votes") ? new ApiVoteStore(this.backendClient) : new MongoVoteStore()), this);
+        if (Bukkit.getPluginManager().getPlugin("Votifier") != null) this.getServer().getPluginManager().registerEvents(new VoteListener(this.voteStore), this);
     }
 
     @Override

@@ -23,15 +23,14 @@ import dev.minechase.core.api.report.ReportHandler;
 import dev.minechase.core.api.season.SeasonVaultHandler;
 import dev.minechase.core.api.season.SeasonWrappedHandler;
 import dev.minechase.core.api.server.ServerHandler;
+import dev.minechase.core.api.server.TimedServerHandler;
 import dev.minechase.core.api.server.model.CoreServer;
 import dev.minechase.core.api.server.model.ServerType;
-import dev.minechase.core.api.server.packet.ServerUpdatePacket;
 import dev.minechase.core.api.sync.DiscordSyncHandler;
 import dev.minechase.core.api.sync.WebsiteSyncHandler;
 import dev.minechase.core.api.tag.KillTagHandler;
 import dev.minechase.core.api.tag.TagHandler;
 import dev.minechase.core.api.user.UserHandler;
-import dev.minechase.core.rest.api.SpringServerHandler;
 import dev.minechase.core.rest.api.SpringSyncHandler;
 import dev.minechase.core.rest.config.AppConfig;
 import dev.minechase.core.rest.config.RedisConfig;
@@ -97,7 +96,7 @@ public class CoreImpl implements ICoreAPI, IModule {
                 this.rankHandler = new RankHandler(),
                 this.grantHandler = new GrantHandler(),
                 this.punishmentHandler = new PunishmentHandler(),
-                this.serverHandler = new SpringServerHandler(),
+                this.serverHandler = new TimedServerHandler(),
                 this.logHandler = new LogHandler(),
                 this.ipHistoryHandler = new IPHistoryHandler(),
                 this.permissionHandler = new PermissionHandler(),
@@ -146,7 +145,7 @@ public class CoreImpl implements ICoreAPI, IModule {
         localServer.setGroups(this.getLocalServerGroups());
         localServer.setPlayers(new ArrayList<>());
 
-        new ServerUpdatePacket(localServer).send();
+        this.getServerHandler().publishLocalServer();
     }
 
     @Override
@@ -178,6 +177,6 @@ public class CoreImpl implements ICoreAPI, IModule {
     @Override
     public void unload() {
         // Marks the website offline, so its uptime doesn't keep counting while it's stopped.
-        if (this.serverHandler.getServersCollection() != null) this.serverHandler.unload();
+        if (this.serverHandler.isLoaded()) this.serverHandler.unload();
     }
 }
