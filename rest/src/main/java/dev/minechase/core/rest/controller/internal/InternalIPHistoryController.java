@@ -1,7 +1,7 @@
 package dev.minechase.core.rest.controller.internal;
 
 import dev.minechase.core.api.backend.BackendJson;
-import dev.minechase.core.api.backend.IPHistoryStore;
+import dev.minechase.core.api.iphistory.store.IPHistoryStore;
 import org.bson.Document;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;

@@ -1,9 +1,9 @@
 package dev.minechase.core.api.season;
 
-import dev.minechase.core.api.backend.MongoSeasonStore;
-import dev.minechase.core.api.backend.SeasonStore;
 import dev.minechase.core.api.season.model.SeasonVault;
 import dev.minechase.core.api.season.packet.SeasonVaultUpdatePacket;
+import dev.minechase.core.api.season.store.MongoSeasonStore;
+import dev.minechase.core.api.season.store.SeasonStore;
 import org.bson.Document;
 
 public class SeasonVaultHandler extends SeasonHandler<String, SeasonVault> {

@@ -2,7 +2,7 @@ package dev.minechase.core.client.season;
 
 import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.backend.BackendJson;
-import dev.minechase.core.api.backend.SeasonStore;
+import dev.minechase.core.api.season.store.SeasonStore;
 import dev.minechase.core.client.ApiStore;
 import dev.minechase.core.client.BackendClient;
 import dev.minechase.core.client.BackendException;

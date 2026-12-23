@@ -3,7 +3,7 @@ package dev.minechase.core.rest.controller.internal;
 import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.api.IdentifiedModel;
 import dev.minechase.core.api.backend.BackendJson;
-import dev.minechase.core.api.backend.DocumentHandler;
+import dev.minechase.core.api.backend.document.DocumentHandler;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;

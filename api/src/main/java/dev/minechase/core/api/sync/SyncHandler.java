@@ -4,9 +4,9 @@ import com.github.benmanes.caffeine.cache.AsyncLoadingCache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.backend.StoreHandler;
-import dev.minechase.core.api.backend.SyncStore;
 import dev.minechase.core.api.sync.model.SyncCode;
 import dev.minechase.core.api.sync.model.SyncLink;
+import dev.minechase.core.api.sync.store.SyncStore;
 import org.bson.Document;
 
 import java.util.UUID;

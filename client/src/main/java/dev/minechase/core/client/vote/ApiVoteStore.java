@@ -1,6 +1,6 @@
 package dev.minechase.core.client.vote;
 
-import dev.minechase.core.api.backend.VoteStore;
+import dev.minechase.core.api.vote.store.VoteStore;
 import dev.minechase.core.client.ApiStore;
 import dev.minechase.core.client.BackendClient;
 import dev.minechase.core.client.BackendException;

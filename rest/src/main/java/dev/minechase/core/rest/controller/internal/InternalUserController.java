@@ -1,8 +1,8 @@
 package dev.minechase.core.rest.controller.internal;
 
 import dev.minechase.core.api.backend.BackendJson;
-import dev.minechase.core.api.backend.UserStore;
 import dev.minechase.core.api.user.model.UserChanges;
+import dev.minechase.core.api.user.store.UserStore;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;

@@ -2,12 +2,12 @@ package dev.minechase.core.api.log;
 
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.backend.BackendRetry;
-import dev.minechase.core.api.backend.LogStore;
-import dev.minechase.core.api.backend.MongoLogStore;
 import dev.minechase.core.api.backend.StoreHandler;
 import dev.minechase.core.api.log.model.CoreLog;
 import dev.minechase.core.api.log.model.CoreLogType;
 import dev.minechase.core.api.log.model.LogQuery;
+import dev.minechase.core.api.log.store.LogStore;
+import dev.minechase.core.api.log.store.MongoLogStore;
 import lombok.Getter;
 
 import java.util.List;

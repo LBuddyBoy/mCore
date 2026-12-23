@@ -1,10 +1,10 @@
 package dev.minechase.core.client.log;
 
 import dev.minechase.core.api.backend.BackendJson;
-import dev.minechase.core.api.backend.LogStore;
 import dev.minechase.core.api.log.model.CoreLog;
 import dev.minechase.core.api.log.model.CoreLogType;
 import dev.minechase.core.api.log.model.LogQuery;
+import dev.minechase.core.api.log.store.LogStore;
 import dev.minechase.core.client.ApiStore;
 import dev.minechase.core.client.BackendClient;
 import dev.minechase.core.client.BackendException;

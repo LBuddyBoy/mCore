@@ -1,8 +1,8 @@
 package dev.minechase.core.api.note;
 
-import dev.minechase.core.api.backend.MongoPlayerDocumentStore;
-import dev.minechase.core.api.backend.PlayerDocumentHandler;
-import dev.minechase.core.api.backend.PlayerDocumentStore;
+import dev.minechase.core.api.backend.player.MongoPlayerDocumentStore;
+import dev.minechase.core.api.backend.player.PlayerDocumentHandler;
+import dev.minechase.core.api.backend.player.PlayerDocumentStore;
 import dev.minechase.core.api.note.comparator.NoteComparator;
 import dev.minechase.core.api.note.model.Note;
 import dev.minechase.core.api.note.packet.NoteUpdatePacket;

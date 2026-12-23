@@ -3,8 +3,8 @@ package dev.minechase.core.api.season;
 import dev.lbuddyboy.commons.api.cache.AbstractMapCacheModule;
 import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.backend.SeasonStore;
 import dev.minechase.core.api.backend.StoreBacked;
+import dev.minechase.core.api.season.store.SeasonStore;
 import org.bson.Document;
 
 import java.util.List;

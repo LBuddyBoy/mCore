@@ -2,11 +2,11 @@ package dev.minechase.core.api.iphistory;
 
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.backend.BackendRetry;
-import dev.minechase.core.api.backend.IPHistoryStore;
-import dev.minechase.core.api.backend.MongoIPHistoryStore;
 import dev.minechase.core.api.backend.StoreHandler;
 import dev.minechase.core.api.iphistory.model.Alt;
 import dev.minechase.core.api.iphistory.model.HistoricalIP;
+import dev.minechase.core.api.iphistory.store.IPHistoryStore;
+import dev.minechase.core.api.iphistory.store.MongoIPHistoryStore;
 import dev.minechase.core.api.log.model.impl.IPChangedLog;
 import lombok.Getter;
 

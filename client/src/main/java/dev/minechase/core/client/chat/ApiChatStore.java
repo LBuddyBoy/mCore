@@ -1,8 +1,8 @@
 package dev.minechase.core.client.chat;
 
 import dev.minechase.core.api.backend.BackendJson;
-import dev.minechase.core.api.backend.ChatStore;
 import dev.minechase.core.api.chat.model.ChatSettings;
+import dev.minechase.core.api.chat.store.ChatStore;
 import dev.minechase.core.client.ApiStore;
 import dev.minechase.core.client.BackendClient;
 import dev.minechase.core.client.BackendException;

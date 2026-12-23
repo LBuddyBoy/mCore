@@ -1,11 +1,11 @@
 package dev.minechase.core.api.grant;
 
 import dev.minechase.core.api.CoreAPI;
-import dev.minechase.core.api.backend.GrantStore;
-import dev.minechase.core.api.backend.MongoGrantStore;
-import dev.minechase.core.api.backend.PlayerDocumentHandler;
+import dev.minechase.core.api.backend.player.PlayerDocumentHandler;
 import dev.minechase.core.api.grant.comparator.GrantComparator;
 import dev.minechase.core.api.grant.model.Grant;
+import dev.minechase.core.api.grant.store.GrantStore;
+import dev.minechase.core.api.grant.store.MongoGrantStore;
 import dev.minechase.core.api.user.model.User;
 
 import java.util.Comparator;

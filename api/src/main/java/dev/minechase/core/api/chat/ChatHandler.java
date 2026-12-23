@@ -2,10 +2,10 @@ package dev.minechase.core.api.chat;
 
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.backend.BackendStartup;
-import dev.minechase.core.api.backend.ChatStore;
-import dev.minechase.core.api.backend.MongoChatStore;
 import dev.minechase.core.api.backend.StoreHandler;
 import dev.minechase.core.api.chat.model.ChatSettings;
+import dev.minechase.core.api.chat.store.ChatStore;
+import dev.minechase.core.api.chat.store.MongoChatStore;
 import lombok.AccessLevel;
 import lombok.Getter;
 

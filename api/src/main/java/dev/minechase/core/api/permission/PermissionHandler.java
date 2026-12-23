@@ -2,9 +2,9 @@ package dev.minechase.core.api.permission;
 
 import dev.minechase.core.api.CoreAPI;
 import dev.minechase.core.api.api.ScopedPermission;
-import dev.minechase.core.api.backend.MongoPlayerDocumentStore;
-import dev.minechase.core.api.backend.PlayerDocumentHandler;
-import dev.minechase.core.api.backend.PlayerDocumentStore;
+import dev.minechase.core.api.backend.player.MongoPlayerDocumentStore;
+import dev.minechase.core.api.backend.player.PlayerDocumentHandler;
+import dev.minechase.core.api.backend.player.PlayerDocumentStore;
 import dev.minechase.core.api.permission.packet.PermissionUpdatePacket;
 
 import java.util.Comparator;

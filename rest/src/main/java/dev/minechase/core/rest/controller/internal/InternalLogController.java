@@ -1,9 +1,9 @@
 package dev.minechase.core.rest.controller.internal;
 
-import dev.minechase.core.api.backend.LogStore;
 import dev.minechase.core.api.log.model.CoreLog;
 import dev.minechase.core.api.log.model.CoreLogType;
 import dev.minechase.core.api.log.model.LogQuery;
+import dev.minechase.core.api.log.store.LogStore;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;

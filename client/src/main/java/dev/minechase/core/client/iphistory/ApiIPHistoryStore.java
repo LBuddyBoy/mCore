@@ -1,8 +1,8 @@
 package dev.minechase.core.client.iphistory;
 
-import dev.minechase.core.api.backend.IPHistoryStore;
 import dev.minechase.core.api.iphistory.model.Alt;
 import dev.minechase.core.api.iphistory.model.HistoricalIP;
+import dev.minechase.core.api.iphistory.store.IPHistoryStore;
 import dev.minechase.core.client.ApiStore;
 import dev.minechase.core.client.BackendClient;
 

@@ -1,8 +1,8 @@
 package dev.minechase.core.client.user;
 
 import dev.minechase.core.api.backend.BackendJson;
-import dev.minechase.core.api.backend.UserStore;
 import dev.minechase.core.api.user.model.UserChanges;
+import dev.minechase.core.api.user.store.UserStore;
 import dev.minechase.core.client.ApiStore;
 import dev.minechase.core.client.BackendClient;
 import org.bson.Document;

@@ -1,7 +1,7 @@
 package dev.minechase.core.client.player;
 
-import dev.minechase.core.api.backend.GrantStore;
 import dev.minechase.core.api.grant.model.Grant;
+import dev.minechase.core.api.grant.store.GrantStore;
 import dev.minechase.core.client.BackendClient;
 
 import java.util.List;

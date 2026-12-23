@@ -1,9 +1,9 @@
 package dev.minechase.core.api.season;
 
-import dev.minechase.core.api.backend.MongoSeasonStore;
-import dev.minechase.core.api.backend.SeasonStore;
 import dev.minechase.core.api.season.model.SeasonWrapped;
 import dev.minechase.core.api.season.packet.SeasonWrappedUpdatePacket;
+import dev.minechase.core.api.season.store.MongoSeasonStore;
+import dev.minechase.core.api.season.store.SeasonStore;
 import org.bson.Document;
 
 import java.util.UUID;

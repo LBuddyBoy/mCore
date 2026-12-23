@@ -3,7 +3,7 @@ package dev.minechase.core.client.player;
 import dev.lbuddyboy.commons.api.util.Documented;
 import dev.minechase.core.api.api.PlayerModel;
 import dev.minechase.core.api.backend.BackendJson;
-import dev.minechase.core.api.backend.PlayerDocumentStore;
+import dev.minechase.core.api.backend.player.PlayerDocumentStore;
 import dev.minechase.core.client.ApiStore;
 import dev.minechase.core.client.BackendClient;
 import dev.minechase.core.client.BackendException;
