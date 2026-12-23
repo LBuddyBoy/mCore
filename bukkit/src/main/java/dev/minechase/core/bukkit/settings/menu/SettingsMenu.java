@@ -4,6 +4,7 @@ import dev.lbuddyboy.commons.menu.IButton;
 import dev.lbuddyboy.commons.menu.paged.IPagedMenu;
 import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.ItemFactory;
+import dev.minechase.core.api.user.model.User;
 import dev.minechase.core.bukkit.CorePlugin;
 import dev.minechase.core.bukkit.settings.model.ISetting;
 import dev.minechase.core.bukkit.util.WordUtil;
@@ -36,6 +37,19 @@ public class SettingsMenu extends IPagedMenu {
         return buttons;
     }
 
+    /**
+     * Saves everything they changed at once, so clicking a lot doesn't save a lot. Updating the menu doesn't close it.
+     */
+    @Override
+    public void onClose(Player player) {
+        super.onClose(player);
+
+        User user = CorePlugin.getInstance().getUserHandler().getUser(player.getUniqueId());
+
+        // Already gone, and saved, if they quit.
+        if (user != null) user.save();
+    }
+
     @AllArgsConstructor
     public class SettingButton extends IButton {
 
@@ -60,10 +74,9 @@ public class SettingsMenu extends IPagedMenu {
 
         @Override
         public void action(Player player, ClickType clickType, int slot) {
-            // Every click saves, so they have to open the menu again for the next one.
-            player.closeInventory();
-
-            this.setting.toggle(player.getUniqueId());
+            // Works right away on this server, and is saved when the menu closes.
+            this.setting.toggleWithoutSaving(player.getUniqueId());
+            updateMenu(player, true);
         }
     }
 
