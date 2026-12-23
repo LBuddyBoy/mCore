@@ -3,7 +3,6 @@ package dev.minechase.core.bukkit.menu;
 import dev.lbuddyboy.commons.api.APIConstants;
 import dev.lbuddyboy.commons.menu.IButton;
 import dev.lbuddyboy.commons.menu.IMenu;
-import dev.lbuddyboy.commons.menu.paged.IPagedMenu;
 import dev.lbuddyboy.commons.util.CC;
 import dev.lbuddyboy.commons.util.ConversationBuilder;
 import dev.lbuddyboy.commons.util.ItemFactory;
@@ -25,7 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class ViewReportsMenu extends IPagedMenu {
+public class ViewReportsMenu extends RefreshingPagedMenu {
 
     private boolean viewingRemoved = false;
 

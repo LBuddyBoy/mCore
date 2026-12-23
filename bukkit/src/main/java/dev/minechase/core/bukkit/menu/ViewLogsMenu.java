@@ -1,7 +1,6 @@
 package dev.minechase.core.bukkit.menu;
 
 import dev.lbuddyboy.commons.menu.IButton;
-import dev.lbuddyboy.commons.menu.paged.IPagedMenu;
 import dev.lbuddyboy.commons.util.ItemFactory;
 import dev.lbuddyboy.commons.util.Tasks;
 import dev.minechase.core.api.log.model.CoreLog;
@@ -21,7 +20,7 @@ import java.util.*;
 /**
  * Shows the newest logs first and loads older ones in batches.
  */
-public class ViewLogsMenu extends IPagedMenu {
+public class ViewLogsMenu extends RefreshingPagedMenu {
 
     private LogQuery query;
     private final List<CoreLog> logs;
@@ -88,7 +87,6 @@ public class ViewLogsMenu extends IPagedMenu {
 
             this.logs.addAll(found);
             this.moreLogs = found.size() >= next.limit();
-            this.pagedButtons.clear();
 
             if (player.isOnline() && player.getOpenInventory().getTopInventory().equals(inventory)) this.updateMenu(player, true);
         }));
